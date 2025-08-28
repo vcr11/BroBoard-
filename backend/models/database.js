@@ -2,15 +2,19 @@ const { Pool } = require('pg');
 
 // Initialize PostgreSQL connection
 const pool = new Pool({
-  user: process.env.DB_USER,
-  host: process.env.DB_HOST,
-  database: process.env.DB_NAME,
-  password: process.env.DB_PASSWORD,
-  port: process.env.DB_PORT,
-  ssl: {
-    rejectUnauthorized: false
-  }
-});
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+      host: process.env.DB_HOST,
+      port: process.env.DB_PORT,
+      database: process.env.DB_NAME,
+      ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+      max: 20,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+      // Add connection retry and error handling
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10000,
+    });
 
 async function initializeDatabase() {
   try {
@@ -152,6 +156,30 @@ async function initializeDatabase() {
     throw error;
   }
 }
+
+global.pool = pool;
+
+    // Add error event handler to prevent crashes
+    pool.on('error', (err) => {
+      console.error('Unexpected error on idle client:', err);
+    });
+
+    // Test the connection with retry logic
+    const testConnection = async (retries = 3) => {
+      for (let i = 0; i < retries; i++) {
+        try {
+          await pool.query('SELECT NOW()');
+          console.log('Database connection established');
+          return;
+        } catch (error) {
+          console.error(`Database connection test failed (attempt ${i + 1}):`, error.message);
+          if (i === retries - 1) throw error;
+          await new Promise(resolve => setTimeout(resolve, 2000)); // Wait 2 seconds before retry
+        }
+      }
+    };
+
+    await testConnection();
 
 module.exports = {
   pool,

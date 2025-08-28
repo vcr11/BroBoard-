@@ -225,11 +225,33 @@ async function startServer() {
   await testConnection();
   await initializeDatabase();
 
+  // Add global error handler for database pool
+  global.pool.on('error', (err) => {
+    console.error('Database pool error:', err);
+    // Don't exit process, just log the error
+  });
+
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 BroBoard Server running at http://0.0.0.0:${PORT}`);
     console.log(`📋 API endpoints available at http://0.0.0.0:${PORT}/api/`);
     console.log(`🌐 Frontend served at http://0.0.0.0:${PORT}`);
   });
 }
+
+// Global error handlers to prevent crashes
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught Exception:', error);
+  // Don't exit process for database connection errors
+  if (error.code !== '57P01' && !error.message.includes('terminating connection')) {
+    process.exit(1);
+  }
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  // Don't exit process for database connection errors
+});
+
+console.log('Initializing BroBoard Server...');
 
 startServer();
