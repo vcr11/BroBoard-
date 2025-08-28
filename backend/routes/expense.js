@@ -179,7 +179,7 @@ router.delete('/:id', protect, async (req, res) => {
 });
 
 // Get expense analytics
-router.get('/analytics/:timeRange', authMiddleware, async (req, res) => {
+router.get('/analytics/:timeRange', protect, async (req, res) => {
   try {
     const { timeRange } = req.params;
     const userId = req.user.id;
@@ -269,7 +269,7 @@ router.get('/analytics/:timeRange', authMiddleware, async (req, res) => {
 });
 
 // Get group balances for settlement
-router.get('/balances', authMiddleware, async (req, res) => {
+router.get('/balances', protect, async (req, res) => {
   try {
     const userId = req.user.id;
     
