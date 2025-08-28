@@ -1,3 +1,4 @@
+
 // backend/routes/assignTasks.js
 
 const express = require('express');
@@ -147,7 +148,15 @@ router.post('/', protect, async (req, res) => {
       assignmentDetails: userScores.map(u => ({
         user: u.user.name,
         availableSlots: u.availableSlots,
+        assignedTasks: u.currentTaskCount
+      }))
+    });
 
+  } catch (err) {
+    console.error('Error in assigning tasks:', err);
+    res.status(500).json({ error: 'Server error during task assignment.' });
+  }
+});
 
 // Assign existing unassigned tasks based on availability
 router.post('/existing', protect, async (req, res) => {
@@ -272,16 +281,6 @@ router.post('/existing', protect, async (req, res) => {
 
   } catch (err) {
     console.error('Error in assigning existing tasks:', err);
-    res.status(500).json({ error: 'Server error during task assignment.' });
-  }
-});
-
-        assignedTasks: u.currentTaskCount
-      }))
-    });
-
-  } catch (err) {
-    console.error('Error in assigning tasks:', err);
     res.status(500).json({ error: 'Server error during task assignment.' });
   }
 });
