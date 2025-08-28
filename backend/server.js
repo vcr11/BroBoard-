@@ -114,8 +114,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
+// Import database initialization
+const { initializeDatabase } = require('./models/database');
+
 // 🗄️ Initialize Database
-async function initializeDatabase() {
+async function testConnection() {
   try {
     console.log('🔍 Testing PostgreSQL database connection...');
 
@@ -134,6 +137,7 @@ async function initializeDatabase() {
 
 // 🚀 Start Server with Database
 async function startServer() {
+  await testConnection();
   await initializeDatabase();
 
   app.listen(PORT, '0.0.0.0', () => {

@@ -1,53 +1,54 @@
-const Database = require('@replit/database');
-const bcrypt = require('bcryptjs');
 
-const db = new Database();
-global.db = db;
+const bcrypt = require('bcrypt');
+const { Pool } = require('pg');
+require('dotenv').config();
 
-// Set a timeout to allow the database connection to initialize
-setTimeout(async () => {
+const pool = new Pool({
+  user: process.env.DB_USER,
+  host: process.env.DB_HOST,
+  database: process.env.DB_NAME,
+  password: process.env.DB_PASSWORD,
+  port: process.env.DB_PORT,
+  ssl: {
+    rejectUnauthorized: false
+  }
+});
+
+async function createTestUser() {
   try {
-    console.log('🔧 Creating test user...');
-
-    // Clean up any existing test data first
-    const response = await db.list();
-    const keys = response.value || [];
-
-    for (const key of keys) {
-      if (key.includes('vchandrashekarreddy2001@gmail.com') || key.includes('test@example.com')) {
-        await db.delete(key);
-        console.log('Deleted existing key:', key);
-      }
+    const email = 'vchandrashekarreddy2001@gmail.com';
+    const password = 'Chandu*123';
+    const name = 'Chandra Sekhar';
+    
+    // Check if user already exists
+    const existingUser = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+    
+    if (existingUser.rows.length > 0) {
+      console.log('✅ Test user already exists!');
+      console.log('Email:', email);
+      console.log('Password:', password);
+      return;
     }
-
-    // Create test user data
-    const testUser = {
-      _id: 'user_test_123',
-      name: 'Test User',
-      email: 'vchandrashekarreddy2001@gmail.com',
-      password: await bcrypt.hash('Chandu*123', 10),
-      groupCode: '302',
-      createdAt: new Date().toISOString()
-    };
-
-    // Save user data
-    await db.set(`user:${testUser._id}`, testUser);
-
-    // Create email index
-    await db.set(`user:email:${testUser.email}`, testUser._id);
-
+    
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+    
+    // Create user
+    const result = await pool.query(
+      'INSERT INTO users (name, email, password, is_verified) VALUES ($1, $2, $3, $4) RETURNING *',
+      [name, email, hashedPassword, true]
+    );
+    
     console.log('✅ Test user created successfully!');
-    console.log('📧 Email:', testUser.email);
-    console.log('🔑 Password: Chandu*123');
-    console.log('👥 Group Code:', testUser.groupCode);
-
-    // Verify the user was created
-    const savedUser = await db.get(`user:${testUser._id}`);
-    console.log('✅ User verification:', savedUser ? 'SUCCESS' : 'FAILED');
-
-    process.exit(0);
+    console.log('Email:', email);
+    console.log('Password:', password);
+    console.log('User ID:', result.rows[0].id);
+    
   } catch (error) {
     console.error('❌ Error creating test user:', error);
-    process.exit(1);
+  } finally {
+    await pool.end();
   }
-}, 1000);
+}
+
+createTestUser();

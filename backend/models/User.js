@@ -1,170 +1,153 @@
 
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 
 class User {
-  constructor(userData) {
-    this.id = userData.id;
-    this.name = userData.name;
-    this.email = userData.email;
-    this.password = userData.password;
-    this.groupCode = userData.group_code || userData.groupCode;
-    this.createdAt = userData.created_at;
-    this.updatedAt = userData.updated_at;
-  }
-
-  // Create users table if it doesn't exist
-  static async createTable() {
-    const query = `
-      CREATE TABLE IF NOT EXISTS users (
-        id SERIAL PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
-        email VARCHAR(255) UNIQUE NOT NULL,
-        password VARCHAR(255) NOT NULL,
-        group_code VARCHAR(50),
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-      );
-    `;
-    
+  static async findByEmail(email) {
     try {
-      const client = await global.pool.connect();
-      await client.query(query);
-      client.release();
-      console.log('✅ Users table created or already exists');
+      const query = 'SELECT * FROM users WHERE email = $1';
+      const result = await global.pool.query(query, [email]);
+      return result.rows[0] || null;
     } catch (error) {
-      console.error('❌ Error creating users table:', error);
+      console.error('Error in findByEmail:', error);
       throw error;
     }
   }
 
-  // Create a new user
+  static async findById(id) {
+    try {
+      const query = 'SELECT * FROM users WHERE id = $1';
+      const result = await global.pool.query(query, [id]);
+      return result.rows[0] || null;
+    } catch (error) {
+      console.error('Error in findById:', error);
+      throw error;
+    }
+  }
+
   static async create(userData) {
-    await User.createTable(); // Ensure table exists
-    
-    const { name, email, password, groupCode } = userData;
-    const query = `
-      INSERT INTO users (name, email, password, group_code)
-      VALUES ($1, $2, $3, $4)
-      RETURNING *;
-    `;
-    
     try {
-      const client = await global.pool.connect();
-      const result = await client.query(query, [name, email, password, groupCode]);
-      client.release();
+      const { name, email, password, groupCode = null } = userData;
+      const hashedPassword = await bcrypt.hash(password, 10);
       
-      return new User(result.rows[0]);
+      const query = `
+        INSERT INTO users (name, email, password, group_code, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, NOW(), NOW())
+        RETURNING *
+      `;
+      
+      const result = await global.pool.query(query, [name, email, hashedPassword, groupCode]);
+      return result.rows[0];
     } catch (error) {
-      console.error('Error creating user:', error);
+      console.error('Error in create:', error);
       throw error;
     }
   }
 
-  // Find user by email
   static async findOne(criteria) {
-    await User.createTable(); // Ensure table exists
-    
     try {
-      const client = await global.pool.connect();
-      let query, values;
+      const keys = Object.keys(criteria);
+      const values = Object.values(criteria);
       
-      if (criteria.email) {
-        query = 'SELECT * FROM users WHERE email = $1';
-        values = [criteria.email];
-      } else if (criteria.id) {
-        query = 'SELECT * FROM users WHERE id = $1';
-        values = [criteria.id];
-      } else {
-        throw new Error('Invalid criteria for findOne');
+      if (keys.length === 0) {
+        throw new Error('No criteria provided');
       }
       
-      const result = await client.query(query, values);
-      client.release();
+      const whereClause = keys.map((key, index) => `${key} = $${index + 1}`).join(' AND ');
+      const query = `SELECT * FROM users WHERE ${whereClause}`;
       
-      if (result.rows.length === 0) {
-        return null;
-      }
-      
-      return new User(result.rows[0]);
+      const result = await global.pool.query(query, values);
+      return result.rows[0] || null;
     } catch (error) {
       console.error('Error in findOne:', error);
       throw error;
     }
   }
 
-  // Find user by ID
-  static async findById(id) {
-    return await User.findOne({ id });
-  }
-
-  // Find multiple users by criteria
-  static async find(criteria) {
-    await User.createTable(); // Ensure table exists
-    
+  static async find(criteria = {}) {
     try {
-      const client = await global.pool.connect();
-      let query, values;
+      const keys = Object.keys(criteria);
+      const values = Object.values(criteria);
       
-      if (criteria.groupCode) {
-        query = 'SELECT * FROM users WHERE group_code = $1';
-        values = [criteria.groupCode];
-      } else {
-        query = 'SELECT * FROM users';
-        values = [];
+      let query = 'SELECT * FROM users';
+      
+      if (keys.length > 0) {
+        const whereClause = keys.map((key, index) => `${key} = $${index + 1}`).join(' AND ');
+        query += ` WHERE ${whereClause}`;
       }
       
-      const result = await client.query(query, values);
-      client.release();
-      
-      return result.rows.map(row => new User(row));
+      const result = await global.pool.query(query, values);
+      return result.rows;
     } catch (error) {
       console.error('Error in find:', error);
       throw error;
     }
   }
 
-  // Save/update user
-  async save() {
-    const query = `
-      UPDATE users 
-      SET name = $1, email = $2, password = $3, group_code = $4, updated_at = CURRENT_TIMESTAMP
-      WHERE id = $5
-      RETURNING *;
-    `;
-    
+  static async updateById(id, updates) {
     try {
-      const client = await global.pool.connect();
-      const result = await client.query(query, [
-        this.name, 
-        this.email, 
-        this.password, 
-        this.groupCode, 
-        this.id
-      ]);
-      client.release();
+      const keys = Object.keys(updates);
+      const values = Object.values(updates);
       
-      if (result.rows.length > 0) {
-        Object.assign(this, result.rows[0]);
+      if (keys.length === 0) {
+        throw new Error('No updates provided');
       }
       
-      return this;
+      const setClause = keys.map((key, index) => `${key} = $${index + 1}`).join(', ');
+      const query = `
+        UPDATE users 
+        SET ${setClause}, updated_at = NOW() 
+        WHERE id = $${keys.length + 1}
+        RETURNING *
+      `;
+      
+      const result = await global.pool.query(query, [...values, id]);
+      return result.rows[0];
     } catch (error) {
-      console.error('Error saving user:', error);
+      console.error('Error in updateById:', error);
       throw error;
     }
   }
 
-  // Convert to JSON (excluding password)
-  toJSON() {
-    return {
-      _id: this.id, // For compatibility with frontend
-      id: this.id,
-      name: this.name,
-      email: this.email,
-      groupCode: this.groupCode,
-      createdAt: this.createdAt,
-      updatedAt: this.updatedAt
-    };
+  static async deleteById(id) {
+    try {
+      const query = 'DELETE FROM users WHERE id = $1 RETURNING *';
+      const result = await global.pool.query(query, [id]);
+      return result.rows[0];
+    } catch (error) {
+      console.error('Error in deleteById:', error);
+      throw error;
+    }
+  }
+
+  // Instance methods for compatibility
+  async save() {
+    try {
+      if (this.id) {
+        // Update existing user
+        const updates = { ...this };
+        delete updates.id;
+        const result = await User.updateById(this.id, updates);
+        Object.assign(this, result);
+        return this;
+      } else {
+        // Create new user
+        const result = await User.create(this);
+        Object.assign(this, result);
+        return this;
+      }
+    } catch (error) {
+      console.error('Error in save:', error);
+      throw error;
+    }
+  }
+
+  async comparePassword(password) {
+    try {
+      return await bcrypt.compare(password, this.password);
+    } catch (error) {
+      console.error('Error comparing password:', error);
+      return false;
+    }
   }
 }
 
