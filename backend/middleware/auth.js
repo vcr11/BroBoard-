@@ -3,7 +3,7 @@
 import jwt from 'jsonwebtoken';
 // Removed User model import as it's no longer used
 import dotenv from 'dotenv';
-import { userDB } from '../database.js'; // Assuming userDB is exported from database.js
+import { userDB } from '../models/database.js';
 
 dotenv.config();
 
