@@ -129,6 +129,21 @@ const recurringTaskAPI = {
 };
 
 
+// Message API functions
+const messageAPI = {
+  send: (messageData) => api.post('/messages', messageData),
+  getByGroup: () => api.get('/messages/group'),
+  getByRelated: (relatedType, relatedId) => api.get(`/messages/${relatedType}/${relatedId}`),
+  markAsRead: (messageId) => api.put(`/messages/${messageId}/read`)
+};
+
+// Announcement API functions
+const announcementAPI = {
+  create: (announcementData) => api.post('/announcements', announcementData),
+  getAll: () => api.get('/announcements'),
+  delete: (id) => api.delete(`/announcements/${id}`)
+};
+
 // Auth API functions
 const authAPI = {
   login: (data) => api.post('/auth/login', data),
@@ -147,17 +162,8 @@ export {
   analyticsAPI,
   notificationAPI,
   recurringTaskAPI,
-  messageAPI: {
-    send: (messageData) => api.post('/messages', messageData),
-    getByGroup: () => api.get('/messages/group'),
-    getByRelated: (relatedType, relatedId) => api.get(`/messages/${relatedType}/${relatedId}`),
-    markAsRead: (messageId) => api.put(`/messages/${messageId}/read`)
-  },
-  announcementAPI: {
-    create: (announcementData) => api.post('/announcements', announcementData),
-    getAll: () => api.get('/announcements'),
-    delete: (id) => api.delete(`/announcements/${id}`)
-  }
+  messageAPI,
+  announcementAPI
 };
 
 export default api;
