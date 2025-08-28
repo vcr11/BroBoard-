@@ -1,22 +1,29 @@
-
-// backend/server.js
-
 import express from 'express';
-import dotenv from 'dotenv';
 import cors from 'cors';
-import morgan from 'morgan';
-import Database from '@replit/database';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import morgan from 'morgan'; // Imported morgan for logging
+import Database from '@replit/database'; // Imported Database
 
+// Import routes
 import authRoutes from './routes/auth.js';
 import availabilityRoutes from './routes/availability.js';
 import taskRoutes from './routes/task.js';
-import assignTasksRoutes from './routes/assignTasks.js';
 import groupRoutes from './routes/group.js';
+import assignTasksRoutes from './routes/assignTasks.js';
+
+// Import database
+// import { userDB } from './models/database.js'; // This line seems to be from a different context, keeping original imports
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Get __dirname equivalent in ES modules
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // Initialize Replit Database
 const db = new Database();
@@ -28,27 +35,45 @@ if (!process.env.JWT_SECRET) {
   process.exit(1);
 }
 
-// Middlewares
+
+// 🔧 Middleware
 app.use(cors({
-  origin: true,
+  origin: true, // Allow all origins in development
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json());
-app.use(morgan('dev'));
 
-// API Routes
+// Request logging middleware
+app.use(morgan('dev')); // Using morgan for logging
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({ status: 'OK', message: 'BroBoard Backend is running! 🚀' });
+});
+
+// 📊 API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/availability', availabilityRoutes);
 app.use('/api/tasks', taskRoutes);
-app.use('/api/assign', assignTasksRoutes);
 app.use('/api/group', groupRoutes);
+app.use('/api/assign-tasks', assignTasksRoutes);
 
-// Root Route (optional homepage/test route)
-app.get('/', (req, res) => {
-  res.send('🚀 BroBoard API is up and running!');
-});
+// 🏠 Serve React frontend in production
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(path.join(__dirname, '../frontend/build')));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../frontend/build', 'index.html'));
+  });
+} else {
+  // Root Route (optional homepage/test route) for development
+  app.get('/', (req, res) => {
+    res.send('🚀 BroBoard API is up and running!');
+  });
+}
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -56,8 +81,16 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-// Start Server with Replit Database
+// 404 handler
+app.use((req, res, next) => {
+  console.log(`404 - Route not found: ${req.method} ${req.path}`);
+  res.status(404).json({ error: 'Route not found' });
+});
+
+
+// 🚀 Start Server with Replit Database
 console.log('✅ Replit Database initialized');
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running at http://0.0.0.0:${PORT}`);
+  console.log(`📋 API endpoints available at http://0.0.0.0:${PORT}/api/`);
 });

@@ -16,15 +16,14 @@ const protect = async (req, res, next) => {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
       const user = await userDB.findById(decoded.id);
-      if (user) {
-        // Remove password from user object for security
-        const { password, ...userWithoutPassword } = user;
-        req.user = userWithoutPassword;
-      }
-
+      
       if (!user) {
         return res.status(401).json({ error: 'Token is valid but user not found' });
       }
+
+      // Remove password from user object for security
+      const { password, ...userWithoutPassword } = user;
+      req.user = userWithoutPassword;
 
       next();
     } catch (err) {
