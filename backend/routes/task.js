@@ -1,9 +1,9 @@
 const express = require('express');
-const Task = require('../models/Task.js');
-const Availability = require('../models/Availability.js');
-const User = require('../models/User.js');
-const getCurrentWeek = require('../utils/weekKey.js');
-const protect = require('../middleware/auth.js');
+const Task = require('../models/Task');
+const Availability = require('../models/Availability');
+const User = require('../models/User');
+const getCurrentWeek = require('../utils/weekKey');
+const protect = require('../middleware/auth');
 
 const router = express.Router();
 

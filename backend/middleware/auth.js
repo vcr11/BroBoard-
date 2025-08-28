@@ -1,8 +1,8 @@
 // backend/middleware/auth.js
 
-import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
-import dotenv from 'dotenv';
+const jwt = require('jsonwebtoken');
+const User = require('../models/User.js');
+const dotenv = require('dotenv');
 
 dotenv.config();
 

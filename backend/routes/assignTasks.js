@@ -1,11 +1,11 @@
 // backend/routes/assignTasks.js
 
 const express = require('express');
-const User = require('../models/User.js');
-const Availability = require('../models/Availability.js');
-const Task = require('../models/Task.js');
-const protect = require('../middleware/auth.js');
-const getCurrentWeek = require('../utils/weekKey.js');
+const User = require('../models/User');
+const Availability = require('../models/Availability');
+const Task = require('../models/Task');
+const protect = require('../middleware/auth');
+const getCurrentWeek = require('../utils/weekKey');
 
 const router = express.Router();
 

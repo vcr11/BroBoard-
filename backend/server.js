@@ -8,11 +8,11 @@ const Database = require('@replit/database'); // Imported Database
 dotenv.config();
 
 // Import routes
-const authRoutes = require('./routes/auth.js');
-const availabilityRoutes = require('./routes/availability.js');
-const taskRoutes = require('./routes/task.js');
-const groupRoutes = require('./routes/group.js');
-const assignTasksRoutes = require('./routes/assignTasks.js');
+const authRoutes = require('./routes/auth');
+const availabilityRoutes = require('./routes/availability');
+const taskRoutes = require('./routes/task');
+const groupRoutes = require('./routes/group');
+const assignTasksRoutes = require('./routes/assignTasks');
 
 const app = express();
 const PORT = process.env.PORT || 3000;

@@ -1,8 +1,8 @@
 // backend/routes/group.js
 
-import express from 'express';
-import User from '../models/User.js';
-import protect from '../middleware/auth.js';
+const express = require('express');
+const User = require('../models/User');
+const protect = require('../middleware/auth');
 
 const router = express.Router();
 

@@ -1,8 +1,8 @@
 const express = require('express');
-const Availability = require('../models/Availability.js');
-const getCurrentWeek = require('../utils/weekKey.js');
-const protect = require('../middleware/auth.js');
-const User = require('../models/User.js'); // For group availability
+const Availability = require('../models/Availability');
+const getCurrentWeek = require('../utils/weekKey');
+const protect = require('../middleware/auth');
+const User = require('../models/User'); // For group availability
 
 const router = express.Router();
 
