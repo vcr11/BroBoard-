@@ -171,4 +171,31 @@ router.get('/me', protect, async (req, res) => {
   }
 });
 
+// @desc    Cleanup database (development only)
+// @route   POST /api/auth/cleanup
+router.post('/cleanup', async (req, res) => {
+  try {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(403).json({
+        success: false,
+        message: 'Not allowed in production'
+      });
+    }
+    
+    const duplicatesRemoved = await User.cleanupDatabase();
+    
+    res.json({
+      success: true,
+      message: `Database cleaned up successfully. Removed ${duplicatesRemoved} duplicates.`
+    });
+  } catch (error) {
+    console.error('Cleanup error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Database cleanup failed',
+      error: error.message
+    });
+  }
+});
+
 export default router;

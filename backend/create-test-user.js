@@ -55,6 +55,10 @@ async function createTestUser() {
     // Wait for database to be ready
     await new Promise(resolve => setTimeout(resolve, 2000));
     
+    console.log('🧹 Cleaning up database...');
+    const duplicatesRemoved = await User.cleanupDatabase();
+    console.log(`✅ Removed ${duplicatesRemoved} duplicate entries`);
+    
     const email = 'vchandrashekarreddy2001@gmail.com';
     const password = 'Chandu*123';
     

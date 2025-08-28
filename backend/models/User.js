@@ -45,11 +45,27 @@ class User {
   static async findOne(query) {
     try {
       if (query.email) {
+        // First check if there's an email index
         const userId = await global.db.get(`user:email:${query.email}`);
-        if (!userId) return null;
+        if (userId) {
+          const userData = await global.db.get(`user:${userId}`);
+          return userData ? new User(userData) : null;
+        }
         
-        const userData = await global.db.get(`user:${userId}`);
-        return userData ? new User(userData) : null;
+        // Fallback: scan all users to find by email
+        const keys = await global.db.list('user:');
+        for (const key of keys) {
+          if (key.startsWith('user:') && !key.includes('email:')) {
+            const userData = await global.db.get(key);
+            if (userData && userData.email === query.email) {
+              // Fix the email index if it was missing
+              await global.db.set(`user:email:${query.email}`, userData._id);
+              return new User(userData);
+            }
+          }
+        }
+        
+        return null;
       }
       
       if (query._id) {
@@ -104,6 +120,46 @@ class User {
       return [];
     }
   }
-}
+
+  // Clean up duplicate users and fix email indexes
+  static async cleanupDatabase() {
+    try {
+      const keys = await global.db.list('user:');
+      const emailMap = new Map();
+      const duplicateKeys = [];
+      
+      // Find duplicates
+      for (const key of keys) {
+        if (key.startsWith('user:') && !key.includes('email:')) {
+          const userData = await global.db.get(key);
+          if (userData && userData.email) {
+            if (emailMap.has(userData.email)) {
+              // Duplicate found - mark older one for deletion
+              duplicateKeys.push(key);
+            } else {
+              emailMap.set(userData.email, { key, userData });
+            }
+          }
+        }
+      }
+      
+      // Remove duplicates
+      for (const key of duplicateKeys) {
+        await global.db.delete(key);
+        console.log('Removed duplicate user:', key);
+      }
+      
+      // Fix email indexes
+      for (const [email, { userData }] of emailMap) {
+        await global.db.set(`user:email:${email}`, userData._id);
+      }
+      
+      console.log('Database cleanup completed');
+      return duplicateKeys.length;
+    } catch (error) {
+      console.error('Error cleaning up database:', error);
+      return 0;
+    }
+  }
 
 export default User;
