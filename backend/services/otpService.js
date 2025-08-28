@@ -5,7 +5,7 @@ import crypto from 'crypto';
 class OTPService {
   constructor() {
     // In production, use environment variables for email configuration
-    this.transporter = nodemailer.createTransporter({
+    this.transporter = nodemailer.createTransport({
       service: 'gmail', // or your preferred email service
       auth: {
         user: process.env.EMAIL_USER || 'your-email@gmail.com',

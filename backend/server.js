@@ -2,9 +2,9 @@
 
 import express from 'express';
 import dotenv from 'dotenv';
-import mongoose from 'mongoose';
 import cors from 'cors';
 import morgan from 'morgan';
+import Database from '@replit/database';
 
 import authRoutes from './routes/auth.js';
 import availabilityRoutes from './routes/availability.js';
@@ -17,12 +17,9 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5050;
 
-// Check for required environment variables
-if (!process.env.MONGO_URI) {
-  console.error('❌ MONGO_URI environment variable is required');
-  console.log('Please add your MongoDB connection string to the Secrets tool');
-  process.exit(1);
-}
+// Initialize Replit Database
+const db = new Database();
+global.db = db; // Make it globally available
 
 if (!process.env.JWT_SECRET) {
   console.error('❌ JWT_SECRET environment variable is required');
@@ -47,19 +44,8 @@ app.use('/api/availability', availabilityRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/assign', assignTasksRoutes);
 
-// MongoDB Connection + Server Start
-mongoose
-  .connect(process.env.MONGO_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
-  })
-  .then(() => {
-    console.log('✅ MongoDB connected');
-    app.listen(PORT, () => {
-      console.log(`🚀 Server running at http://localhost:${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error('❌ MongoDB connection error:', err.message);
-    process.exit(1);
-  });
+// Start Server with Replit Database
+console.log('✅ Replit Database initialized');
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Server running at http://0.0.0.0:${PORT}`);
+});

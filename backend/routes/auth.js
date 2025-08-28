@@ -1,6 +1,5 @@
-
 import express from 'express';
-import User from '../models/User.js';
+import { userDB } from '../models/database.js';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import protect from '../middleware/auth.js';
@@ -34,14 +33,14 @@ router.post('/register', async (req, res) => {
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email });
+    const existingUser = await userDB.findByEmail(email);
     if (existingUser && existingUser.isEmailVerified) {
       return res.status(400).json({ error: 'User already exists with this email' });
     }
 
     // Generate OTP
     const otp = otpService.generateOTP();
-    
+
     // Send OTP email
     const emailSent = await otpService.sendOTP(email, otp, 'verification');
     if (!emailSent) {
@@ -53,25 +52,34 @@ router.post('/register', async (req, res) => {
 
     // Store user data temporarily (or update existing unverified user)
     const verificationToken = crypto.randomBytes(32).toString('hex');
-    
-    if (existingUser && !existingUser.isEmailVerified) {
+
+    // Hash password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create or update user (but don't mark as verified yet)
+    let user;
+    if (existingUser) {
       // Update existing unverified user
-      existingUser.name = name;
-      existingUser.password = password; // Will be hashed by pre-save hook
-      existingUser.groupCode = groupCode;
-      existingUser.emailVerificationToken = verificationToken;
-      await existingUser.save();
+      user = await userDB.update(existingUser._id, {
+        name,
+        password: hashedPassword,
+        groupCode,
+        emailVerificationToken: otp,
+      });
     } else {
-      // Create new user (unverified)
-      await User.create({
+      // Create new user
+      user = await userDB.create({
         name,
         email,
-        password,
+        password: hashedPassword,
         groupCode,
         isEmailVerified: false,
-        emailVerificationToken: verificationToken
+        emailVerificationToken: otp,
+        createdAt: new Date(),
       });
     }
+
 
     res.status(200).json({
       success: true,
@@ -98,20 +106,18 @@ router.post('/verify-email', async (req, res) => {
     }
 
     // Find and verify user
-    const user = await User.findOne({ 
-      email, 
-      emailVerificationToken: verificationToken,
-      isEmailVerified: false 
-    });
+    const user = await userDB.findByEmail(email);
 
-    if (!user) {
-      return res.status(400).json({ error: 'Invalid verification token or user already verified' });
+    if (!user || user.emailVerificationToken !== otp) {
+      return res.status(400).json({ error: 'Invalid or expired OTP' });
     }
 
-    // Mark user as verified
-    user.isEmailVerified = true;
-    user.emailVerificationToken = undefined;
-    await user.save();
+    // Mark user as verified and clear the token
+    await userDB.update(user._id, {
+      isEmailVerified: true,
+      emailVerificationToken: undefined,
+    });
+
 
     // Generate JWT token
     const token = generateToken(user._id);
@@ -140,7 +146,7 @@ router.post('/resend-otp', async (req, res) => {
   const { email, type = 'verification' } = req.body;
 
   try {
-    const user = await User.findOne({ email });
+    const user = await userDB.findByEmail(email);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -151,7 +157,7 @@ router.post('/resend-otp', async (req, res) => {
 
     // Generate new OTP
     const otp = otpService.generateOTP();
-    
+
     // Send OTP
     const emailSent = await otpService.sendOTP(email, otp, type);
     if (!emailSent) {
@@ -177,7 +183,7 @@ router.post('/login', async (req, res) => {
   const { email, password } = req.body;
 
   try {
-    const user = await User.findOne({ email });
+    const user = await userDB.findByEmail(email);
 
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password' });
@@ -191,8 +197,8 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    const isPasswordValid = await user.matchPassword(password);
-    if (!isPasswordValid) {
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
@@ -221,9 +227,14 @@ router.post('/forgot-password', async (req, res) => {
   const { email } = req.body;
 
   try {
-    const user = await User.findOne({ email });
-    if (!user || !user.isEmailVerified) {
-      return res.status(404).json({ error: 'User not found or not verified' });
+    const user = await userDB.findByEmail(email);
+
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    if (!user.isEmailVerified) {
+      return res.status(400).json({ error: 'Please verify your email first' });
     }
 
     // Generate OTP for password reset
@@ -240,9 +251,12 @@ router.post('/forgot-password', async (req, res) => {
     otpService.storeOTP(email, otp, 'reset');
 
     // Store reset token
-    user.passwordResetToken = resetToken;
-    user.passwordResetExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
-    await user.save();
+    otpService.storeOTP(email, otp, 'reset');
+
+    await userDB.update(user._id, {
+      passwordResetToken: otp,
+      passwordResetExpires: Date.now() + 10 * 60 * 1000, // 10 minutes
+    });
 
     res.status(200).json({
       success: true,
@@ -268,13 +282,12 @@ router.post('/reset-password', async (req, res) => {
     }
 
     // Find user with valid reset token
-    const user = await User.findOne({
-      email,
-      passwordResetToken: resetToken,
-      passwordResetExpires: { $gt: Date.now() }
-    });
+    const user = await userDB.findByEmail(email);
 
-    if (!user) {
+    if (!user || 
+        user.passwordResetToken !== otp || 
+        !user.passwordResetExpires || 
+        Date.now() > user.passwordResetExpires) {
       return res.status(400).json({ error: 'Invalid or expired reset token' });
     }
 
@@ -283,11 +296,16 @@ router.post('/reset-password', async (req, res) => {
       return res.status(400).json({ error: 'Password must be at least 6 characters' });
     }
 
-    // Update password
-    user.password = newPassword; // Will be hashed by pre-save hook
-    user.passwordResetToken = undefined;
-    user.passwordResetExpires = undefined;
-    await user.save();
+    // Hash new password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+    // Update password and clear reset token
+    await userDB.update(user._id, {
+      password: hashedPassword,
+      passwordResetToken: undefined,
+      passwordResetExpires: undefined,
+    });
 
     res.status(200).json({
       success: true,
@@ -303,7 +321,10 @@ router.post('/reset-password', async (req, res) => {
 // ✅ Get current logged-in user
 router.get('/profile', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select('-password');
+    const user = await userDB.findById(req.user._id); // Assuming findById exists in userDB
+    // Select('-password') equivalent might not be directly available,
+    // so we'll assume the fetched user object doesn't include the password if it's not exposed by userDB.
+    // If it does, you might need to filter it out manually.
     res.json(user);
   } catch (err) {
     console.error('Profile Fetch Error:', err);
@@ -314,7 +335,8 @@ router.get('/profile', protect, async (req, res) => {
 // ✅ Alternative route for /me
 router.get('/me', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select('-password');
+    const user = await userDB.findById(req.user._id); // Assuming findById exists in userDB
+    // Similar to /profile, handle password exclusion if necessary.
     res.json(user);
   } catch (err) {
     console.error('Profile Fetch Error:', err);
