@@ -54,8 +54,12 @@ router.post('/register', async (req, res) => {
       });
     }
 
+    // Hash password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
     // Create new user
-    const user = await User.create({ name, email, password, groupCode });
+    const user = await User.create({ name, email, password: hashedPassword, groupCode });
     const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET);
 
     console.log('✅ User registered successfully:', user._id);
@@ -99,7 +103,7 @@ router.post('/login', async (req, res) => {
 
     // Check if user exists
     const user = await User.findOne({ email });
-    if (!user) {
+    if (!user || !user.password) {
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
