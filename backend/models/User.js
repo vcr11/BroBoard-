@@ -27,6 +27,23 @@ const UserSchema = new mongoose.Schema({
     type: String, // Used to group roommates together
     required: true,
   },
+
+  isEmailVerified: {
+    type: Boolean,
+    default: false,
+  },
+
+  emailVerificationToken: {
+    type: String,
+  },
+
+  passwordResetToken: {
+    type: String,
+  },
+
+  passwordResetExpires: {
+    type: Date,
+  },
 }, {
   timestamps: true,
 });
