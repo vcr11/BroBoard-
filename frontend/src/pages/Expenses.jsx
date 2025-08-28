@@ -7,6 +7,8 @@ function Expenses() {
   const [balances, setBalances] = useState({});
   const [loading, setLoading] = useState(true);
   const [showAddExpense, setShowAddExpense] = useState(false);
+  const [showEditExpense, setShowEditExpense] = useState(false);
+  const [editingExpense, setEditingExpense] = useState(null);
   const [groupMembers, setGroupMembers] = useState([]);
   const [newExpense, setNewExpense] = useState({
     description: '',
@@ -62,6 +64,56 @@ function Expenses() {
     } catch (error) {
       console.error('Error adding expense:', error);
       window.showToast?.('Failed to add expense', 'error');
+    }
+  };
+
+  const handleEditExpense = (expense) => {
+    setEditingExpense(expense);
+    setNewExpense({
+      description: expense.description,
+      amount: expense.amount.toString(),
+      category: expense.category,
+      splitWith: expense.split_with || [],
+      splitType: expense.split_type,
+      customSplits: expense.custom_splits || {},
+      notes: expense.notes || ''
+    });
+    setShowEditExpense(true);
+  };
+
+  const handleUpdateExpense = async (e) => {
+    e.preventDefault();
+    try {
+      await expenseAPI.updateExpense(editingExpense.id, newExpense);
+      setShowEditExpense(false);
+      setEditingExpense(null);
+      setNewExpense({
+        description: '',
+        amount: '',
+        category: 'household',
+        splitWith: [],
+        splitType: 'equal',
+        customSplits: {},
+        notes: ''
+      });
+      fetchData();
+      window.showToast?.('Expense updated successfully!', 'success');
+    } catch (error) {
+      console.error('Error updating expense:', error);
+      window.showToast?.('Failed to update expense', 'error');
+    }
+  };
+
+  const handleDeleteExpense = async (expenseId) => {
+    if (window.confirm('Are you sure you want to delete this expense?')) {
+      try {
+        await expenseAPI.deleteExpense(expenseId);
+        fetchData();
+        window.showToast?.('Expense deleted successfully!', 'success');
+      } catch (error) {
+        console.error('Error deleting expense:', error);
+        window.showToast?.('Failed to delete expense', 'error');
+      }
     }
   };
 
@@ -186,35 +238,57 @@ function Expenses() {
             </div>
           ) : (
             <div className="space-y-4">
-              {expenses.map((expense) => (
-                <div key={expense.id} className="bg-gray-700/50 rounded-lg p-4 border border-gray-600/30">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className="font-semibold text-white">{expense.description}</h3>
-                      <p className="text-sm text-gray-400">
-                        Paid by {expense.paid_by_name} • {expense.category}
-                      </p>
-                      {expense.notes && (
-                        <p className="text-xs text-gray-500 mt-1">{expense.notes}</p>
-                      )}
-                    </div>
-                    <div className="text-right">
-                      <div className="font-bold text-green-400">${parseFloat(expense.amount).toFixed(2)}</div>
-                      <div className="text-xs text-gray-400">
-                        {expense.split_type === 'equal' 
-                          ? `Split equally ${expense.split_with?.length + 1 || 1} ways`
-                          : expense.split_type === 'percentage'
-                          ? 'Split by percentage'
-                          : 'Split by custom amounts'
-                        }
+              {expenses.map((expense) => {
+                // Get current user from localStorage
+                const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+                const canEdit = expense.paid_by === currentUser.id;
+                
+                return (
+                  <div key={expense.id} className="bg-gray-700/50 rounded-lg p-4 border border-gray-600/30">
+                    <div className="flex justify-between items-start">
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-white">{expense.description}</h3>
+                        <p className="text-sm text-gray-400">
+                          Paid by {expense.paid_by_name} • {expense.category}
+                        </p>
+                        {expense.notes && (
+                          <p className="text-xs text-gray-500 mt-1">{expense.notes}</p>
+                        )}
                       </div>
-                      <div className="text-xs text-gray-500">
-                        {new Date(expense.created_at).toLocaleDateString()}
+                      <div className="text-right">
+                        <div className="font-bold text-green-400">${parseFloat(expense.amount).toFixed(2)}</div>
+                        <div className="text-xs text-gray-400">
+                          {expense.split_type === 'equal' 
+                            ? `Split equally ${expense.split_with?.length + 1 || 1} ways`
+                            : expense.split_type === 'percentage'
+                            ? 'Split by percentage'
+                            : 'Split by custom amounts'
+                          }
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          {new Date(expense.created_at).toLocaleDateString()}
+                        </div>
+                        {canEdit && (
+                          <div className="flex gap-2 mt-2">
+                            <button
+                              onClick={() => handleEditExpense(expense)}
+                              className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded transition-colors"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleDeleteExpense(expense.id)}
+                              className="text-xs bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded transition-colors"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -437,7 +511,259 @@ function Expenses() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setShowAddExpense(false)}
+                    onClick={() => {
+                      setShowAddExpense(false);
+                      setNewExpense({
+                        description: '',
+                        amount: '',
+                        category: 'household',
+                        splitWith: [],
+                        splitType: 'equal',
+                        customSplits: {},
+                        notes: ''
+                      });
+                    }}
+                    className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* Edit Expense Modal */}
+        {showEditExpense && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+            <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md mx-4 border border-gray-700 max-h-screen overflow-y-auto">
+              <h2 className="text-xl font-bold text-white mb-4">Edit Expense</h2>
+              <form onSubmit={handleUpdateExpense} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Description
+                  </label>
+                  <input
+                    type="text"
+                    value={newExpense.description}
+                    onChange={(e) => setNewExpense({...newExpense, description: e.target.value})}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Amount ($)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={newExpense.amount}
+                    onChange={(e) => setNewExpense({...newExpense, amount: e.target.value})}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                    required
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Category
+                  </label>
+                  <select
+                    value={newExpense.category}
+                    onChange={(e) => setNewExpense({...newExpense, category: e.target.value})}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  >
+                    <option value="household">Household</option>
+                    <option value="groceries">Groceries</option>
+                    <option value="utilities">Utilities</option>
+                    <option value="entertainment">Entertainment</option>
+                    <option value="transport">Transport</option>
+                    <option value="food">Food & Dining</option>
+                    <option value="shopping">Shopping</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Split Type
+                  </label>
+                  <select
+                    value={newExpense.splitType}
+                    onChange={(e) => setNewExpense({...newExpense, splitType: e.target.value, customSplits: {}})}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  >
+                    <option value="equal">Split Equally</option>
+                    <option value="percentage">Split by Percentage</option>
+                    <option value="custom">Split by Exact Amount</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Split with (select group members)
+                  </label>
+                  <div className="space-y-3 max-h-48 overflow-y-auto">
+                    {groupMembers.map((member) => (
+                      <div key={member.id} className="bg-gray-700/30 p-3 rounded-lg">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center">
+                            <input
+                              type="checkbox"
+                              id={`edit-member-${member.id}`}
+                              checked={newExpense.splitWith.includes(member.id)}
+                              onChange={() => toggleMemberInSplit(member.id)}
+                              className="mr-2 text-green-600 focus:ring-green-500"
+                            />
+                            <label htmlFor={`edit-member-${member.id}`} className="text-gray-300 font-medium">
+                              {member.name}
+                            </label>
+                          </div>
+                          
+                          {newExpense.splitWith.includes(member.id) && (
+                            <div className="ml-4">
+                              {newExpense.splitType === 'equal' && (
+                                <span className="text-green-400 text-sm">
+                                  ${calculateEqualSplit()}
+                                </span>
+                              )}
+                              {newExpense.splitType === 'percentage' && (
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    type="number"
+                                    placeholder="0"
+                                    value={newExpense.customSplits[member.id] || ''}
+                                    onChange={(e) => updateCustomSplit(member.id, e.target.value)}
+                                    className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                    min="0"
+                                    max="100"
+                                    step="0.1"
+                                  />
+                                  <span className="text-gray-400 text-sm">%</span>
+                                </div>
+                              )}
+                              {newExpense.splitType === 'custom' && (
+                                <div className="flex items-center gap-1">
+                                  <span className="text-gray-400 text-sm">$</span>
+                                  <input
+                                    type="number"
+                                    placeholder="0.00"
+                                    value={newExpense.customSplits[member.id] || ''}
+                                    onChange={(e) => updateCustomSplit(member.id, e.target.value)}
+                                    className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                    min="0"
+                                    step="0.01"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    
+                    {/* Current user (payer) - always included */}
+                    <div className="bg-blue-700/20 p-3 rounded-lg border border-blue-500/30">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                          <span className="text-blue-400 font-medium">You (Paying)</span>
+                        </div>
+                        <div className="ml-4">
+                          {newExpense.splitType === 'equal' && (
+                            <span className="text-blue-400 text-sm">
+                              ${calculateEqualSplit()}
+                            </span>
+                          )}
+                          {newExpense.splitType === 'percentage' && (
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                placeholder="0"
+                                value={newExpense.customSplits[1] || ''} // Assuming current user ID is 1
+                                onChange={(e) => updateCustomSplit(1, e.target.value)}
+                                className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                min="0"
+                                max="100"
+                                step="0.1"
+                              />
+                              <span className="text-gray-400 text-sm">%</span>
+                            </div>
+                          )}
+                          {newExpense.splitType === 'custom' && (
+                            <div className="flex items-center gap-1">
+                              <span className="text-gray-400 text-sm">$</span>
+                              <input
+                                type="number"
+                                placeholder="0.00"
+                                value={newExpense.customSplits[1] || ''}
+                                onChange={(e) => updateCustomSplit(1, e.target.value)}
+                                className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                min="0"
+                                step="0.01"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Split validation messages */}
+                  {newExpense.splitType === 'percentage' && (
+                    <div className="mt-2 text-sm">
+                      <span className={`${getTotalPercentage() === 100 ? 'text-green-400' : 'text-red-400'}`}>
+                        Total: {getTotalPercentage().toFixed(1)}% {getTotalPercentage() !== 100 && '(should equal 100%)'}
+                      </span>
+                    </div>
+                  )}
+                  
+                  {newExpense.splitType === 'custom' && newExpense.amount && (
+                    <div className="mt-2 text-sm">
+                      <span className={`${Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) < 0.01 ? 'text-green-400' : 'text-red-400'}`}>
+                        Total: ${getTotalCustomAmount().toFixed(2)} / ${parseFloat(newExpense.amount).toFixed(2)}
+                        {Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) >= 0.01 && ' (amounts should match total)'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Notes (optional)
+                  </label>
+                  <textarea
+                    value={newExpense.notes}
+                    onChange={(e) => setNewExpense({...newExpense, notes: e.target.value})}
+                    rows="2"
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500 resize-none"
+                    placeholder="Add any additional details..."
+                  />
+                </div>
+                
+                <div className="flex gap-3 pt-4">
+                  <button
+                    type="submit"
+                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg transition-colors"
+                  >
+                    Update Expense
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowEditExpense(false);
+                      setEditingExpense(null);
+                      setNewExpense({
+                        description: '',
+                        amount: '',
+                        category: 'household',
+                        splitWith: [],
+                        splitType: 'equal',
+                        customSplits: {},
+                        notes: ''
+                      });
+                    }}
                     className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors"
                   >
                     Cancel
