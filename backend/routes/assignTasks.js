@@ -89,9 +89,11 @@ router.post('/', protect, async (req, res) => {
           }
         });
       } else {
-        // If no availability data, give a default score
-        availableSlots = 10; // Medium availability
+        // If no availability data, give a lower priority score
+        availableSlots = 5; // Lower than users with availability data
       }
+
+      console.log(`👤 User ${data.user.name} has ${availableSlots} available slots`);
 
       return {
         userId: parseInt(userId),
@@ -117,17 +119,39 @@ router.post('/', protect, async (req, res) => {
 
     const assignedTasks = [];
 
-    // Assign tasks based on availability and workload balance
-    for (let i = 0; i < taskPool.length; i++) {
-      const sortedUsers = sortUsersByAvailability();
-      const selectedUser = sortedUsers[0]; // User with least tasks and highest availability
+    // Define task priorities and descriptions
+    const taskDetails = taskPool.map(task => {
+      const priorities = ['low', 'medium', 'high'];
+      const priority = priorities[Math.floor(Math.random() * priorities.length)];
+      
+      return {
+        title: task,
+        description: `Weekly task: ${task}`,
+        priority: priority,
+        weight: priority === 'high' ? 3 : priority === 'medium' ? 2 : 1
+      };
+    });
 
-      console.log(`📝 Assigning "${taskPool[i]}" to user ${selectedUser.user.name} (${selectedUser.availableSlots} available slots, ${selectedUser.currentTaskCount} current tasks)`);
+    // Assign tasks based on availability, workload balance, and task priority
+    for (const taskDetail of taskDetails) {
+      const sortedUsers = sortUsersByAvailability();
+      
+      // Consider task weight in assignment - high priority tasks go to more available users
+      let selectedUser;
+      if (taskDetail.priority === 'high' && sortedUsers[0].availableSlots > 10) {
+        selectedUser = sortedUsers[0]; // Most available user for high priority
+      } else {
+        // Distribute fairly among top available users
+        const topUsers = sortedUsers.slice(0, Math.min(3, sortedUsers.length));
+        selectedUser = topUsers[Math.floor(Math.random() * topUsers.length)];
+      }
+
+      console.log(`📝 Assigning "${taskDetail.title}" (${taskDetail.priority}) to user ${selectedUser.user.name} (${selectedUser.availableSlots} available slots, ${selectedUser.currentTaskCount} current tasks)`);
 
       const task = await Task.create({
-        title: taskPool[i],
-        description: `Weekly task: ${taskPool[i]}`,
-        priority: 'medium',
+        title: taskDetail.title,
+        description: taskDetail.description,
+        priority: taskDetail.priority,
         createdBy: currentUser.id,
         assignedTo: selectedUser.userId,
         groupCode: currentUser.group_code,
@@ -136,8 +160,8 @@ router.post('/', protect, async (req, res) => {
 
       assignedTasks.push(task);
       
-      // Update the user's current task count for next assignment
-      selectedUser.currentTaskCount++;
+      // Update the user's current task count for next assignment (weighted by priority)
+      selectedUser.currentTaskCount += taskDetail.weight;
     }
 
     console.log('✅ Tasks assigned successfully based on availability:', assignedTasks.length);

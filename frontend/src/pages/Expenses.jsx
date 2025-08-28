@@ -47,10 +47,17 @@ function Expenses() {
 
   const handleAddExpense = async (e) => {
     e.preventDefault();
+    // Basic validation for description and amount
+    if (!newExpense.description.trim() || !newExpense.amount || parseFloat(newExpense.amount) <= 0) {
+      setError('Description and a valid amount are required.');
+      window.showToast?.('Description and a valid amount are required.', 'error');
+      return;
+    }
+
     try {
       const expenseData = {
-        description: newExpense.description,
-        amount: newExpense.amount,
+        description: newExpense.description.trim(),
+        amount: parseFloat(newExpense.amount), // Ensure amount is a number
         category: newExpense.category,
         splitType: newExpense.splitType,
         splitWith: newExpense.splitWith,
@@ -75,7 +82,14 @@ function Expenses() {
       window.showToast?.('Expense added successfully!', 'success');
     } catch (error) {
       console.error('Error adding expense:', error);
-      window.showToast?.('Failed to add expense', 'error');
+      // Check if the error is from the API indicating missing fields
+      if (error.response && error.response.data && error.response.data.error) {
+        setError(error.response.data.error);
+        window.showToast?.(error.response.data.error, 'error');
+      } else {
+        setError('Failed to add expense');
+        window.showToast?.('Failed to add expense', 'error');
+      }
     }
   };
 
@@ -96,10 +110,17 @@ function Expenses() {
 
   const handleUpdateExpense = async (e) => {
     e.preventDefault();
+    // Basic validation for description and amount
+    if (!newExpense.description.trim() || !newExpense.amount || parseFloat(newExpense.amount) <= 0) {
+      setError('Description and a valid amount are required.');
+      window.showToast?.('Description and a valid amount are required.', 'error');
+      return;
+    }
+
     try {
       const expenseData = {
-        description: newExpense.description,
-        amount: newExpense.amount,
+        description: newExpense.description.trim(),
+        amount: parseFloat(newExpense.amount), // Ensure amount is a number
         category: newExpense.category,
         splitType: newExpense.splitType,
         splitWith: newExpense.splitWith,
@@ -124,7 +145,13 @@ function Expenses() {
       window.showToast?.('Expense updated successfully!', 'success');
     } catch (error) {
       console.error('Error updating expense:', error);
-      window.showToast?.('Failed to update expense', 'error');
+      if (error.response && error.response.data && error.response.data.error) {
+        setError(error.response.data.error);
+        window.showToast?.(error.response.data.error, 'error');
+      } else {
+        setError('Failed to update expense');
+        window.showToast?.('Failed to update expense', 'error');
+      }
     }
   };
 
@@ -245,10 +272,20 @@ function Expenses() {
     const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
     const currentUserId = currentUser.id;
 
-    const isPayerInSplit = newExpense.splitWith.includes(currentUserId);
-    const totalPeople = isPayerInSplit ? newExpense.splitWith.length : newExpense.splitWith.length + 1;
+    // Ensure splitWith includes the current user if they are paying and splitType is 'equal'
+    const participants = [currentUser.id, ...newExpense.splitWith];
+    const uniqueParticipants = [...new Set(participants)];
 
-    return newExpense.amount ? (parseFloat(newExpense.amount) / totalPeople).toFixed(2) : '0.00';
+    if (newExpense.amount) {
+      const totalAmount = parseFloat(newExpense.amount);
+      const numParticipants = uniqueParticipants.length;
+
+      if (numParticipants === 0) return '0.00'; // Avoid division by zero
+
+      const splitAmount = totalAmount / numParticipants;
+      return splitAmount.toFixed(2);
+    }
+    return '0.00';
   };
 
   const getTotalCustomAmount = () => {

@@ -124,41 +124,28 @@ function Dashboard() {
 
         {/* Statistics Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-gradient-to-r from-green-600/20 to-green-500/20 border border-green-500/30 rounded-xl p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-2xl font-bold text-green-400">{completedTasks}</div>
-                <div className="text-sm text-gray-300">Completed</div>
-              </div>
-              <div className="text-green-400 text-3xl">✅</div>
-            </div>
+          <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl p-6 text-white">
+            <h3 className="text-lg font-semibold mb-2">📋 Total Tasks</h3>
+            <p className="text-3xl font-bold">{tasks.length}</p>
+            <p className="text-blue-200 text-sm mt-1">Active assignments</p>
           </div>
-          <div className="bg-gradient-to-r from-yellow-600/20 to-yellow-500/20 border border-yellow-500/30 rounded-xl p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-2xl font-bold text-yellow-400">{inProgressTasks}</div>
-                <div className="text-sm text-gray-300">In Progress</div>
-              </div>
-              <div className="text-yellow-400 text-3xl">⏳</div>
-            </div>
+
+          <div className="bg-gradient-to-r from-yellow-600 to-yellow-700 rounded-xl p-6 text-white">
+            <h3 className="text-lg font-semibold mb-2">⏳ In Progress</h3>
+            <p className="text-3xl font-bold">{inProgressTasks}</p>
+            <p className="text-yellow-200 text-sm mt-1">Currently working on</p>
           </div>
-          <div className="bg-gradient-to-r from-gray-600/20 to-gray-500/20 border border-gray-500/30 rounded-xl p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-2xl font-bold text-gray-400">{pendingTasks}</div>
-                <div className="text-sm text-gray-300">Pending</div>
-              </div>
-              <div className="text-gray-400 text-3xl">📋</div>
-            </div>
+
+          <div className="bg-gradient-to-r from-green-600 to-green-700 rounded-xl p-6 text-white">
+            <h3 className="text-lg font-semibold mb-2">✅ Completed</h3>
+            <p className="text-3xl font-bold">{completedTasks}</p>
+            <p className="text-green-200 text-sm mt-1">{completionRate}% completion rate</p>
           </div>
-          <div className="bg-gradient-to-r from-blue-600/20 to-blue-500/20 border border-blue-500/30 rounded-xl p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-2xl font-bold text-blue-400">{tasks.length}</div>
-                <div className="text-sm text-gray-300">Total Tasks</div>
-              </div>
-              <div className="text-blue-400 text-3xl">📊</div>
-            </div>
+
+          <div className="bg-gradient-to-r from-purple-600 to-purple-700 rounded-xl p-6 text-white">
+            <h3 className="text-lg font-semibold mb-2">⚖️ Pending</h3>
+            <p className="text-3xl font-bold">{pendingTasks}</p>
+            <p className="text-purple-200 text-sm mt-1">Awaiting action</p>
           </div>
         </div>
 
