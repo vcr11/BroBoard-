@@ -1,25 +1,38 @@
-// frontend/src/api/api.js
 
 import axios from 'axios';
 
-// ✅ Create an Axios instance with base API URL
 const API = axios.create({
-  baseURL: window.location.hostname === 'localhost' 
-    ? 'http://localhost:5050/api' 
-    : `${window.location.protocol}//${window.location.hostname}:5050/api`,
+  baseURL: process.env.NODE_ENV === 'production' 
+    ? 'https://' + window.location.host + '/api'
+    : 'https://' + window.location.hostname + ':3000/api',
+  headers: {
+    'Content-Type': 'application/json',
+  },
 });
 
-// ✅ Attach JWT token from localStorage to all outgoing requests
+// Add request interceptor to include auth token
 API.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('broboard_token');
+    const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
   (error) => {
-    // Handle error before request is sent
+    return Promise.reject(error);
+  }
+);
+
+// Add response interceptor for better error handling
+API.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
     return Promise.reject(error);
   }
 );

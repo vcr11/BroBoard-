@@ -1,3 +1,4 @@
+
 // backend/server.js
 
 import express from 'express';
@@ -15,7 +16,7 @@ import groupRoutes from './routes/group.js';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5050;
+const PORT = process.env.PORT || 3000;
 
 // Initialize Replit Database
 const db = new Database();
@@ -30,7 +31,9 @@ if (!process.env.JWT_SECRET) {
 // Middlewares
 app.use(cors({
   origin: true,
-  credentials: true
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 app.use(express.json());
 app.use(morgan('dev'));
@@ -45,6 +48,12 @@ app.use('/api/group', groupRoutes);
 // Root Route (optional homepage/test route)
 app.get('/', (req, res) => {
   res.send('🚀 BroBoard API is up and running!');
+});
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error('Server error:', err);
+  res.status(500).json({ error: 'Internal server error' });
 });
 
 // Start Server with Replit Database

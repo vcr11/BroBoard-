@@ -3,127 +3,201 @@ import Database from '@replit/database';
 
 const db = new Database();
 
-// Helper functions for user management
+// User Database Operations
 export const userDB = {
   async create(userData) {
-    const userId = `user_${Date.now()}_${Math.random()}`;
-    await db.set(`user:${userId}`, userData);
-    await db.set(`email:${userData.email}`, userId);
-    return { _id: userId, ...userData };
+    try {
+      const userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const userWithId = { ...userData, _id: userId };
+      await db.set(`user:${userId}`, userWithId);
+      return userWithId;
+    } catch (error) {
+      console.error('Error creating user:', error);
+      throw error;
+    }
   },
 
   async findByEmail(email) {
-    const userId = await db.get(`email:${email}`);
-    if (!userId) return null;
-    const userData = await db.get(`user:${userId}`);
-    return userData ? { _id: userId, ...userData } : null;
+    try {
+      const keys = await db.list();
+      const userKeys = keys.filter(key => key.startsWith('user:'));
+      
+      for (const key of userKeys) {
+        const user = await db.get(key);
+        if (user && user.email === email) {
+          return user;
+        }
+      }
+      return null;
+    } catch (error) {
+      console.error('Error finding user by email:', error);
+      throw error;
+    }
   },
 
   async findById(userId) {
-    const userData = await db.get(`user:${userId}`);
-    return userData ? { _id: userId, ...userData } : null;
+    try {
+      const user = await db.get(`user:${userId}`);
+      return user || null;
+    } catch (error) {
+      console.error('Error finding user by ID:', error);
+      throw error;
+    }
   },
 
   async update(userId, updateData) {
-    const userData = await db.get(`user:${userId}`);
-    if (!userData) return null;
-    const updatedData = { ...userData, ...updateData };
-    await db.set(`user:${userId}`, updatedData);
-    return { _id: userId, ...updatedData };
+    try {
+      const existingUser = await db.get(`user:${userId}`);
+      if (!existingUser) {
+        throw new Error('User not found');
+      }
+      
+      const updatedUser = { ...existingUser, ...updateData };
+      await db.set(`user:${userId}`, updatedUser);
+      return updatedUser;
+    } catch (error) {
+      console.error('Error updating user:', error);
+      throw error;
+    }
+  },
+
+  async delete(userId) {
+    try {
+      await db.delete(`user:${userId}`);
+      return true;
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      throw error;
+    }
   },
 
   async findByGroupCode(groupCode) {
-    const allKeys = await db.list();
-    const userKeys = allKeys.filter(key => key.startsWith('user:'));
-    const users = [];
-    
-    for (const key of userKeys) {
-      const userData = await db.get(key);
-      if (userData && userData.groupCode === groupCode) {
-        const userId = key.replace('user:', '');
-        users.push({ _id: userId, ...userData });
+    try {
+      const keys = await db.list();
+      const userKeys = keys.filter(key => key.startsWith('user:'));
+      const users = [];
+      
+      for (const key of userKeys) {
+        const user = await db.get(key);
+        if (user && user.groupCode === groupCode) {
+          users.push(user);
+        }
       }
+      return users;
+    } catch (error) {
+      console.error('Error finding users by group code:', error);
+      throw error;
     }
-    return users;
   }
 };
 
-// Helper functions for task management
+// Task Database Operations
 export const taskDB = {
   async create(taskData) {
-    const taskId = `task_${Date.now()}_${Math.random()}`;
-    await db.set(`task:${taskId}`, taskData);
-    return { _id: taskId, ...taskData };
+    try {
+      const taskId = `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const taskWithId = { ...taskData, _id: taskId };
+      await db.set(`task:${taskId}`, taskWithId);
+      return taskWithId;
+    } catch (error) {
+      console.error('Error creating task:', error);
+      throw error;
+    }
   },
 
   async findByGroupCode(groupCode) {
-    const allKeys = await db.list();
-    const taskKeys = allKeys.filter(key => key.startsWith('task:'));
-    const tasks = [];
-    
-    for (const key of taskKeys) {
-      const taskData = await db.get(key);
-      if (taskData && taskData.groupCode === groupCode) {
-        const taskId = key.replace('task:', '');
-        tasks.push({ _id: taskId, ...taskData });
+    try {
+      const keys = await db.list();
+      const taskKeys = keys.filter(key => key.startsWith('task:'));
+      const tasks = [];
+      
+      for (const key of taskKeys) {
+        const task = await db.get(key);
+        if (task && task.groupCode === groupCode) {
+          tasks.push(task);
+        }
       }
+      return tasks;
+    } catch (error) {
+      console.error('Error finding tasks by group code:', error);
+      throw error;
     }
-    return tasks;
-  },
-
-  async findById(taskId) {
-    const taskData = await db.get(`task:${taskId}`);
-    return taskData ? { _id: taskId, ...taskData } : null;
   },
 
   async update(taskId, updateData) {
-    const taskData = await db.get(`task:${taskId}`);
-    if (!taskData) return null;
-    const updatedData = { ...taskData, ...updateData };
-    await db.set(`task:${taskId}`, updatedData);
-    return { _id: taskId, ...updatedData };
+    try {
+      const existingTask = await db.get(`task:${taskId}`);
+      if (!existingTask) {
+        throw new Error('Task not found');
+      }
+      
+      const updatedTask = { ...existingTask, ...updateData };
+      await db.set(`task:${taskId}`, updatedTask);
+      return updatedTask;
+    } catch (error) {
+      console.error('Error updating task:', error);
+      throw error;
+    }
+  },
+
+  async delete(taskId) {
+    try {
+      await db.delete(`task:${taskId}`);
+      return true;
+    } catch (error) {
+      console.error('Error deleting task:', error);
+      throw error;
+    }
   }
 };
 
-// Helper functions for availability management
+// Availability Database Operations
 export const availabilityDB = {
   async create(availabilityData) {
-    const availId = `availability_${Date.now()}_${Math.random()}`;
-    await db.set(`availability:${availId}`, availabilityData);
-    return { _id: availId, ...availabilityData };
+    try {
+      const availId = `avail_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      const availWithId = { ...availabilityData, _id: availId };
+      await db.set(`availability:${availId}`, availWithId);
+      return availWithId;
+    } catch (error) {
+      console.error('Error creating availability:', error);
+      throw error;
+    }
   },
 
-  async findOne(query) {
-    const allKeys = await db.list();
-    const availKeys = allKeys.filter(key => key.startsWith('availability:'));
-    
-    for (const key of availKeys) {
-      const availData = await db.get(key);
-      if (availData) {
-        // Check if this availability matches the query
-        const matches = Object.keys(query).every(queryKey => {
-          if (queryKey === 'user') {
-            return availData.user === query[queryKey];
-          }
-          return availData[queryKey] === query[queryKey];
-        });
-        
-        if (matches) {
-          const availId = key.replace('availability:', '');
-          return { _id: availId, ...availData };
+  async findByUserAndWeek(userId, weekKey) {
+    try {
+      const keys = await db.list();
+      const availKeys = keys.filter(key => key.startsWith('availability:'));
+      
+      for (const key of availKeys) {
+        const avail = await db.get(key);
+        if (avail && avail.userId === userId && avail.weekKey === weekKey) {
+          return avail;
         }
       }
+      return null;
+    } catch (error) {
+      console.error('Error finding availability:', error);
+      throw error;
     }
-    return null;
   },
 
   async update(availId, updateData) {
-    const availData = await db.get(`availability:${availId}`);
-    if (!availData) return null;
-    const updatedData = { ...availData, ...updateData };
-    await db.set(`availability:${availId}`, updatedData);
-    return { _id: availId, ...updatedData };
+    try {
+      const existing = await db.get(`availability:${availId}`);
+      if (!existing) {
+        throw new Error('Availability not found');
+      }
+      
+      const updated = { ...existing, ...updateData };
+      await db.set(`availability:${availId}`, updated);
+      return updated;
+    } catch (error) {
+      console.error('Error updating availability:', error);
+      throw error;
+    }
   }
 };
 
-export default db;
+console.log('✅ Database models initialized');
