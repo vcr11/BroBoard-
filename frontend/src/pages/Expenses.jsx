@@ -299,11 +299,19 @@ function Expenses() {
             </div>
             <div className="text-sm text-gray-300">You are owed</div>
           </div>
-          <div className="bg-gradient-to-r from-red-600/20 to-red-500/20 border border-red-500/30 rounded-xl p-6">
-            <div className="text-2xl font-bold text-red-400">
-              ${calculateTotalOwed().toFixed(2)}
+          <div className={`rounded-xl p-6 ${
+            calculateTotalOwed() > 0 
+              ? 'bg-gradient-to-r from-red-600/20 to-red-500/20 border border-red-500/30'
+              : 'bg-gradient-to-r from-gray-600/20 to-gray-500/20 border border-gray-500/30'
+          }`}>
+            <div className={`text-2xl font-bold ${
+              calculateTotalOwed() > 0 ? 'text-red-400' : 'text-gray-400'
+            }`}>
+              ${Math.abs(calculateTotalOwed()).toFixed(2)}
             </div>
-            <div className="text-sm text-gray-300">You owe</div>
+            <div className="text-sm text-gray-300">
+              {calculateTotalOwed() > 0 ? 'You owe' : 'No outstanding debt'}
+            </div>
           </div>
           <div className="bg-gradient-to-r from-blue-600/20 to-blue-500/20 border border-blue-500/30 rounded-xl p-6">
             <div className="text-2xl font-bold text-blue-400">
