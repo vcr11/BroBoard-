@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { expenseAPI } from '../api/api';
-import MessageChat from './MessageChat'; // Assuming MessageChat component is in the same directory
+import MessageChat from '../components/MessageChat';
 
 function Expenses() {
   const [expenses, setExpenses] = useState([]);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { taskAPI } from '../api/api';
-import MessageChat from './MessageChat'; // Assuming MessageChat component is in the same directory or a known path
+import MessageChat from '../components/MessageChat';
 
 function AllTasks() {
   const [tasks, setTasks] = useState([]);
