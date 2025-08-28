@@ -4,6 +4,8 @@ import bcrypt from 'bcryptjs';
 
 async function createTestUser() {
   try {
+    console.log('🔄 Creating test user...');
+    
     const email = 'vchandrashekarreddy2001@gmail.com';
     const password = 'Chandu*123';
     
@@ -11,7 +13,11 @@ async function createTestUser() {
     const existingUser = await userDB.findByEmail(email);
     if (existingUser) {
       console.log('✅ User already exists:', email);
-      return;
+      console.log('📋 Login credentials:');
+      console.log('   Email:', email);
+      console.log('   Password:', password);
+      console.log('   Group Code: 302');
+      process.exit(0);
     }
 
     // Hash password
@@ -29,13 +35,20 @@ async function createTestUser() {
     });
 
     console.log('✅ Test user created successfully!');
-    console.log('Email:', email);
-    console.log('Password:', password);
-    console.log('Group Code: 302');
+    console.log('📋 Login credentials:');
+    console.log('   Email:', email);
+    console.log('   Password:', password);
+    console.log('   Group Code: 302');
+    
+    process.exit(0);
     
   } catch (error) {
     console.error('❌ Error creating test user:', error);
+    process.exit(1);
   }
 }
 
-createTestUser();
+// Add a small delay to ensure database is ready
+setTimeout(() => {
+  createTestUser();
+}, 1000);
