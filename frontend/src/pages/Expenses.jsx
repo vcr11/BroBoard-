@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { expenseAPI } from '../api/api';
 
@@ -34,7 +33,7 @@ function Expenses() {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
         }).then(res => res.json())
       ]);
-      
+
       setExpenses(expensesRes.data.expenses || []);
       setBalances(balancesRes.data.balances || {});
       setGroupMembers(membersRes.users || []);
@@ -48,7 +47,19 @@ function Expenses() {
   const handleAddExpense = async (e) => {
     e.preventDefault();
     try {
-      await expenseAPI.createExpense(newExpense);
+      const formData = new FormData();
+      formData.append('description', newExpense.description);
+      formData.append('amount', newExpense.amount);
+      formData.append('category', newExpense.category);
+      formData.append('splitType', newExpense.splitType);
+      formData.append('splitWith', JSON.stringify(newExpense.splitWith));
+      formData.append('customSplits', JSON.stringify(newExpense.customSplits));
+      formData.append('notes', newExpense.notes);
+      if (newExpense.receipt) {
+        formData.append('receipt', newExpense.receipt);
+      }
+
+      await expenseAPI.createExpense(formData);
       setShowAddExpense(false);
       setNewExpense({
         description: '',
@@ -57,7 +68,8 @@ function Expenses() {
         splitWith: [],
         splitType: 'equal',
         customSplits: {},
-        notes: ''
+        notes: '',
+        receipt: null
       });
       fetchData();
       window.showToast?.('Expense added successfully!', 'success');
@@ -76,7 +88,8 @@ function Expenses() {
       splitWith: expense.split_with || [],
       splitType: expense.split_type,
       customSplits: expense.custom_splits || {},
-      notes: expense.notes || ''
+      notes: expense.notes || '',
+      receipt: null // Reset receipt for edit
     });
     setShowEditExpense(true);
   };
@@ -84,7 +97,19 @@ function Expenses() {
   const handleUpdateExpense = async (e) => {
     e.preventDefault();
     try {
-      await expenseAPI.updateExpense(editingExpense.id, newExpense);
+      const formData = new FormData();
+      formData.append('description', newExpense.description);
+      formData.append('amount', newExpense.amount);
+      formData.append('category', newExpense.category);
+      formData.append('splitType', newExpense.splitType);
+      formData.append('splitWith', JSON.stringify(newExpense.splitWith));
+      formData.append('customSplits', JSON.stringify(newExpense.customSplits));
+      formData.append('notes', newExpense.notes);
+      if (newExpense.receipt) {
+        formData.append('receipt', newExpense.receipt);
+      }
+
+      await expenseAPI.updateExpense(editingExpense.id, formData);
       setShowEditExpense(false);
       setEditingExpense(null);
       setNewExpense({
@@ -94,7 +119,8 @@ function Expenses() {
         splitWith: [],
         splitType: 'equal',
         customSplits: {},
-        notes: ''
+        notes: '',
+        receipt: null
       });
       fetchData();
       window.showToast?.('Expense updated successfully!', 'success');
@@ -137,16 +163,12 @@ function Expenses() {
   };
 
   const calculateEqualSplit = () => {
-    // Get current user ID
     const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
     const currentUserId = currentUser.id;
-    
-    // Check if current user is already in splitWith array
+
     const isPayerInSplit = newExpense.splitWith.includes(currentUserId);
-    
-    // If payer is already in splitWith, don't add 1. If not, add 1.
     const totalPeople = isPayerInSplit ? newExpense.splitWith.length : newExpense.splitWith.length + 1;
-    
+
     return newExpense.amount ? (parseFloat(newExpense.amount) / totalPeople).toFixed(2) : '0.00';
   };
 
@@ -223,7 +245,7 @@ function Expenses() {
                       Paid: ${balance.totalPaid.toFixed(2)} | Owes: ${balance.totalOwes.toFixed(2)}
                     </div>
                     <div className={`font-bold ${
-                      balance.netBalance > 0 ? 'text-green-400' : 
+                      balance.netBalance > 0 ? 'text-green-400' :
                       balance.netBalance < 0 ? 'text-red-400' : 'text-gray-400'
                     }`}>
                       {balance.netBalance > 0 ? '+' : ''}${balance.netBalance.toFixed(2)}
@@ -248,10 +270,9 @@ function Expenses() {
           ) : (
             <div className="space-y-4">
               {expenses.map((expense) => {
-                // Get current user from localStorage
                 const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
                 const canEdit = expense.paid_by === currentUser.id;
-                
+
                 return (
                   <div key={expense.id} className="bg-gray-700/50 rounded-lg p-4 border border-gray-600/30">
                     <div className="flex justify-between items-start">
@@ -267,7 +288,7 @@ function Expenses() {
                       <div className="text-right">
                         <div className="font-bold text-green-400">${parseFloat(expense.amount).toFixed(2)}</div>
                         <div className="text-xs text-gray-400">
-                          {expense.split_type === 'equal' 
+                          {expense.split_type === 'equal'
                             ? `Split equally ${expense.split_with?.length + 1 || 1} ways`
                             : expense.split_type === 'percentage'
                             ? 'Split by percentage'
@@ -320,7 +341,7 @@ function Expenses() {
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-1">
                     Amount ($)
@@ -334,7 +355,7 @@ function Expenses() {
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-1">
                     Category
@@ -344,14 +365,18 @@ function Expenses() {
                     onChange={(e) => setNewExpense({...newExpense, category: e.target.value})}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                   >
-                    <option value="household">Household</option>
-                    <option value="groceries">Groceries</option>
-                    <option value="utilities">Utilities</option>
-                    <option value="entertainment">Entertainment</option>
-                    <option value="transport">Transport</option>
-                    <option value="food">Food & Dining</option>
-                    <option value="shopping">Shopping</option>
-                    <option value="other">Other</option>
+                    <option value="household">🏠 Household</option>
+                    <option value="groceries">🛒 Groceries</option>
+                    <option value="utilities">⚡ Utilities</option>
+                    <option value="entertainment">🎬 Entertainment</option>
+                    <option value="transport">🚗 Transport</option>
+                    <option value="food">🍕 Food & Dining</option>
+                    <option value="shopping">🛍️ Shopping</option>
+                    <option value="medical">🏥 Medical</option>
+                    <option value="travel">✈️ Travel</option>
+                    <option value="rent">🏡 Rent</option>
+                    <option value="insurance">🛡️ Insurance</option>
+                    <option value="other">📝 Other</option>
                   </select>
                 </div>
 
@@ -390,7 +415,7 @@ function Expenses() {
                               {member.name}
                             </label>
                           </div>
-                          
+
                           {newExpense.splitWith.includes(member.id) && (
                             <div className="ml-4">
                               {newExpense.splitType === 'equal' && (
@@ -432,7 +457,7 @@ function Expenses() {
                         </div>
                       </div>
                     ))}
-                    
+
                     {/* Current user (payer) - always included */}
                     <div className="bg-blue-700/20 p-3 rounded-lg border border-blue-500/30">
                       <div className="flex items-center justify-between">
@@ -450,8 +475,8 @@ function Expenses() {
                               <input
                                 type="number"
                                 placeholder="0"
-                                value={newExpense.customSplits[1] || ''} // Assuming current user ID is 1
-                                onChange={(e) => updateCustomSplit(1, e.target.value)}
+                                value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
+                                onChange={(e) => updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value)}
                                 className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                 min="0"
                                 max="100"
@@ -466,8 +491,8 @@ function Expenses() {
                               <input
                                 type="number"
                                 placeholder="0.00"
-                                value={newExpense.customSplits[1] || ''}
-                                onChange={(e) => updateCustomSplit(1, e.target.value)}
+                                value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
+                                onChange={(e) => updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value)}
                                 className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                 min="0"
                                 step="0.01"
@@ -487,7 +512,7 @@ function Expenses() {
                       </span>
                     </div>
                   )}
-                  
+
                   {newExpense.splitType === 'custom' && newExpense.amount && (
                     <div className="mt-2 text-sm">
                       <span className={`${Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) < 0.01 ? 'text-green-400' : 'text-red-400'}`}>
@@ -496,6 +521,18 @@ function Expenses() {
                       </span>
                     </div>
                   )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Receipt (optional)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={(e) => setNewExpense({...newExpense, receipt: e.target.files[0]})}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
+                  />
                 </div>
 
                 <div>
@@ -510,7 +547,7 @@ function Expenses() {
                     placeholder="Add any additional details..."
                   />
                 </div>
-                
+
                 <div className="flex gap-3 pt-4">
                   <button
                     type="submit"
@@ -529,7 +566,8 @@ function Expenses() {
                         splitWith: [],
                         splitType: 'equal',
                         customSplits: {},
-                        notes: ''
+                        notes: '',
+                        receipt: null
                       });
                     }}
                     className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors"
@@ -560,7 +598,7 @@ function Expenses() {
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-1">
                     Amount ($)
@@ -574,7 +612,7 @@ function Expenses() {
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-1">
                     Category
@@ -584,14 +622,18 @@ function Expenses() {
                     onChange={(e) => setNewExpense({...newExpense, category: e.target.value})}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                   >
-                    <option value="household">Household</option>
-                    <option value="groceries">Groceries</option>
-                    <option value="utilities">Utilities</option>
-                    <option value="entertainment">Entertainment</option>
-                    <option value="transport">Transport</option>
-                    <option value="food">Food & Dining</option>
-                    <option value="shopping">Shopping</option>
-                    <option value="other">Other</option>
+                    <option value="household">🏠 Household</option>
+                    <option value="groceries">🛒 Groceries</option>
+                    <option value="utilities">⚡ Utilities</option>
+                    <option value="entertainment">🎬 Entertainment</option>
+                    <option value="transport">🚗 Transport</option>
+                    <option value="food">🍕 Food & Dining</option>
+                    <option value="shopping">🛍️ Shopping</option>
+                    <option value="medical">🏥 Medical</option>
+                    <option value="travel">✈️ Travel</option>
+                    <option value="rent">🏡 Rent</option>
+                    <option value="insurance">🛡️ Insurance</option>
+                    <option value="other">📝 Other</option>
                   </select>
                 </div>
 
@@ -630,7 +672,7 @@ function Expenses() {
                               {member.name}
                             </label>
                           </div>
-                          
+
                           {newExpense.splitWith.includes(member.id) && (
                             <div className="ml-4">
                               {newExpense.splitType === 'equal' && (
@@ -672,7 +714,7 @@ function Expenses() {
                         </div>
                       </div>
                     ))}
-                    
+
                     {/* Current user (payer) - always included */}
                     <div className="bg-blue-700/20 p-3 rounded-lg border border-blue-500/30">
                       <div className="flex items-center justify-between">
@@ -690,8 +732,8 @@ function Expenses() {
                               <input
                                 type="number"
                                 placeholder="0"
-                                value={newExpense.customSplits[1] || ''} // Assuming current user ID is 1
-                                onChange={(e) => updateCustomSplit(1, e.target.value)}
+                                value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
+                                onChange={(e) => updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value)}
                                 className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                 min="0"
                                 max="100"
@@ -706,8 +748,8 @@ function Expenses() {
                               <input
                                 type="number"
                                 placeholder="0.00"
-                                value={newExpense.customSplits[1] || ''}
-                                onChange={(e) => updateCustomSplit(1, e.target.value)}
+                                value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
+                                onChange={(e) => updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value)}
                                 className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                 min="0"
                                 step="0.01"
@@ -727,7 +769,7 @@ function Expenses() {
                       </span>
                     </div>
                   )}
-                  
+
                   {newExpense.splitType === 'custom' && newExpense.amount && (
                     <div className="mt-2 text-sm">
                       <span className={`${Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) < 0.01 ? 'text-green-400' : 'text-red-400'}`}>
@@ -736,6 +778,18 @@ function Expenses() {
                       </span>
                     </div>
                   )}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Receipt (optional)
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={(e) => setNewExpense({...newExpense, receipt: e.target.files[0]})}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
+                  />
                 </div>
 
                 <div>
@@ -750,7 +804,7 @@ function Expenses() {
                     placeholder="Add any additional details..."
                   />
                 </div>
-                
+
                 <div className="flex gap-3 pt-4">
                   <button
                     type="submit"
@@ -770,7 +824,8 @@ function Expenses() {
                         splitWith: [],
                         splitType: 'equal',
                         customSplits: {},
-                        notes: ''
+                        notes: '',
+                        receipt: null
                       });
                     }}
                     className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors"

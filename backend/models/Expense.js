@@ -175,19 +175,13 @@ class Expense {
         
         // Calculate splits based on split type
         if (expense.split_type === 'equal') {
-          // Check if payer is included in splitWith array
-          const isPayerInSplit = splitWith.includes(paidBy);
-          const totalPeople = isPayerInSplit ? splitWith.length : splitWith.length + 1;
-          const splitAmount = amount / totalPeople;
+          // Always include the payer in equal splits
+          const allPeople = [paidBy, ...splitWith.filter(id => id !== paidBy)];
+          const splitAmount = amount / allPeople.length;
           
-          if (isPayerInSplit) {
-            // Payer is in the split, so they owe their share
-            balances[paidBy].totalOwes += splitAmount;
-          }
-          
-          // Others owe their share
-          splitWith.forEach(userId => {
-            if (balances[userId] && userId !== paidBy) {
+          // Everyone (including payer) owes their equal share
+          allPeople.forEach(userId => {
+            if (balances[userId]) {
               balances[userId].totalOwes += splitAmount;
             }
           });
@@ -197,7 +191,7 @@ class Expense {
           // Calculate payer's share
           const payerPercentage = customSplits[paidBy] || 0;
           const payerAmount = (amount * payerPercentage) / 100;
-          balances[paidBy].totalOwes -= payerAmount;
+          balances[paidBy].totalOwes += payerAmount;
           
           // Calculate others' shares
           splitWith.forEach(userId => {
@@ -212,12 +206,12 @@ class Expense {
           
           // Calculate payer's share
           const payerAmount = customSplits[paidBy] || 0;
-          balances[paidBy].totalOwes -= payerAmount;
+          balances[paidBy].totalOwes += payerAmount;
           
           // Calculate others' shares
           splitWith.forEach(userId => {
             if (balances[userId] && customSplits[userId]) {
-              const userAmount = customSplits[userId];
+              const userAmount = parseFloat(customSplits[userId]) || 0;
               balances[userId].totalOwes += userAmount;
             }
           });
