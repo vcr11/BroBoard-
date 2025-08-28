@@ -20,11 +20,12 @@ const taskPool = [
   'Do Laundry'
 ];
 
-// Assign tasks to roommates based on availability
+// Assign tasks to roommates based on availability and AI analysis
 router.post('/', protect, async (req, res) => {
   try {
     const currentUser = req.user;
     const week = getCurrentWeek();
+    const AITaskAssignmentService = require('../services/aiTaskAssignment');
 
     // Fetch all users in the same group
     const groupUsers = await User.find({ group_code: currentUser.group_code });
@@ -129,32 +130,27 @@ router.post('/', protect, async (req, res) => {
       { title: 'Do Laundry', description: 'Wash, dry, and fold communal laundry', priority: 'low', weight: 1, estimatedTime: 120, category: 'maintenance' }
     ];
 
-    // Assign tasks based on availability, workload balance, task priority, and user preferences
+    // Use AI-powered task assignment
     for (const taskDetail of taskDetails) {
-      const sortedUsers = sortUsersByAvailability();
+      const taskForAssignment = {
+        title: taskDetail.title,
+        description: taskDetail.description,
+        priority: taskDetail.priority,
+        estimatedTime: taskDetail.estimatedTime,
+        groupCode: currentUser.group_code
+      };
       
-      // Get user preferences and past performance (if available)
-      let selectedUser;
-      const suitableUsers = sortedUsers.filter(user => {
-        // Check if user has enough available time slots for the task
-        const requiredSlots = Math.ceil(taskDetail.estimatedTime / 60); // Convert minutes to hour slots
-        return user.availableSlots >= requiredSlots;
-      });
-
-      if (suitableUsers.length === 0) {
-        selectedUser = sortedUsers[0]; // Fallback to most available user
-      } else {
-        // Prioritize based on task category and user workload
-        if (taskDetail.priority === 'high' && suitableUsers[0].availableSlots > 10) {
-          selectedUser = suitableUsers[0]; // Most available user for high priority
-        } else {
-          // Distribute fairly with slight randomization for variety
-          const topSuitableUsers = suitableUsers.slice(0, Math.min(2, suitableUsers.length));
-          selectedUser = topSuitableUsers[Math.floor(Math.random() * topSuitableUsers.length)];
-        }
-      }
-
-      console.log(`📝 Assigning "${taskDetail.title}" (${taskDetail.priority}) to user ${selectedUser.user.name} (${selectedUser.availableSlots} available slots, ${selectedUser.currentTaskCount} current tasks)`);
+      // Get AI assignment recommendation
+      const aiAssignment = await AITaskAssignmentService.assignTaskIntelligently(
+        taskForAssignment, 
+        groupUsers, 
+        userAvailability
+      );
+      
+      const selectedUser = aiAssignment.assignedTo;
+      
+      console.log(`🤖 AI Assignment: "${taskDetail.title}" to ${selectedUser.name}`);
+      console.log(`📊 Reasoning: ${aiAssignment.reasoning}`);
 
       const task = await Task.create({
         title: taskDetail.title,
@@ -166,10 +162,11 @@ router.post('/', protect, async (req, res) => {
         status: 'pending'
       });
 
-      assignedTasks.push(task);
-      
-      // Update the user's current task count for next assignment (weighted by priority)
-      selectedUser.currentTaskCount += taskDetail.weight;
+      assignedTasks.push({
+        ...task,
+        aiAssignmentReasoning: aiAssignment.reasoning,
+        assignmentScores: aiAssignment.allScores
+      });
     }
 
     console.log('✅ Tasks assigned successfully based on availability:', assignedTasks.length);

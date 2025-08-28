@@ -338,3 +338,94 @@ router.get('/balances', protect, async (req, res) => {
 });
 
 module.exports = router;
+// AI Expense categorization endpoint
+router.post('/categorize', protect, async (req, res) => {
+  try {
+    const { description, amount } = req.body;
+    const AIExpenseService = require('../services/aiExpenseService');
+    
+    if (!description) {
+      return res.status(400).json({
+        success: false,
+        error: 'Description is required for categorization'
+      });
+    }
+
+    const categorization = AIExpenseService.categorizeExpense(description, amount || 0);
+    
+    res.json({
+      success: true,
+      data: categorization
+    });
+  } catch (error) {
+    console.error('Error in expense categorization:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to categorize expense'
+    });
+  }
+});
+
+// Spending pattern analysis endpoint
+router.get('/analysis/:timeRange', protect, async (req, res) => {
+  try {
+    const { timeRange } = req.params;
+    const user = req.user;
+    const AIExpenseService = require('../services/aiExpenseService');
+    
+    const timeRangeMap = {
+      'week': 7,
+      'month': 30,
+      'quarter': 90,
+      'year': 365
+    };
+    
+    const days = timeRangeMap[timeRange] || 30;
+    const analysis = await AIExpenseService.analyzeSpendingPatterns(user.group_code, days);
+    const recommendations = await AIExpenseService.generateExpenseRecommendations(user.group_code);
+    
+    res.json({
+      success: true,
+      data: {
+        ...analysis,
+        recommendations,
+        timeRange,
+        generatedAt: new Date().toISOString()
+      }
+    });
+  } catch (error) {
+    console.error('Error in spending analysis:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to analyze spending patterns'
+    });
+  }
+});
+
+// Receipt processing endpoint (OCR simulation)
+router.post('/process-receipt', protect, async (req, res) => {
+  try {
+    const { receiptText } = req.body;
+    const AIExpenseService = require('../services/aiExpenseService');
+    
+    if (!receiptText) {
+      return res.status(400).json({
+        success: false,
+        error: 'Receipt text is required'
+      });
+    }
+
+    const processedData = await AIExpenseService.processReceiptData(receiptText);
+    
+    res.json({
+      success: true,
+      data: processedData
+    });
+  } catch (error) {
+    console.error('Error processing receipt:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to process receipt'
+    });
+  }
+});

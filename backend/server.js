@@ -146,6 +146,7 @@ app.use('/api/expenses', expenseRoutes);
 // Register new API routes for potential improvements
 app.use('/api/notification', notificationRoutes);
 app.use('/api/recurring-tasks', recurringTaskRoutes);
+app.use('/api/analytics', require('./routes/analytics'));
 console.log('✅ API routes registered successfully');
 
 // Serve static files from frontend build

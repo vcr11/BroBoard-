@@ -94,7 +94,18 @@ const expenseAPI = {
   updateExpense: (id, data) => API.put(`/expenses/${id}`, data),
   deleteExpense: (id) => API.delete(`/expenses/${id}`),
   getAnalytics: (timeRange) => API.get(`/expenses/analytics/${timeRange}`),
-  recordSettlement: (settlement) => API.post('/expenses/settlements', settlement)
+  recordSettlement: (settlement) => API.post('/expenses/settlements', settlement),
+  // AI-powered endpoints
+  categorizeExpense: (description, amount) => API.post('/expenses/categorize', { description, amount }),
+  analyzeSpending: (timeRange) => API.get(`/expenses/analysis/${timeRange}`),
+  processReceipt: (receiptText) => API.post('/expenses/process-receipt', { receiptText })
+};
+
+// Analytics API
+const analyticsAPI = {
+  getFairnessMetrics: () => API.get('/analytics/fairness'),
+  getMediationSuggestions: (conflictType) => API.post('/analytics/mediation', { conflictType }),
+  getPerformanceAnalytics: (timeRange) => API.get(`/analytics/performance/${timeRange}`)
 };
 
 const analyticsAPI = {
