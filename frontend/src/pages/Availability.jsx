@@ -19,7 +19,7 @@ const Availability = () => {
 
   const submitAvailability = async () => {
     try {
-      const res = await API.post('/availability', { daysAvailable: selectedDays });
+      await API.post('/availability', { daysAvailable: selectedDays });
       setMessage('✅ Availability submitted successfully!');
     } catch (err) {
       console.error(err);

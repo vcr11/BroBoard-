@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
@@ -42,7 +41,7 @@ function App() {
             setIsAuthenticated={setIsAuthenticated} 
           />
         )}
-        
+
         <Routes>
           {/* Public Routes */}
           <Route 
@@ -63,7 +62,7 @@ function App() {
           />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
-          
+
           {/* Protected Routes */}
           <Route 
             path="/dashboard" 
@@ -105,7 +104,7 @@ function App() {
                 <Navigate to="/login" replace />
             } 
           />
-          
+
           {/* Default redirect */}
           <Route 
             path="/" 

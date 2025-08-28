@@ -32,7 +32,7 @@ const CreateTask = () => {
     }
 
     try {
-      const res = await API.post('/tasks', {
+      await API.post('/tasks', {
         title,
         description,
         preferredDays
