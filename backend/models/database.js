@@ -20,7 +20,9 @@ export const userDB = {
   async findByEmail(email) {
     try {
       const keys = await db.list();
-      const userKeys = keys.filter(key => key.startsWith('user:'));
+      // Handle both string and array responses from db.list()
+      const keyArray = typeof keys === 'string' ? keys.split('\n').filter(k => k.trim()) : keys;
+      const userKeys = keyArray.filter(key => key.startsWith('user:'));
       
       for (const key of userKeys) {
         const user = await db.get(key);
@@ -74,7 +76,8 @@ export const userDB = {
   async findByGroupCode(groupCode) {
     try {
       const keys = await db.list();
-      const userKeys = keys.filter(key => key.startsWith('user:'));
+      const keyArray = typeof keys === 'string' ? keys.split('\n').filter(k => k.trim()) : keys;
+      const userKeys = keyArray.filter(key => key.startsWith('user:'));
       const users = [];
       
       for (const key of userKeys) {
@@ -108,7 +111,8 @@ export const taskDB = {
   async findByGroupCode(groupCode) {
     try {
       const keys = await db.list();
-      const taskKeys = keys.filter(key => key.startsWith('task:'));
+      const keyArray = typeof keys === 'string' ? keys.split('\n').filter(k => k.trim()) : keys;
+      const taskKeys = keyArray.filter(key => key.startsWith('task:'));
       const tasks = [];
       
       for (const key of taskKeys) {
@@ -168,7 +172,8 @@ export const availabilityDB = {
   async findByUserAndWeek(userId, weekKey) {
     try {
       const keys = await db.list();
-      const availKeys = keys.filter(key => key.startsWith('availability:'));
+      const keyArray = typeof keys === 'string' ? keys.split('\n').filter(k => k.trim()) : keys;
+      const availKeys = keyArray.filter(key => key.startsWith('availability:'));
       
       for (const key of availKeys) {
         const avail = await db.get(key);

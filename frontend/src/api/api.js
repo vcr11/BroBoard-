@@ -1,10 +1,9 @@
-
 import axios from 'axios';
 
 const API = axios.create({
   baseURL: process.env.NODE_ENV === 'production' 
     ? 'https://' + window.location.host + '/api'
-    : 'https://' + window.location.hostname + ':3000/api',
+    : window.location.protocol + '//' + window.location.host.split(':')[0] + ':3000/api',
   headers: {
     'Content-Type': 'application/json',
   },
