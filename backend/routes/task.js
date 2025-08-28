@@ -58,8 +58,8 @@ router.post('/', protect, async (req, res) => {
   }
 });
 
-// ✅ GET /tasks – Fetch tasks assigned to the current user
-router.get('/', protect, async (req, res) => {
+// ✅ GET /tasks/my – Fetch tasks assigned to the current user
+router.get('/my', protect, async (req, res) => {
   const week = getCurrentWeek();
   const userId = req.user._id;
 

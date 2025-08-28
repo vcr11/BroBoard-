@@ -17,6 +17,19 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5050;
 
+// Check for required environment variables
+if (!process.env.MONGO_URI) {
+  console.error('❌ MONGO_URI environment variable is required');
+  console.log('Please add your MongoDB connection string to the Secrets tool');
+  process.exit(1);
+}
+
+if (!process.env.JWT_SECRET) {
+  console.error('❌ JWT_SECRET environment variable is required');
+  console.log('Please add a JWT secret to the Secrets tool');
+  process.exit(1);
+}
+
 // Middlewares
 app.use(cors());
 app.use(express.json());

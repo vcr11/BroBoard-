@@ -21,7 +21,8 @@ const Navbar = () => {
           <>
             <Link to="/dashboard" className="hover:text-blue-400 transition">Dashboard</Link>
             <Link to="/availability" className="hover:text-blue-400 transition">Availability</Link>
-            <Link to="/join-group" className="mx-2">Join Group</Link>
+            <Link to="/create-task" className="hover:text-blue-400 transition">Create Task</Link>
+            <Link to="/group" className="hover:text-blue-400 transition">Group</Link>
 
             <button
               onClick={handleLogout}

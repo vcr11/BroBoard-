@@ -78,4 +78,15 @@ router.get('/profile', protect, async (req, res) => {
   }
 });
 
+// ✅ Alternative route for /me
+router.get('/me', protect, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select('-password');
+    res.json(user);
+  } catch (err) {
+    console.error('Profile Fetch Error:', err);
+    res.status(500).json({ error: 'Cannot fetch user profile.' });
+  }
+});
+
 export default router;

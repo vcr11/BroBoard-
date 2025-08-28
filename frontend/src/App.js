@@ -8,6 +8,7 @@ import Availability from './pages/Availability';
 import Navbar from './components/Navbar';
 import JoinGroup from './pages/JoinGroup.jsx';
 import GroupMembers from './pages/GroupMembers.jsx';
+import CreateTask from './pages/CreateTask';
 
 
 const AppWrapper = () => {
@@ -34,6 +35,7 @@ const AppWrapper = () => {
         <Route path="/dashboard" element={isAuthenticated ? <Dashboard /> : <Navigate to="/login" />} />
         <Route path="/availability" element={isAuthenticated ? <Availability /> : <Navigate to="/login" />} />
         <Route path="/join-group" element={<JoinGroup />} />
+        <Route path="/create-task" element={isAuthenticated ? <CreateTask /> : <Navigate to="/login" />} />
         <Route path="*" element={<h2 className="p-8 text-center">404 - Page Not Found</h2>} />
       </Routes>
     </div>
