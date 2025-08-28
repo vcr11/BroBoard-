@@ -73,16 +73,29 @@ app.use('/api/group', groupRoutes);
 app.use('/api/assign-tasks', assignTasksRoutes);
 console.log('✅ API routes registered successfully');
 
-// Test route to verify API is working
-app.get('/api/test', (req, res) => {
-  res.json({ message: 'API is working!', timestamp: new Date().toISOString() });
-});
-
 // Debug middleware to log all API requests
 app.use('/api/*', (req, res, next) => {
   console.log(`📡 API Request: ${req.method} ${req.path}`);
   next();
 });
+
+// Test route to verify API is working
+app.get('/api/test', (req, res) => {
+  res.json({ message: 'API is working!', timestamp: new Date().toISOString() });
+});
+
+// Import and use API routes
+const authRoutes = require('./routes/auth');
+const taskRoutes = require('./routes/task');
+const availabilityRoutes = require('./routes/availability');
+const groupRoutes = require('./routes/group');
+const assignTasksRoutes = require('./routes/assignTasks');
+
+app.use('/api/auth', authRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/availability', availabilityRoutes);
+app.use('/api/group', groupRoutes);
+app.use('/api/assign-tasks', assignTasksRoutes);
 
 // 🏠 Serve React frontend (static files) - AFTER API routes
 app.use(express.static(path.join(__dirname, '../frontend/build')));
@@ -104,10 +117,13 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-// 404 handler
-app.use((req, res, next) => {
-  console.log(`404 - Route not found: ${req.method} ${req.path}`);
-  res.status(404).json({ error: 'Route not found' });
+// Start server on 0.0.0.0 to be accessible
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`🚀 Server running on http://0.0.0.0:${PORT}`);
+  console.log(`📱 Frontend served from: ${path.join(__dirname, '../frontend/build')}`);
+  console.log(`🔌 API endpoints available at /api/*`);
+}); 'Route not found' });
 });
 
 
