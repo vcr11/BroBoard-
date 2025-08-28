@@ -49,8 +49,8 @@ function App() {
     <Router>
       <div className="min-h-screen bg-gray-900 text-white">
         {isAuthenticated && (
-          <Navbar 
-            isAuthenticated={isAuthenticated} 
+          <Navbar
+            isAuthenticated={isAuthenticated}
             setIsAuthenticated={setIsAuthenticated}
             onLogout={handleLogout}
           />
@@ -58,97 +58,101 @@ function App() {
 
         <Routes>
           {/* Public Routes */}
-          <Route 
-            path="/login" 
+          <Route
+            path="/login"
             element={
-              !isAuthenticated ? 
-                <Login setIsAuthenticated={setIsAuthenticated} /> : 
+              !isAuthenticated ?
+                <Login setIsAuthenticated={setIsAuthenticated} /> :
                 <Navigate to="/dashboard" replace />
-            } 
+            }
           />
-          <Route 
-            path="/register" 
+          <Route
+            path="/register"
             element={
-              !isAuthenticated ? 
-                <Register setIsAuthenticated={setIsAuthenticated} /> : 
+              !isAuthenticated ?
+                <Register setIsAuthenticated={setIsAuthenticated} /> :
                 <Navigate to="/dashboard" replace />
-            } 
+            }
           />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
 
           {/* Protected Routes */}
-          <Route 
-            path="/dashboard" 
+          <Route
+            path="/dashboard"
             element={
-              isAuthenticated ? 
-                <Dashboard /> : 
+              isAuthenticated ?
+                <Dashboard /> :
                 <Navigate to="/login" replace />
-            } 
+            }
           />
-          <Route 
-            path="/create-task" 
+          <Route
+            path="/create-task"
             element={
-              isAuthenticated ? 
-                <CreateTask /> : 
+              isAuthenticated ?
+                <CreateTask /> :
                 <Navigate to="/login" replace />
-            } 
+            }
           />
-          <Route 
-            path="/availability" 
+          <Route
+            path="/availability"
             element={
-              isAuthenticated ? 
-                <Availability /> : 
+              isAuthenticated ?
+                <Availability /> :
                 <Navigate to="/login" replace />
-            } 
+            }
           />
-          <Route 
-            path="/group-members" 
+          <Route
+            path="/group-members"
             element={
-              isAuthenticated ? 
-                <GroupMembers /> : 
+              isAuthenticated ?
+                <GroupMembers /> :
                 <Navigate to="/login" replace />
-            } 
+            }
           />
-          <Route 
-            path="/join-group" 
+          <Route
+            path="/join-group"
             element={
-              isAuthenticated ? 
-                <JoinGroup /> : 
+              isAuthenticated ?
+                <JoinGroup /> :
                 <Navigate to="/login" replace />
-            } 
+            }
           />
-          <Route 
-            path="/all-tasks" 
+          <Route
+            path="/all-tasks"
             element={
-              isAuthenticated ? 
-                <AllTasks /> : 
+              isAuthenticated ?
+                <AllTasks /> :
                 <Navigate to="/login" replace />
-            } 
+            }
           />
-          <Route 
-            path="/expenses" 
+          <Route
+            path="/expenses"
             element={
-              isAuthenticated ? 
-                <Expenses /> : 
+              isAuthenticated ?
+                <Expenses /> :
                 <Navigate to="/login" replace />
-            } 
+            }
           />
-          <Route 
-            path="/analytics" 
+          <Route
+            path="/settlement"
+            element={isAuthenticated ? <Settlement /> : <Navigate to="/login" replace />}
+          />
+          <Route
+            path="/analytics"
             element={
-              isAuthenticated ? 
-                <Analytics /> : 
+              isAuthenticated ?
+                <Analytics /> :
                 <Navigate to="/login" replace />
-            } 
+            }
           />
 
           {/* Default redirect */}
-          <Route 
-            path="/" 
+          <Route
+            path="/"
             element={
               <Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />
-            } 
+            }
           />
         </Routes>
       </div>

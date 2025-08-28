@@ -103,7 +103,9 @@ export const expenseAPI = {
   getGroupExpenses: () => API.get('/expenses'),
   getGroupBalances: () => API.get('/expenses/balances'),
   updateExpense: (id, data) => API.put(`/expenses/${id}`, data),
-  deleteExpense: (id) => API.delete(`/expenses/${id}`)
+  deleteExpense: (id) => API.delete(`/expenses/${id}`),
+  getAnalytics: (timeRange) => API.get(`/expenses/analytics/${timeRange}`),
+  recordSettlement: (settlement) => API.post('/expenses/settlements', settlement)
 };
 
 export const analyticsAPI = {

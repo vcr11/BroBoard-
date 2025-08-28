@@ -178,4 +178,148 @@ router.delete('/:id', protect, async (req, res) => {
   }
 });
 
+// Get expense analytics
+router.get('/analytics/:timeRange', authMiddleware, async (req, res) => {
+  try {
+    const { timeRange } = req.params;
+    const userId = req.user.id;
+    
+    // Get user's group
+    const user = await User.findByPk(userId);
+    if (!user || !user.groupCode) {
+      return res.status(400).json({ error: 'User not in a group' });
+    }
+
+    let dateFilter = '';
+    const now = new Date();
+    
+    switch (timeRange) {
+      case 'week':
+        dateFilter = `AND e.created_at >= '${new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString()}'`;
+        break;
+      case 'month':
+        dateFilter = `AND e.created_at >= '${new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString()}'`;
+        break;
+      case 'quarter':
+        dateFilter = `AND e.created_at >= '${new Date(now - 90 * 24 * 60 * 60 * 1000).toISOString()}'`;
+        break;
+      case 'year':
+        dateFilter = `AND e.created_at >= '${new Date(now - 365 * 24 * 60 * 60 * 1000).toISOString()}'`;
+        break;
+    }
+
+    // Get analytics data
+    const analyticsQuery = `
+      SELECT 
+        SUM(e.amount) as total_expenses,
+        AVG(e.amount) as avg_expense_amount,
+        e.category,
+        COUNT(*) as expense_count,
+        u.name as payer_name,
+        u.id as payer_id
+      FROM expenses e
+      JOIN users u ON e.payer_id = u.id
+      WHERE u.group_code = $1 ${dateFilter}
+      GROUP BY e.category, u.id, u.name
+    `;
+
+    const result = await pool.query(analyticsQuery, [user.groupCode]);
+    
+    // Process results
+    let totalExpenses = 0;
+    const categoryBreakdown = {};
+    const userSpending = {};
+    
+    result.rows.forEach(row => {
+      totalExpenses += parseFloat(row.total_expenses || 0);
+      
+      if (row.category) {
+        categoryBreakdown[row.category] = (categoryBreakdown[row.category] || 0) + parseFloat(row.total_expenses || 0);
+      }
+      
+      if (!userSpending[row.payer_id]) {
+        userSpending[row.payer_id] = {
+          name: row.payer_name,
+          totalSpent: 0,
+          expenseCount: 0
+        };
+      }
+      
+      userSpending[row.payer_id].totalSpent += parseFloat(row.total_expenses || 0);
+      userSpending[row.payer_id].expenseCount += parseInt(row.expense_count || 0);
+    });
+
+    const avgExpenseAmount = result.rows.length > 0 ? totalExpenses / result.rows.reduce((sum, row) => sum + parseInt(row.expense_count), 0) : 0;
+
+    res.json({
+      success: true,
+      data: {
+        totalExpenses,
+        avgExpenseAmount,
+        categoryBreakdown,
+        userSpending,
+        monthlyTrends: [] // Can be implemented separately
+      }
+    });
+
+  } catch (error) {
+    console.error('Error fetching analytics:', error);
+    res.status(500).json({ error: 'Failed to fetch analytics' });
+  }
+});
+
+// Get group balances for settlement
+router.get('/balances', authMiddleware, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    
+    // Get user's group
+    const user = await User.findByPk(userId);
+    if (!user || !user.groupCode) {
+      return res.status(400).json({ error: 'User not in a group' });
+    }
+
+    // Calculate balances
+    const balanceQuery = `
+      SELECT 
+        u.id,
+        u.name,
+        COALESCE(paid.total_paid, 0) - COALESCE(owed.total_owed, 0) as balance
+      FROM users u
+      LEFT JOIN (
+        SELECT payer_id, SUM(amount) as total_paid
+        FROM expenses e
+        JOIN users u ON e.payer_id = u.id
+        WHERE u.group_code = $1
+        GROUP BY payer_id
+      ) paid ON u.id = paid.payer_id
+      LEFT JOIN (
+        SELECT es.user_id, SUM(es.amount) as total_owed
+        FROM expense_splits es
+        JOIN expenses e ON es.expense_id = e.id
+        JOIN users u ON e.payer_id = u.id
+        WHERE u.group_code = $1
+        GROUP BY es.user_id
+      ) owed ON u.id = owed.user_id
+      WHERE u.group_code = $1
+    `;
+
+    const result = await pool.query(balanceQuery, [user.groupCode]);
+    
+    const balances = {};
+    result.rows.forEach(row => {
+      balances[row.id] = parseFloat(row.balance || 0);
+    });
+
+    res.json({
+      success: true,
+      data: { balances }
+    });
+
+  } catch (error) {
+    console.error('Error calculating balances:', error);
+    res.status(500).json({ error: 'Failed to calculate balances' });
+  }
+});
+
 module.exports = router;

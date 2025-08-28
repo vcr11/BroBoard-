@@ -162,6 +162,87 @@ function Expenses() {
     }));
   };
 
+  const calculateSplit = (amount, participants, splitType, customSplits = null) => {
+    const numAmount = parseFloat(amount);
+
+    if (splitType === 'equal') {
+      const splitAmount = numAmount / participants.length;
+      const splits = {};
+      let totalAssigned = 0;
+
+      // Assign rounded amounts to all but last participant
+      for (let i = 0; i < participants.length - 1; i++) {
+        const roundedAmount = parseFloat(splitAmount.toFixed(2));
+        splits[participants[i].id] = roundedAmount;
+        totalAssigned += roundedAmount;
+      }
+
+      // Assign remainder to last participant to ensure total matches
+      splits[participants[participants.length - 1].id] = parseFloat((numAmount - totalAssigned).toFixed(2));
+      return splits;
+
+    } else if (splitType === 'percentage' && customSplits) {
+      const splits = {};
+      let totalAssigned = 0;
+      const participantIds = participants.map(p => p.id);
+
+      // Validate percentages total 100%
+      const totalPercentage = participantIds.reduce((sum, id) => sum + (parseFloat(customSplits[id]) || 0), 0);
+      if (Math.abs(totalPercentage - 100) > 0.01) {
+        throw new Error(`Percentages must total 100%. Current total: ${totalPercentage}%`);
+      }
+
+      // Calculate splits
+      for (let i = 0; i < participantIds.length - 1; i++) {
+        const percentage = parseFloat(customSplits[participantIds[i]]) || 0;
+        const splitAmount = parseFloat((numAmount * percentage / 100).toFixed(2));
+        splits[participantIds[i]] = splitAmount;
+        totalAssigned += splitAmount;
+      }
+
+      // Assign remainder to last participant
+      splits[participantIds[participantIds.length - 1]] = parseFloat((numAmount - totalAssigned).toFixed(2));
+      return splits;
+
+    } else if (splitType === 'exact' && customSplits) {
+      const splits = {};
+      let totalAssigned = 0;
+
+      participants.forEach(participant => {
+        const exactAmount = parseFloat(customSplits[participant.id]) || 0;
+        splits[participant.id] = parseFloat(exactAmount.toFixed(2));
+        totalAssigned += splits[participant.id];
+      });
+
+      // Validate exact amounts total matches expense amount
+      if (Math.abs(totalAssigned - numAmount) > 0.01) {
+        throw new Error(`Exact amounts must total ${numAmount}. Current total: ${totalAssigned}`);
+      }
+
+      return splits;
+
+    } else if (splitType === 'shares' && customSplits) {
+      const totalShares = participants.reduce((sum, p) => sum + (parseInt(customSplits[p.id]) || 0), 0);
+      if (totalShares === 0) throw new Error('Total shares cannot be zero');
+
+      const splits = {};
+      let totalAssigned = 0;
+
+      for (let i = 0; i < participants.length - 1; i++) {
+        const shares = parseInt(customSplits[participants[i].id]) || 0;
+        const splitAmount = parseFloat((numAmount * shares / totalShares).toFixed(2));
+        splits[participants[i].id] = splitAmount;
+        totalAssigned += splitAmount;
+      }
+
+      // Assign remainder to last participant
+      splits[participants[participants.length - 1].id] = parseFloat((numAmount - totalAssigned).toFixed(2));
+      return splits;
+    }
+
+    return {};
+  };
+
   const calculateEqualSplit = () => {
     const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
     const currentUserId = currentUser.id;
@@ -292,7 +373,9 @@ function Expenses() {
                             ? `Split equally ${expense.split_with?.length + 1 || 1} ways`
                             : expense.split_type === 'percentage'
                             ? 'Split by percentage'
-                            : 'Split by custom amounts'
+                            : expense.split_type === 'exact'
+                            ? 'Split by exact amounts'
+                            : 'Split by shares'
                           }
                         </div>
                         <div className="text-xs text-gray-500">
@@ -390,8 +473,9 @@ function Expenses() {
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                   >
                     <option value="equal">Split Equally</option>
-                    <option value="percentage">Split by Percentage</option>
-                    <option value="custom">Split by Exact Amount</option>
+                    <option value="percentage">By Percentage</option>
+                    <option value="exact">Exact Amounts</option>
+                    <option value="shares">By Shares</option>
                   </select>
                 </div>
 
@@ -647,8 +731,9 @@ function Expenses() {
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                   >
                     <option value="equal">Split Equally</option>
-                    <option value="percentage">Split by Percentage</option>
-                    <option value="custom">Split by Exact Amount</option>
+                    <option value="percentage">By Percentage</option>
+                    <option value="exact">Exact Amounts</option>
+                    <option value="shares">By Shares</option>
                   </select>
                 </div>
 
