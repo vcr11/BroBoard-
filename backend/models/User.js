@@ -13,7 +13,7 @@ class User {
   }
 
   // Find user by ID
-  async findById(id) {
+  static async findById(id) {
     try {
       console.log('🔍 Looking for user with ID:', id);
 

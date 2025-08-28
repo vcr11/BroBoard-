@@ -104,8 +104,24 @@ app.get('*', (req, res) => {
     return res.status(404).json({ error: 'API route not found' });
   }
 
-  // Serve React app for all non-API routes
-  res.sendFile(path.join(__dirname, '../frontend/build', 'index.html'));
+  // Check if index.html exists before serving
+  const indexPath = path.join(__dirname, '../frontend/build', 'index.html');
+  const fs = require('fs');
+  
+  if (fs.existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
+    console.log('⚠️ Frontend build not found, serving fallback');
+    res.status(503).send(`
+      <html>
+        <body>
+          <h1>BroBoard</h1>
+          <p>Frontend is building... Please wait and refresh in a moment.</p>
+          <script>setTimeout(() => location.reload(), 5000);</script>
+        </body>
+      </html>
+    `);
+  }
 });
 
 // Error handling middleware
