@@ -26,40 +26,41 @@ router.post('/', protect, async (req, res) => {
     const week = getCurrentWeek();
 
     // Fetch all users in the same group
-    const groupUsers = await User.find({ groupCode: currentUser.groupCode });
+    const groupUsers = await User.find({ group_code: currentUser.group_code });
 
-    // Get availability for all users
-    const availabilityMap = {};
-    for (const user of groupUsers) {
-      const available = await Availability.findOne({ user: user._id, week });
-      if (available) {
-        availabilityMap[user._id] = available.daysAvailable;
-      }
+    console.log('📋 Group users found:', groupUsers.length);
+
+    if (groupUsers.length === 0) {
+      return res.status(400).json({ error: 'No group members found.' });
     }
 
-    // Basic round-robin task assignment
+    // For now, assign tasks to all group members (can be enhanced with availability later)
     const assignedTasks = [];
     let taskIndex = 0;
-    const userIds = Object.keys(availabilityMap);
+    let userIndex = 0;
 
-    if (userIds.length === 0) {
-      return res.status(400).json({ error: 'No availability found to assign tasks.' });
-    }
-
+    // Round-robin assignment of tasks to users
     while (taskIndex < taskPool.length) {
-      for (const userId of userIds) {
-        if (taskIndex >= taskPool.length) break;
+      const currentUserId = groupUsers[userIndex].id;
+      
+      console.log(`📝 Assigning "${taskPool[taskIndex]}" to user ${currentUserId}`);
 
-        const task = await Task.create({
-          taskName: taskPool[taskIndex],
-          assignedTo: userId,
-          week,
-        });
+      const task = await Task.create({
+        title: taskPool[taskIndex],
+        description: `Weekly task: ${taskPool[taskIndex]}`,
+        priority: 'medium',
+        createdBy: currentUser.id,
+        assignedTo: currentUserId,
+        groupCode: currentUser.group_code,
+        status: 'pending'
+      });
 
-        assignedTasks.push(task);
-        taskIndex++;
-      }
+      assignedTasks.push(task);
+      taskIndex++;
+      userIndex = (userIndex + 1) % groupUsers.length; // Round-robin through users
     }
+
+    console.log('✅ Tasks assigned successfully:', assignedTasks.length);
 
     res.status(200).json({
       message: `Tasks assigned successfully for week ${week}`,
