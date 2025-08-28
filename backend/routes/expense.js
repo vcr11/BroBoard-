@@ -12,28 +12,8 @@ router.post('/', protect, async (req, res) => {
   try {
     console.log('📝 Request body:', req.body);
     
-    // Handle both FormData and JSON requests
-    let description, amount, category, splitWith, splitType, customSplits, notes;
-    
-    if (req.body.description) {
-      // Direct JSON or parsed FormData
-      description = req.body.description;
-      amount = req.body.amount;
-      category = req.body.category;
-      splitWith = typeof req.body.splitWith === 'string' 
-        ? JSON.parse(req.body.splitWith) 
-        : req.body.splitWith;
-      splitType = req.body.splitType;
-      customSplits = typeof req.body.customSplits === 'string' 
-        ? JSON.parse(req.body.customSplits) 
-        : req.body.customSplits;
-      notes = req.body.notes;
-    } else {
-      return res.status(400).json({
-        success: false,
-        error: 'Missing required fields in request body'
-      });
-    }
+    // Extract fields from request body
+    const { description, amount, category, splitWith, splitType, customSplits, notes } = req.body;
     
     const userId = req.user._id || req.user.id;
     

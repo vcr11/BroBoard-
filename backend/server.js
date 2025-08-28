@@ -81,14 +81,13 @@ app.use(morgan('dev')); // Using morgan for logging
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Configure multer for handling FormData
+// Configure multer for handling FormData (when file uploads are needed)
 const upload = multer({
   dest: 'uploads/',
   limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
 });
 
-// Use multer for specific routes that need file upload
-app.use('/api/expenses', upload.single('receipt'));
+// Note: Multer middleware will be added to specific routes when file upload is implemented
 
 // Health check endpoint
 app.get('/health', (req, res) => {

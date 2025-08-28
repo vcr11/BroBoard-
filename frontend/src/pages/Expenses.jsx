@@ -18,6 +18,7 @@ function Expenses() {
     customSplits: {},
     notes: ''
   });
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetchData();
@@ -300,7 +301,7 @@ function Expenses() {
             <div className="text-sm text-gray-300">You are owed</div>
           </div>
           <div className={`rounded-xl p-6 ${
-            calculateTotalOwed() > 0 
+            calculateTotalOwed() > 0
               ? 'bg-gradient-to-r from-red-600/20 to-red-500/20 border border-red-500/30'
               : 'bg-gradient-to-r from-gray-600/20 to-gray-500/20 border border-gray-500/30'
           }`}>
