@@ -21,6 +21,16 @@ function Dashboard() {
   // const [showQuickTaskForm, setShowQuickTaskForm] = useState(false);
   const [quickTask, setQuickTask] = useState({ title: '', priority: 'medium' });
 
+  const [getStatusColor, setStatusColor] = useState({});
+
+  // Get current user
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+
+  const updateWidgetData = useCallback(() => {
+    // Widget functionality temporarily disabled
+    console.log('Widget data update called');
+  }, []);
+
   useEffect(() => {
     fetchUserData();
     fetchTasks();
@@ -31,10 +41,6 @@ function Dashboard() {
     updateWidgetData();
   }, [updateWidgetData]);
 
-  const updateWidgetData = useCallback(() => {
-    // Widget functionality temporarily disabled
-    console.log('Widget data update called');
-  }, []);
 
   // Temporarily disabled widget functions
   // const handleWidgetMove = (draggedId, targetId) => {

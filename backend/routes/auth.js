@@ -234,24 +234,27 @@ router.get('/verify', protect, async (req, res) => {
 // Get current user profile
 router.get('/me', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
+    const user = await User.findByPk(req.user.id, {
+      attributes: { exclude: ['password'] }
+    });
+
     if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found' });
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
     }
 
     res.json({
       success: true,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        groupCode: user.groupCode,
-        createdAt: user.createdAt
-      }
+      user: user
     });
   } catch (error) {
-    console.error('Get user profile error:', error);
-    res.status(500).json({ success: false, message: 'Server error' });
+    console.error('❌ Error in /me:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Internal server error'
+    });
   }
 });
 

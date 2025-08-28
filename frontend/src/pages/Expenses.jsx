@@ -18,7 +18,7 @@ function Expenses() {
     customSplits: {},
     notes: ''
   });
-  const [error, setError] = useState('');
+  
 
 
   useEffect(() => {
