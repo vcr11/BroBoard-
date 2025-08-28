@@ -1,14 +1,13 @@
+
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const protect = require('../middleware/auth'); // Assuming this middleware verifies JWT and attaches user to req.user
+const protect = require('../middleware/auth');
 
 const router = express.Router();
 
-// Helper function to get user by ID (assuming it interacts with the User model)
-// This function was used in the provided changes and is assumed to be available or defined elsewhere.
-// For the purpose of this fix, we'll assume it looks like this:
+// Helper function to get user by ID
 async function getUser(userId) {
   try {
     const user = await User.findById(userId);
@@ -17,49 +16,15 @@ async function getUser(userId) {
         id: user.id || user._id,
         name: user.name,
         email: user.email,
-        group_code: user.group_code // Assuming the model field is group_code
+        group_code: user.group_code
       };
     }
     return null;
   } catch (error) {
     console.error('Error fetching user by ID:', error);
-    throw error; // Re-throw to be caught by the calling function
+    throw error;
   }
 }
-
-// Helper function to authenticate token (similar to what protect middleware does)
-// This is used in the modified '/me' endpoint.
-async function authenticateToken(req, res) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (token == null) return res.sendStatus(401); // if there isn't any token
-
-  jwt.verify(token, process.env.JWT_SECRET, async (err, decoded) => {
-    if (err) {
-      console.error('Token verification failed:', err);
-      return res.status(403).json({ success: false, message: 'Invalid token' });
-    }
-    try {
-      const user = await User.findById(decoded.id).select('-password'); // Fetch user and exclude password
-      if (!user) {
-        return res.status(404).json({ success: false, message: 'User not found' });
-      }
-      // Attach user to request object for use in routes
-      req.user = {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        group_code: user.group_code
-      };
-      return req.user; // Return user for potential use by the caller
-    } catch (error) {
-      console.error('Error fetching user after token verification:', error);
-      return res.status(500).json({ success: false, message: 'Server error' });
-    }
-  });
-}
-
 
 // Generate JWT Token
 const generateToken = (id) => {
