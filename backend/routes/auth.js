@@ -91,28 +91,32 @@ router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    // Find user by email
+    const user = await User.findOne({ email });
     console.log('Login attempt:', email);
 
-    // Validation
-    if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Please provide email and password'
-      });
-    }
-
-    // Check if user exists
-    const user = await User.findOne({ email });
-    if (!user || !user.password) {
+    if (!user) {
+      console.log('User not found:', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
       });
     }
 
-    // Check password
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    if (!isPasswordValid) {
+    // Check password - ensure both values are strings
+    if (!user.password || typeof user.password !== 'string') {
+      console.log('Invalid password format for user:', email);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials'
+      });
+    }
+
+    const isValidPassword = await bcrypt.compare(password.toString(), user.password.toString());
+    console.log('Password check result:', isValidPassword);
+
+    if (!isValidPassword) {
+      console.log('Invalid password for:', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -181,9 +185,9 @@ router.post('/cleanup', async (req, res) => {
         message: 'Not allowed in production'
       });
     }
-    
+
     const duplicatesRemoved = await User.cleanupDatabase();
-    
+
     res.json({
       success: true,
       message: `Database cleaned up successfully. Removed ${duplicatesRemoved} duplicates.`
