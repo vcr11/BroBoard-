@@ -135,7 +135,6 @@ export {
   availabilityAPI,
   groupAPI,
   expenseAPI,
-  analyticsAPI,
   notificationAPI,
   recurringTaskAPI
 };

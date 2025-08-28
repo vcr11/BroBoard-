@@ -4,6 +4,9 @@ const dotenv = require('dotenv');
 const path = require('path');
 const fs = require('fs');
 const morgan = require('morgan'); // Imported morgan for logging
+const rateLimit = require('express-rate-limit');
+const helmet = require('helmet');
+const compression = require('compression');
 // const Database = require('@replit/database'); // Imported Database - Replaced with pg
 const multer = require('multer'); // Added multer
 
@@ -33,7 +36,7 @@ const PORT = process.env.PORT || 3000;
 // const __dirname = path.dirname(__filename);
 // However, since we are converting to CommonJS, we will use the existing __dirname.
 
-// Initialize PostgreSQL Pool
+// Initialize PostgreSQL Pool with optimization
 const pool = new Pool({
   user: process.env.DB_USER,
   host: process.env.DB_HOST,
@@ -42,7 +45,17 @@ const pool = new Pool({
   port: process.env.DB_PORT,
   ssl: {
     rejectUnauthorized: false // Required for some cloud PostgreSQL instances like Render
-  }
+  },
+  // Connection pool optimization
+  max: 20, // Maximum number of connections
+  min: 2, // Minimum number of connections
+  idleTimeoutMillis: 30000, // Close idle connections after 30 seconds
+  connectionTimeoutMillis: 10000, // Wait 10 seconds for connection
+  acquireTimeoutMillis: 60000, // Wait 60 seconds to acquire connection
+  createTimeoutMillis: 8000, // Wait 8 seconds for new connection creation
+  destroyTimeoutMillis: 5000, // Wait 5 seconds to destroy connection
+  reapIntervalMillis: 1000, // Check for idle connections every second
+  createRetryIntervalMillis: 200, // Retry creating connection every 200ms
 });
 
 // Make pool available globally for models
@@ -66,6 +79,51 @@ if (!process.env.JWT_SECRET) {
 
 
 // 🔧 Middleware
+
+// Security middleware
+app.use(helmet({
+  crossOriginEmbedderPolicy: false // Required for Replit
+}));
+
+// Compression middleware
+app.use(compression());
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 1000, // Limit each IP to 1000 requests per windowMs
+  message: {
+    error: 'Too many requests from this IP, please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 20, // Limit authentication attempts
+  message: {
+    error: 'Too many authentication attempts, please try again later.',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+const apiLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 100, // Limit API calls per minute
+  message: {
+    error: 'API rate limit exceeded, please slow down.',
+    retryAfter: '1 minute'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use(limiter); // Global rate limiting
+
 app.use(cors({
   origin: [
     'https://ee7e8a19-d704-4e02-a7d4-cba8cc7dc71d-00-1v7jq868lyuul.spock.replit.dev',
@@ -81,8 +139,12 @@ app.use(cors({
 // Request logging middleware
 app.use(morgan('dev')); // Using morgan for logging
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Database performance monitoring
+const dbMonitor = require('./middleware/dbMonitor');
+app.use(dbMonitor);
+
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Configure multer for handling FormData (when file uploads are needed)
 const upload = multer({
@@ -110,15 +172,15 @@ app.get('/api/test', (req, res) => {
 
 // 📊 API Routes (MUST be before static file serving)
 console.log('🔗 Registering API routes...');
-app.use('/api/auth', authRoutes);
-app.use('/api/tasks', taskRoutes);
-app.use('/api/availability', availabilityRoutes);
-app.use('/api/assign-tasks', assignTasksRoutes);
-app.use('/api/group', groupRoutes);
-app.use('/api/expenses', expenseRoutes);
+app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/tasks', apiLimiter, taskRoutes);
+app.use('/api/availability', apiLimiter, availabilityRoutes);
+app.use('/api/assign-tasks', apiLimiter, assignTasksRoutes);
+app.use('/api/group', apiLimiter, groupRoutes);
+app.use('/api/expenses', apiLimiter, expenseRoutes);
 // Register new API routes for potential improvements
-app.use('/api/notification', notificationRoutes);
-app.use('/api/recurring-tasks', recurringTaskRoutes);
+app.use('/api/notification', apiLimiter, notificationRoutes);
+app.use('/api/recurring-tasks', apiLimiter, recurringTaskRoutes);
 console.log('✅ API routes registered successfully');
 
 // Serve static files from frontend build
@@ -168,6 +230,9 @@ app.use((err, req, res, next) => {
 
 // Import database initialization
 const { initializeDatabase } = require('./models/database');
+
+// Import cache service
+const cacheService = require('./services/cacheService');
 
 // 🗄️ Initialize Database
 async function testConnection() {

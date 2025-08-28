@@ -2,6 +2,7 @@
 const express = require('express');
 const User = require('../models/User');
 const protect = require('../middleware/auth');
+const cacheService = require('../services/cacheService');
 
 const router = express.Router();
 
@@ -27,6 +28,12 @@ router.post('/join', protect, async (req, res) => {
         success: false,
         error: 'User not found'
       });
+    }
+
+    // Invalidate group cache for both old and new groups
+    await cacheService.invalidateGroupCache(groupCode);
+    if (req.user.group_code && req.user.group_code !== groupCode) {
+      await cacheService.invalidateGroupCache(req.user.group_code);
     }
 
     res.json({
@@ -62,16 +69,29 @@ router.get('/users', protect, async (req, res) => {
       });
     }
 
-    const users = await User.find({ group_code: groupCode });
+    const cacheKey = cacheService.keys.groupUsers(groupCode);
 
-    // Remove sensitive information
-    const sanitizedUsers = users.map(user => ({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      groupCode: user.group_code,
-      createdAt: user.created_at
-    }));
+    // Try to get from cache first
+    let sanitizedUsers = await cacheService.get(cacheKey);
+
+    if (!sanitizedUsers) {
+      console.log('🔍 Cache miss for group users, fetching from database');
+      const users = await User.find({ group_code: groupCode });
+
+      // Remove sensitive information
+      sanitizedUsers = users.map(user => ({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        groupCode: user.group_code,
+        createdAt: user.created_at
+      }));
+
+      // Cache for 10 minutes
+      await cacheService.set(cacheKey, sanitizedUsers, 600);
+    } else {
+      console.log('✅ Cache hit for group users');
+    }
 
     res.json({
       success: true,

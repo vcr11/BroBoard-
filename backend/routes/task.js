@@ -5,6 +5,7 @@ const Availability = require('../models/Availability');
 const User = require('../models/User');
 const getCurrentWeek = require('../utils/weekKey');
 const protect = require('../middleware/auth');
+const cacheService = require('../services/cacheService');
 
 const router = express.Router();
 
@@ -65,6 +66,12 @@ router.post('/', protect, async (req, res) => {
 
     console.log('✅ Task created successfully:', task.id);
 
+    // Invalidate relevant caches
+    await cacheService.invalidateGroupCache(user.group_code);
+    if (task.assigned_to) {
+      await cacheService.invalidateUserCache(task.assigned_to);
+    }
+
     // Create notification for task assignment
     if (task.assigned_to && task.assigned_to !== req.user.id) {
       await Notification.create({
@@ -98,7 +105,20 @@ router.post('/', protect, async (req, res) => {
 router.get('/', protect, async (req, res) => {
   try {
     const user = req.user;
-    const tasks = await Task.findByGroupCode(user.group_code);
+    const cacheKey = cacheService.keys.groupTasks(user.group_code);
+
+    // Try to get from cache first
+    let tasks = await cacheService.get(cacheKey);
+
+    if (!tasks) {
+      console.log('🔍 Cache miss for group tasks, fetching from database');
+      tasks = await Task.findByGroupCode(user.group_code);
+      
+      // Cache for 5 minutes
+      await cacheService.set(cacheKey, tasks, 300);
+    } else {
+      console.log('✅ Cache hit for group tasks');
+    }
 
     res.json({
       success: true,
@@ -128,7 +148,21 @@ router.get('/my', protect, async (req, res) => {
       });
     }
 
-    const tasks = await Task.findByAssignedTo(userId);
+    const cacheKey = cacheService.keys.userTasks(userId);
+
+    // Try to get from cache first
+    let tasks = await cacheService.get(cacheKey);
+
+    if (!tasks) {
+      console.log('🔍 Cache miss for user tasks, fetching from database');
+      tasks = await Task.findByAssignedTo(userId);
+      
+      // Cache for 2 minutes (shorter time for user-specific data)
+      await cacheService.set(cacheKey, tasks, 120);
+    } else {
+      console.log('✅ Cache hit for user tasks');
+    }
+
     console.log('✅ Found', tasks.length, 'tasks for user:', userId);
 
     res.json({
