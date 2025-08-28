@@ -66,6 +66,12 @@ function Dashboard() {
                 Set Availability
               </button>
               <button
+                onClick={() => navigate('/all-tasks')}
+                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded transition duration-200"
+              >
+                View All Tasks
+              </button>
+              <button
                 onClick={() => navigate('/group-members')}
                 className="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded transition duration-200"
               >

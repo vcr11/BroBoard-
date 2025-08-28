@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
@@ -11,6 +10,7 @@ import JoinGroup from './pages/JoinGroup';
 import ForgotPassword from './pages/ForgotPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import Navbar from './components/Navbar';
+import AllTasks from './pages/AllTasks'; // Import the new AllTasks page
 import './index.css';
 
 function App() {
@@ -111,6 +111,14 @@ function App() {
             element={
               isAuthenticated ? 
                 <JoinGroup /> : 
+                <Navigate to="/login" replace />
+            } 
+          />
+          <Route 
+            path="/all-tasks" 
+            element={
+              isAuthenticated ? 
+                <AllTasks /> : 
                 <Navigate to="/login" replace />
             } 
           />

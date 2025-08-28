@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -47,9 +46,12 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
                 Availability
               </Link>
               <Link
-                to="/group-members"
+                to="/all-tasks"
                 className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200"
               >
+                All Tasks
+              </Link>
+              <Link to="/group-members" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200">
                 Group
               </Link>
             </div>
@@ -86,6 +88,12 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
             className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
           >
             Availability
+          </Link>
+          <Link
+            to="/all-tasks"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+          >
+            All Tasks
           </Link>
           <Link
             to="/group-members"
