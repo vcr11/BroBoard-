@@ -1,5 +1,46 @@
 const jwt = require('jsonwebtoken');
-const { getUser } = require('../utils/dbWrapper');
+const User = require('../models/User');
+
+const authenticateToken = async (req, res, next) => {
+  try {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: 'Access token required'
+      });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id);
+    
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid token'
+      });
+    }
+
+    req.user = {
+      id: user.id || user._id,
+      name: user.name,
+      email: user.email,
+      group_code: user.group_code
+    };
+    
+    next();
+  } catch (error) {
+    console.error('Auth middleware error:', error);
+    return res.status(401).json({
+      success: false,
+      message: 'Invalid token'
+    });
+  }
+};
+
+module.exports = authenticateToken;
 
 const authenticateToken = async (req, res, next) => {
   try {
