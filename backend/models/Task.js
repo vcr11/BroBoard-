@@ -3,19 +3,44 @@ class Task {
     try {
       const { title, description, priority, dueDate, createdBy, assignedTo, status, groupCode } = taskData;
 
+      console.log('📝 Task.create called with data:', {
+        title, description, priority, dueDate, createdBy, assignedTo, status, groupCode
+      });
+
+      if (!title || !description) {
+        throw new Error('Title and description are required');
+      }
+
       const query = `
         INSERT INTO tasks (title, description, priority, due_date, created_by, assigned_to, status, group_code, created_at, updated_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
         RETURNING *
       `;
 
-      const result = await global.pool.query(query, [
-        title, description, priority, dueDate, createdBy, assignedTo, status, groupCode
-      ]);
+      const values = [
+        title, 
+        description, 
+        priority || 'medium', 
+        dueDate || null, 
+        createdBy, 
+        assignedTo || null, 
+        status || 'pending', 
+        groupCode
+      ];
 
+      console.log('📝 Executing query with values:', values);
+
+      const result = await global.pool.query(query, values);
+
+      if (!result.rows || result.rows.length === 0) {
+        throw new Error('No rows returned from insert operation');
+      }
+
+      console.log('✅ Task created successfully:', result.rows[0]);
       return result.rows[0];
     } catch (error) {
-      console.error('Error in Task.create:', error);
+      console.error('❌ Error in Task.create:', error);
+      console.error('Stack trace:', error.stack);
       throw error;
     }
   }

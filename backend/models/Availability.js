@@ -168,14 +168,14 @@ class Availability {
         console.log('✅ Availability updated successfully');
         return result.rows[0];
       } else {
-        // Create new record - provide default value for day column
+        // Create new record - don't include day column since it can be null
         console.log('➕ Creating new availability record');
         const insertQuery = `
-          INSERT INTO availability (user_id, availability_data, week_key, day, created_at, updated_at)
-          VALUES ($1, $2, $3, $4, NOW(), NOW())
+          INSERT INTO availability (user_id, availability_data, week_key, created_at, updated_at)
+          VALUES ($1, $2, $3, NOW(), NOW())
           RETURNING *
         `;
-        const result = await global.pool.query(insertQuery, [userId, JSON.stringify(availabilityData), defaultWeekKey, 'weekly']);
+        const result = await global.pool.query(insertQuery, [userId, JSON.stringify(availabilityData), defaultWeekKey]);
         console.log('✅ Availability created successfully');
         return result.rows[0];
       }

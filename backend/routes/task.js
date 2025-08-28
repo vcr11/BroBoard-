@@ -55,6 +55,13 @@ router.post('/', protect, async (req, res) => {
     console.log('🎯 Creating task with data:', taskData);
     const task = await Task.create(taskData);
 
+    if (!task) {
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to create task - no task returned'
+      });
+    }
+
     console.log('✅ Task created successfully:', task.id);
 
     res.status(201).json({
