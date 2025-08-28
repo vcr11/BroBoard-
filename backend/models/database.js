@@ -74,12 +74,6 @@ async function initializeDatabase() {
     `).catch(err => {
       // Ignore error if constraint doesn't exist
       console.log('Note: day constraint may not exist or already removed');
-    });s
-    await pool.query(`
-      ALTER TABLE availability ALTER COLUMN day DROP NOT NULL;
-    `).catch(err => {
-      // Ignore error if constraint doesn't exist
-      console.log('Note: day constraint may not exist or already removed');
     });
     
     console.log('✅ Availability table created or already exists');
