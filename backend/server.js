@@ -13,7 +13,7 @@ const multer = require('multer'); // Added multer
 const { Pool } = require('pg');
 
 // Import authentication middleware
-const authenticateToken = require('./middleware/authenticateToken');
+const authenticateToken = require('./middleware/auth');
 
 dotenv.config();
 

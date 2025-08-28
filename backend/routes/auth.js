@@ -208,32 +208,50 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// @desc    Get current user
-// @route   GET /api/auth/me
-// The original 'protect' middleware is used here.
-router.get('/me', protect, async (req, res) => {
+// Verify token endpoint
+router.get('/verify', protect, async (req, res) => {
   try {
-    // req.user is populated by the 'protect' middleware
-    if (!req.user) {
-      return res.status(401).json({ success: false, message: 'Not authenticated' });
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    console.log('👤 Getting current user info for:', req.user.email);
     res.json({
       success: true,
       user: {
-        id: req.user.id,
-        name: req.user.name,
-        email: req.user.email,
-        groupCode: req.user.group_code
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        groupCode: user.groupCode
       }
     });
   } catch (error) {
-    console.error('❌ Get current user error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to get user info'
+    console.error('Token verification error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+});
+
+// Get current user profile
+router.get('/me', protect, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    res.json({
+      success: true,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        groupCode: user.groupCode,
+        createdAt: user.createdAt
+      }
     });
+  } catch (error) {
+    console.error('Get user profile error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
   }
 });
 

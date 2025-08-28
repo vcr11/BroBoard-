@@ -195,9 +195,17 @@ const authAPI = {
   verifyEmail: (token) => api.post('/auth/verify-email', { token })
 };
 
+// User API functions
+const userAPI = {
+  getMe: () => api.get('/auth/me'),
+  updateProfile: (userData) => api.put('/auth/profile', userData),
+  getProfile: () => api.get('/auth/profile')
+};
+
 // Export all APIs
 export {
   authAPI,
+  userAPI,
   taskAPI,
   expenseAPI,
   availabilityAPI,
