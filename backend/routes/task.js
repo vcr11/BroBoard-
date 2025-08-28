@@ -11,10 +11,19 @@ const router = express.Router();
 // @route   POST /api/tasks
 router.post('/', protect, async (req, res) => {
   try {
+    console.log('📝 Creating task for user:', req.user?.id || req.user?._id);
+    console.log('📋 Task data:', req.body);
+
     const { title, description, priority, dueDate } = req.body;
     const userId = req.user._id || req.user.id;
 
-    // Validation
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'User not authenticated'
+      });
+    }
+
     if (!title || !description) {
       return res.status(400).json({
         success: false,
@@ -22,30 +31,44 @@ router.post('/', protect, async (req, res) => {
       });
     }
 
+    // Get user's group code
+    console.log('🔍 Finding user with ID:', userId);
+    const user = await User.findById(userId);
+    console.log('👤 Found user:', user);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
+    }
+
     const taskData = {
       title,
       description,
       priority: priority || 'medium',
-      dueDate: dueDate || null,
+      dueDate,
       createdBy: userId,
-      assignedTo: null,
-      status: 'pending',
-      groupCode: req.user.group_code
+      groupCode: user.group_code
     };
 
+    console.log('🎯 Creating task with data:', taskData);
     const task = await Task.create(taskData);
+
+    console.log('✅ Task created successfully:', task.id);
 
     res.status(201).json({
       success: true,
       message: 'Task created successfully',
       task
     });
-
   } catch (error) {
     console.error('❌ Create task error:', error);
+    console.error('Stack trace:', error.stack);
     res.status(500).json({
       success: false,
-      error: 'Failed to create task'
+      error: 'Failed to create task',
+      details: error.message
     });
   }
 });

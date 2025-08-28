@@ -1,19 +1,18 @@
-
 class Task {
   static async create(taskData) {
     try {
       const { title, description, priority, dueDate, createdBy, assignedTo, status, groupCode } = taskData;
-      
+
       const query = `
         INSERT INTO tasks (title, description, priority, due_date, created_by, assigned_to, status, group_code, created_at, updated_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
         RETURNING *
       `;
-      
+
       const result = await global.pool.query(query, [
         title, description, priority, dueDate, createdBy, assignedTo, status, groupCode
       ]);
-      
+
       return result.rows[0];
     } catch (error) {
       console.error('Error in Task.create:', error);
@@ -92,11 +91,11 @@ class Task {
     try {
       const keys = Object.keys(updates);
       const values = Object.values(updates);
-      
+
       if (keys.length === 0) {
         throw new Error('No updates provided');
       }
-      
+
       const setClause = keys.map((key, index) => `${key} = $${index + 1}`).join(', ');
       const query = `
         UPDATE tasks 
@@ -104,7 +103,7 @@ class Task {
         WHERE id = $${keys.length + 1}
         RETURNING *
       `;
-      
+
       const result = await global.pool.query(query, [...values, id]);
       return result.rows[0];
     } catch (error) {

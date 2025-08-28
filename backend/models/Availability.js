@@ -132,40 +132,47 @@ class Availability {
     }
   }
 
-  static async createOrUpdate(userId, availabilityData) {
+  // Create or update availability
+  async createOrUpdate(userId, availabilityData) {
     try {
-      console.log('🔄 Creating/updating availability for user:', userId);
+      console.log('📅 Creating/updating availability for user:', userId);
       console.log('📋 Availability data:', availabilityData);
 
-      // Check if availability exists for this user
-      const existing = await this.findByUserId(userId);
+      if (!global.pool) {
+        throw new Error('Database pool not initialized');
+      }
 
-      if (existing) {
-        console.log('📝 Updating existing availability');
-        // Update existing availability
-        const query = `
+      // Check if user already has availability data
+      const existingQuery = 'SELECT * FROM availability WHERE user_id = $1';
+      const existingResult = await global.pool.query(existingQuery, [userId]);
+
+      if (existingResult.rows.length > 0) {
+        // Update existing record
+        console.log('🔄 Updating existing availability record');
+        const updateQuery = `
           UPDATE availability 
           SET availability_data = $1, updated_at = NOW()
           WHERE user_id = $2
           RETURNING *
         `;
-        const result = await global.pool.query(query, [JSON.stringify(availabilityData), userId]);
+        const result = await global.pool.query(updateQuery, [JSON.stringify(availabilityData), userId]);
         console.log('✅ Availability updated successfully');
         return result.rows[0];
       } else {
-        console.log('➕ Creating new availability');
-        // Create new availability
-        const query = `
+        // Create new record
+        console.log('➕ Creating new availability record');
+        const insertQuery = `
           INSERT INTO availability (user_id, availability_data, created_at, updated_at)
           VALUES ($1, $2, NOW(), NOW())
           RETURNING *
         `;
-        const result = await global.pool.query(query, [userId, JSON.stringify(availabilityData)]);
+        const result = await global.pool.query(insertQuery, [userId, JSON.stringify(availabilityData)]);
         console.log('✅ Availability created successfully');
         return result.rows[0];
       }
     } catch (error) {
-      console.error('❌ Error in createOrUpdate:', error);
+      console.error('❌ Create or update availability error:', error);
+      console.error('Stack trace:', error.stack);
       throw error;
     }
   }
