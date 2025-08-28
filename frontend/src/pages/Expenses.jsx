@@ -137,7 +137,16 @@ function Expenses() {
   };
 
   const calculateEqualSplit = () => {
-    const totalPeople = newExpense.splitWith.length + 1; // +1 for payer
+    // Get current user ID
+    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+    const currentUserId = currentUser.id;
+    
+    // Check if current user is already in splitWith array
+    const isPayerInSplit = newExpense.splitWith.includes(currentUserId);
+    
+    // If payer is already in splitWith, don't add 1. If not, add 1.
+    const totalPeople = isPayerInSplit ? newExpense.splitWith.length : newExpense.splitWith.length + 1;
+    
     return newExpense.amount ? (parseFloat(newExpense.amount) / totalPeople).toFixed(2) : '0.00';
   };
 

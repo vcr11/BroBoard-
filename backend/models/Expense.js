@@ -175,14 +175,19 @@ class Expense {
         
         // Calculate splits based on split type
         if (expense.split_type === 'equal') {
-          const splitAmount = amount / (splitWith.length + 1); // +1 for the payer
+          // Check if payer is included in splitWith array
+          const isPayerInSplit = splitWith.includes(paidBy);
+          const totalPeople = isPayerInSplit ? splitWith.length : splitWith.length + 1;
+          const splitAmount = amount / totalPeople;
           
-          // Payer owes less (their share)
-          balances[paidBy].totalOwes -= splitAmount;
+          if (isPayerInSplit) {
+            // Payer is in the split, so they owe their share
+            balances[paidBy].totalOwes += splitAmount;
+          }
           
           // Others owe their share
           splitWith.forEach(userId => {
-            if (balances[userId]) {
+            if (balances[userId] && userId !== paidBy) {
               balances[userId].totalOwes += splitAmount;
             }
           });
