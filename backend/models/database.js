@@ -20,8 +20,15 @@ export const userDB = {
   async findByEmail(email) {
     try {
       const keys = await db.list();
-      // Handle both string and array responses from db.list()
-      const keyArray = typeof keys === 'string' ? keys.split('\n').filter(k => k.trim()) : keys;
+      // Handle different response types from db.list()
+      let keyArray = [];
+      if (typeof keys === 'string') {
+        keyArray = keys.split('\n').filter(k => k.trim());
+      } else if (Array.isArray(keys)) {
+        keyArray = keys;
+      } else if (keys) {
+        keyArray = Object.keys(keys);
+      }
       const userKeys = keyArray.filter(key => key.startsWith('user:'));
       
       for (const key of userKeys) {
@@ -76,7 +83,14 @@ export const userDB = {
   async findByGroupCode(groupCode) {
     try {
       const keys = await db.list();
-      const keyArray = typeof keys === 'string' ? keys.split('\n').filter(k => k.trim()) : keys;
+      let keyArray = [];
+      if (typeof keys === 'string') {
+        keyArray = keys.split('\n').filter(k => k.trim());
+      } else if (Array.isArray(keys)) {
+        keyArray = keys;
+      } else if (keys) {
+        keyArray = Object.keys(keys);
+      }
       const userKeys = keyArray.filter(key => key.startsWith('user:'));
       const users = [];
       
@@ -111,7 +125,14 @@ export const taskDB = {
   async findByGroupCode(groupCode) {
     try {
       const keys = await db.list();
-      const keyArray = typeof keys === 'string' ? keys.split('\n').filter(k => k.trim()) : keys;
+      let keyArray = [];
+      if (typeof keys === 'string') {
+        keyArray = keys.split('\n').filter(k => k.trim());
+      } else if (Array.isArray(keys)) {
+        keyArray = keys;
+      } else if (keys) {
+        keyArray = Object.keys(keys);
+      }
       const taskKeys = keyArray.filter(key => key.startsWith('task:'));
       const tasks = [];
       
@@ -172,7 +193,14 @@ export const availabilityDB = {
   async findByUserAndWeek(userId, weekKey) {
     try {
       const keys = await db.list();
-      const keyArray = typeof keys === 'string' ? keys.split('\n').filter(k => k.trim()) : keys;
+      let keyArray = [];
+      if (typeof keys === 'string') {
+        keyArray = keys.split('\n').filter(k => k.trim());
+      } else if (Array.isArray(keys)) {
+        keyArray = keys;
+      } else if (keys) {
+        keyArray = Object.keys(keys);
+      }
       const availKeys = keyArray.filter(key => key.startsWith('availability:'));
       
       for (const key of availKeys) {
