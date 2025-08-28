@@ -1,0 +1,61 @@
+
+found 0 vulnerabilities
+🔗 Registering API routes...
+✅ API routes registered successfully
+Initializing BroBoard Server...
+🔍 Testing PostgreSQL database connection...
+✅ PostgreSQL database connection successful!
+📅 Database time: 2025-08-28T22:59:21.476Z
+🔧 Initializing database tables...
+✅ Database connected successfully at: 2025-08-28T22:59:21.477Z
+Database connection test failed (attempt 1): connection is insecure (try using `sslmode=require`)
+Database connection test failed (attempt 2): connection is insecure (try using `sslmode=require`)
+Database connection test failed (attempt 3): connection is insecure (try using `sslmode=require`)
+❌ Database initialization failed: error: connection is insecure (try using `sslmode=require`)
+    at /home/runner/workspace/backend/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async testConnectionWithRetry (/home/runner/workspace/backend/models/database.js:174:11)
+    at async initializeDatabase (/home/runner/workspace/backend/models/database.js:24:5)
+    at async startServer (/home/runner/workspace/backend/server.js:229:5) {
+  length: 73,
+  severity: 'ERROR',
+  code: 'XX000',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: undefined,
+  line: undefined,
+  routine: undefined
+}
+Failed to start server: error: connection is insecure (try using `sslmode=require`)
+    at /home/runner/workspace/backend/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async testConnectionWithRetry (/home/runner/workspace/backend/models/database.js:174:11)
+    at async initializeDatabase (/home/runner/workspace/backend/models/database.js:24:5)
+    at async startServer (/home/runner/workspace/backend/server.js:229:5) {
+  length: 73,
+  severity: 'ERROR',
+  code: 'XX000',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: undefined,
+  line: undefined,
+  routine: undefined
+}
