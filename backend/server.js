@@ -4,7 +4,6 @@ const dotenv = require('dotenv');
 const path = require('path');
 const fs = require('fs');
 const morgan = require('morgan'); // Imported morgan for logging
-const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const compression = require('compression');
 // const Database = require('@replit/database'); // Imported Database - Replaced with pg
@@ -88,41 +87,7 @@ app.use(helmet({
 // Compression middleware
 app.use(compression());
 
-// Rate limiting
-const limiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 1000, // Limit each IP to 1000 requests per windowMs
-  message: {
-    error: 'Too many requests from this IP, please try again later.',
-    retryAfter: '15 minutes'
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 20, // Limit authentication attempts
-  message: {
-    error: 'Too many authentication attempts, please try again later.',
-    retryAfter: '15 minutes'
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-const apiLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000, // 1 minute
-  max: 100, // Limit API calls per minute
-  message: {
-    error: 'API rate limit exceeded, please slow down.',
-    retryAfter: '1 minute'
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-app.use(limiter); // Global rate limiting
+// Initialize app without rate limiting
 
 app.use(cors({
   origin: [
@@ -172,15 +137,15 @@ app.get('/api/test', (req, res) => {
 
 // 📊 API Routes (MUST be before static file serving)
 console.log('🔗 Registering API routes...');
-app.use('/api/auth', authLimiter, authRoutes);
-app.use('/api/tasks', apiLimiter, taskRoutes);
-app.use('/api/availability', apiLimiter, availabilityRoutes);
-app.use('/api/assign-tasks', apiLimiter, assignTasksRoutes);
-app.use('/api/group', apiLimiter, groupRoutes);
-app.use('/api/expenses', apiLimiter, expenseRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/availability', availabilityRoutes);
+app.use('/api/assign-tasks', assignTasksRoutes);
+app.use('/api/group', groupRoutes);
+app.use('/api/expenses', expenseRoutes);
 // Register new API routes for potential improvements
-app.use('/api/notification', apiLimiter, notificationRoutes);
-app.use('/api/recurring-tasks', apiLimiter, recurringTaskRoutes);
+app.use('/api/notification', notificationRoutes);
+app.use('/api/recurring-tasks', recurringTaskRoutes);
 console.log('✅ API routes registered successfully');
 
 // Serve static files from frontend build
@@ -232,7 +197,7 @@ app.use((err, req, res, next) => {
 const { initializeDatabase } = require('./models/database');
 
 // Import cache service
-const cacheService = require('./services/cacheService');
+// const cacheService = require('./services/cacheService');
 
 // 🗄️ Initialize Database
 async function testConnection() {

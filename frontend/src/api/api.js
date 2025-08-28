@@ -53,14 +53,6 @@ API.interceptors.response.use(
   }
 );
 
-// Auth API functions
-export const authAPI = {
-  login: (data) => API.post('/auth/login', data),
-  register: (data) => API.post('/auth/register', data),
-  getProfile: () => API.get('/auth/me'),
-  refresh: (data) => API.post('/auth/refresh', data),
-};
-
 // Group API functions
 const groupAPI = {
   join: (groupCode) => API.post('/group/join', { groupCode }),
@@ -127,6 +119,14 @@ const recurringTaskAPI = {
   generateTasks: (id, data) => API.post(`/recurring-tasks/${id}/generate`, data)
 };
 
+
+// Auth API functions
+const authAPI = {
+  login: (data) => API.post('/auth/login', data),
+  register: (data) => API.post('/auth/register', data),
+  getProfile: () => API.get('/auth/me'),
+  refresh: (data) => API.post('/auth/refresh', data),
+};
 
 // Export all APIs
 export {

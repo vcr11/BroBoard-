@@ -1,8 +1,7 @@
-
 const express = require('express');
 const User = require('../models/User');
 const protect = require('../middleware/auth');
-const cacheService = require('../services/cacheService');
+// Removed caching for minimal application
 
 const router = express.Router();
 
@@ -31,10 +30,10 @@ router.post('/join', protect, async (req, res) => {
     }
 
     // Invalidate group cache for both old and new groups
-    await cacheService.invalidateGroupCache(groupCode);
-    if (req.user.group_code && req.user.group_code !== groupCode) {
-      await cacheService.invalidateGroupCache(req.user.group_code);
-    }
+    // Removed cache invalidation as caching is removed
+    // if (req.user.group_code && req.user.group_code !== groupCode) {
+    //   await cacheService.invalidateGroupCache(req.user.group_code);
+    // }
 
     res.json({
       success: true,
@@ -69,29 +68,28 @@ router.get('/users', protect, async (req, res) => {
       });
     }
 
-    const cacheKey = cacheService.keys.groupUsers(groupCode);
+    // Removed cache logic
+    // const cacheKey = cacheService.keys.groupUsers(groupCode);
+    // let sanitizedUsers = await cacheService.get(cacheKey);
 
-    // Try to get from cache first
-    let sanitizedUsers = await cacheService.get(cacheKey);
+    // if (!sanitizedUsers) {
+    //   console.log('🔍 Cache miss for group users, fetching from database');
+    const users = await User.find({ group_code: groupCode });
 
-    if (!sanitizedUsers) {
-      console.log('🔍 Cache miss for group users, fetching from database');
-      const users = await User.find({ group_code: groupCode });
+    // Remove sensitive information
+    const sanitizedUsers = users.map(user => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      groupCode: user.group_code,
+      createdAt: user.created_at
+    }));
 
-      // Remove sensitive information
-      sanitizedUsers = users.map(user => ({
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        groupCode: user.group_code,
-        createdAt: user.created_at
-      }));
-
-      // Cache for 10 minutes
-      await cacheService.set(cacheKey, sanitizedUsers, 600);
-    } else {
-      console.log('✅ Cache hit for group users');
-    }
+    // Cache for 10 minutes
+    // await cacheService.set(cacheKey, sanitizedUsers, 600);
+    // } else {
+    //   console.log('✅ Cache hit for group users');
+    // }
 
     res.json({
       success: true,
