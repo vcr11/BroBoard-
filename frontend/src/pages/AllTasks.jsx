@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { taskAPI } from '../api/api';
 
@@ -6,6 +5,8 @@ function AllTasks() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [assigning, setAssigning] = useState(false);
+  const [assignmentMessage, setAssignmentMessage] = useState('');
 
   useEffect(() => {
     fetchAllTasks();
@@ -22,6 +23,36 @@ function AllTasks() {
       setLoading(false);
     }
   };
+
+  const assignTasks = async () => {
+    setAssigning(true);
+    setAssignmentMessage('');
+    setError('');
+
+    try {
+      const response = await taskAPI.assignExistingTasks();
+      if (response.data.success || response.status === 200) {
+        setAssignmentMessage(response.data.message || 'Tasks assigned successfully!');
+        // Refresh the tasks list
+        await fetchAllTasks();
+      } else {
+        setError(response.data.error || 'Failed to assign tasks');
+      }
+    } catch (error) {
+      console.error('Error assigning tasks:', error);
+
+      if (error.response?.data?.error) {
+        setError(error.response.data.error);
+      } else if (error.code === 'ERR_NETWORK') {
+        setError('Unable to connect to server. Please check if the backend is running.');
+      } else {
+        setError('Failed to assign tasks. Please try again.');
+      }
+    } finally {
+      setAssigning(false);
+    }
+  };
+
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -60,14 +91,29 @@ function AllTasks() {
   return (
     <div className="min-h-screen bg-gray-900">
       <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">All Group Tasks</h1>
-          <p className="text-gray-400">View all tasks in your group</p>
+        <div className="mb-8 flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-bold text-white">📋 All Group Tasks</h1>
+            <p className="text-gray-400 mt-2">View all tasks in your group</p>
+          </div>
+          <button
+            onClick={assignTasks}
+            disabled={assigning}
+            className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 text-white px-6 py-3 rounded-lg font-semibold transition duration-200"
+          >
+            {assigning ? 'Assigning...' : 'Auto Assign Tasks'}
+          </button>
         </div>
 
         {error && (
           <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded mb-6">
             {error}
+          </div>
+        )}
+
+        {assignmentMessage && (
+          <div className="bg-green-500/10 border border-green-500 text-green-400 px-4 py-3 rounded mb-6">
+            {assignmentMessage}
           </div>
         )}
 
