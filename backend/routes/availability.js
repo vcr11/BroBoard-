@@ -1,8 +1,8 @@
-import express from 'express';
-import Availability from '../models/Availability.js';
-import getCurrentWeek from '../utils/weekKey.js';
-import protect from '../middleware/auth.js';
-import User from '../models/User.js'; // For group availability
+const express = require('express');
+const Availability = require('../models/Availability.js');
+const getCurrentWeek = require('../utils/weekKey.js');
+const protect = require('../middleware/auth.js');
+const User = require('../models/User.js'); // For group availability
 
 const router = express.Router();
 

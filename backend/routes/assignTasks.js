@@ -1,11 +1,11 @@
 // backend/routes/assignTasks.js
 
-import express from 'express';
-import User from '../models/User.js';
-import Availability from '../models/Availability.js';
-import Task from '../models/Task.js';
-import protect from '../middleware/auth.js';
-import getCurrentWeek from '../utils/weekKey.js';
+const express = require('express');
+const User = require('../models/User.js');
+const Availability = require('../models/Availability.js');
+const Task = require('../models/Task.js');
+const protect = require('../middleware/auth.js');
+const getCurrentWeek = require('../utils/weekKey.js');
 
 const router = express.Router();
 

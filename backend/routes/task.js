@@ -1,9 +1,9 @@
-import express from 'express';
-import Task from '../models/Task.js';
-import Availability from '../models/Availability.js';
-import User from '../models/User.js';
-import getCurrentWeek from '../utils/weekKey.js';
-import protect from '../middleware/auth.js';
+const express = require('express');
+const Task = require('../models/Task.js');
+const Availability = require('../models/Availability.js');
+const User = require('../models/User.js');
+const getCurrentWeek = require('../utils/weekKey.js');
+const protect = require('../middleware/auth.js');
 
 const router = express.Router();
 

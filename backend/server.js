@@ -2,9 +2,10 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
-const { fileURLToPath } = require('url');
 const morgan = require('morgan'); // Imported morgan for logging
 const Database = require('@replit/database'); // Imported Database
+
+dotenv.config();
 
 // Import routes
 const authRoutes = require('./routes/auth.js');
@@ -12,11 +13,6 @@ const availabilityRoutes = require('./routes/availability.js');
 const taskRoutes = require('./routes/task.js');
 const groupRoutes = require('./routes/group.js');
 const assignTasksRoutes = require('./routes/assignTasks.js');
-
-// Import database
-// import { userDB } from './models/database.js'; // This line seems to be from a different context, keeping original imports
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -64,15 +60,6 @@ app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'BroBoard Backend is running! 🚀' });
 });
 
-// 📊 API Routes (MUST be before static file serving)
-console.log('🔗 Registering API routes...');
-app.use('/api/auth', authRoutes);
-app.use('/api/availability', availabilityRoutes);
-app.use('/api/tasks', taskRoutes);
-app.use('/api/group', groupRoutes);
-app.use('/api/assign-tasks', assignTasksRoutes);
-console.log('✅ API routes registered successfully');
-
 // Debug middleware to log all API requests
 app.use('/api/*', (req, res, next) => {
   console.log(`📡 API Request: ${req.method} ${req.path}`);
@@ -84,18 +71,14 @@ app.get('/api/test', (req, res) => {
   res.json({ message: 'API is working!', timestamp: new Date().toISOString() });
 });
 
-// Import and use API routes
-const authRoutes = require('./routes/auth');
-const taskRoutes = require('./routes/task');
-const availabilityRoutes = require('./routes/availability');
-const groupRoutes = require('./routes/group');
-const assignTasksRoutes = require('./routes/assignTasks');
-
+// 📊 API Routes (MUST be before static file serving)
+console.log('🔗 Registering API routes...');
 app.use('/api/auth', authRoutes);
-app.use('/api/tasks', taskRoutes);
 app.use('/api/availability', availabilityRoutes);
+app.use('/api/tasks', taskRoutes);
 app.use('/api/group', groupRoutes);
 app.use('/api/assign-tasks', assignTasksRoutes);
+console.log('✅ API routes registered successfully');
 
 // 🏠 Serve React frontend (static files) - AFTER API routes
 app.use(express.static(path.join(__dirname, '../frontend/build')));
@@ -116,16 +99,6 @@ app.use((err, req, res, next) => {
   console.error('Server error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });
-
-// Start server on 0.0.0.0 to be accessible
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Server running on http://0.0.0.0:${PORT}`);
-  console.log(`📱 Frontend served from: ${path.join(__dirname, '../frontend/build')}`);
-  console.log(`🔌 API endpoints available at /api/*`);
-}); 'Route not found' });
-});
-
 
 // 🗄️ Initialize Database
 async function initializeDatabase() {
