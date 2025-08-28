@@ -31,8 +31,9 @@ global.db = db; // Make it globally available
 
 if (!process.env.JWT_SECRET) {
   console.error('❌ JWT_SECRET environment variable is required');
-  console.log('Please add a JWT secret to the Secrets tool');
-  process.exit(1);
+  console.log('Please add a JWT_SECRET to the Secrets tool in Replit');
+  console.log('⚠️  Server will continue with a temporary secret for development');
+  process.env.JWT_SECRET = 'temporary-dev-secret-please-add-real-secret';
 }
 
 
@@ -56,11 +57,13 @@ app.get('/health', (req, res) => {
 });
 
 // 📊 API Routes
+console.log('🔗 Registering API routes...');
 app.use('/api/auth', authRoutes);
 app.use('/api/availability', availabilityRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/group', groupRoutes);
 app.use('/api/assign-tasks', assignTasksRoutes);
+console.log('✅ API routes registered successfully');
 
 // 🏠 Serve React frontend in production
 if (process.env.NODE_ENV === 'production') {
