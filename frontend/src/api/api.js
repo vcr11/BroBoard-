@@ -94,4 +94,19 @@ export const availabilityAPI = {
   get: () => API.get('/availability'),
 };
 
+const expenseAPI = {
+  createExpense: (data) => API.post('/expenses', data),
+  getGroupExpenses: () => API.get('/expenses'),
+  updateExpense: (id, data) => API.patch(`/expenses/${id}`, data),
+  deleteExpense: (id) => API.delete(`/expenses/${id}`),
+  settleExpense: (id) => API.post(`/expenses/${id}/settle`)
+};
+
+const analyticsAPI = {
+  getGroupAnalytics: (timeRange = 'week') => API.get(`/analytics?range=${timeRange}`),
+  getUserStats: () => API.get('/analytics/user'),
+  getTaskInsights: () => API.get('/analytics/tasks')
+};
+
+export { authAPI, groupAPI, taskAPI, availabilityAPI, expenseAPI, analyticsAPI };
 export default API;

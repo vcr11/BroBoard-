@@ -51,6 +51,12 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
               >
                 All Tasks
               </Link>
+              <Link to="/expenses" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+                    Expenses
+                  </Link>
+                  <Link to="/analytics" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+                    Analytics
+                  </Link>
               <Link to="/group-members" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200">
                 Group
               </Link>
@@ -94,6 +100,18 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
             className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
           >
             All Tasks
+          </Link>
+          <Link
+            to="/expenses"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+          >
+            Expenses
+          </Link>
+          <Link
+            to="/analytics"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+          >
+            Analytics
           </Link>
           <Link
             to="/group-members"

@@ -11,7 +11,11 @@ import ForgotPassword from './pages/ForgotPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import Navbar from './components/Navbar';
 import AllTasks from './pages/AllTasks'; // Import the new AllTasks page
+import Expenses from './pages/Expenses'; // Import the new Expenses page
+import Analytics from './pages/Analytics'; // Import the new Analytics page
 import './index.css';
+import { ToastContainer } from 'react-toastify'; // Import ToastContainer
+import 'react-toastify/dist/ReactToastify.css'; // Import Toastify CSS
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -122,6 +126,22 @@ function App() {
                 <Navigate to="/login" replace />
             } 
           />
+          <Route 
+            path="/expenses" 
+            element={
+              isAuthenticated ? 
+                <Expenses /> : 
+                <Navigate to="/login" replace />
+            } 
+          />
+          <Route 
+            path="/analytics" 
+            element={
+              isAuthenticated ? 
+                <Analytics /> : 
+                <Navigate to="/login" replace />
+            } 
+          />
 
           {/* Default redirect */}
           <Route 
@@ -132,6 +152,7 @@ function App() {
           />
         </Routes>
       </div>
+      <ToastContainer />
     </Router>
   );
 }

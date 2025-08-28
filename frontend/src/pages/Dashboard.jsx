@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { taskAPI, authAPI } from '../api/api';
+import TaskCard from '../components/TaskCard';
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -85,105 +86,153 @@ function Dashboard() {
     );
   }
 
+  const completedTasks = tasks.filter(task => task.status === 'completed').length;
+  const inProgressTasks = tasks.filter(task => task.status === 'in_progress').length;
+  const pendingTasks = tasks.filter(task => task.status === 'pending' || !task.status).length;
+  const completionRate = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
+
   return (
-    <div className="min-h-screen bg-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-850 to-gray-900">
       <div className="container mx-auto px-4 py-8">
+        {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">
-            Welcome back, {user?.name || 'User'}!
-          </h1>
-          <p className="text-gray-400">Group: {user?.groupCode || user?.group_code || 'N/A'}</p>
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-4xl font-bold text-white mb-2">
+                Welcome back, <span className="text-green-400">{user?.name || 'User'}</span>!
+              </h1>
+              <p className="text-gray-400 flex items-center gap-2">
+                <span className="inline-block w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                Group: <span className="text-white font-medium">{user?.groupCode || user?.group_code || 'N/A'}</span>
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-3xl font-bold text-green-400">{completionRate}%</div>
+              <div className="text-sm text-gray-400">Completion Rate</div>
+            </div>
+          </div>
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded mb-6">
-            {error}
+          <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded-lg mb-6 backdrop-blur-sm">
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5">⚠️</div>
+              {error}
+            </div>
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <div className="bg-gray-800 p-6 rounded-lg">
-            <h3 className="text-xl font-semibold text-white mb-4">Quick Actions</h3>
-            <div className="space-y-3">
+        {/* Statistics Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <div className="bg-gradient-to-r from-green-600/20 to-green-500/20 border border-green-500/30 rounded-xl p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-2xl font-bold text-green-400">{completedTasks}</div>
+                <div className="text-sm text-gray-300">Completed</div>
+              </div>
+              <div className="text-green-400 text-3xl">✅</div>
+            </div>
+          </div>
+          <div className="bg-gradient-to-r from-yellow-600/20 to-yellow-500/20 border border-yellow-500/30 rounded-xl p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-2xl font-bold text-yellow-400">{inProgressTasks}</div>
+                <div className="text-sm text-gray-300">In Progress</div>
+              </div>
+              <div className="text-yellow-400 text-3xl">⏳</div>
+            </div>
+          </div>
+          <div className="bg-gradient-to-r from-gray-600/20 to-gray-500/20 border border-gray-500/30 rounded-xl p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-2xl font-bold text-gray-400">{pendingTasks}</div>
+                <div className="text-sm text-gray-300">Pending</div>
+              </div>
+              <div className="text-gray-400 text-3xl">📋</div>
+            </div>
+          </div>
+          <div className="bg-gradient-to-r from-blue-600/20 to-blue-500/20 border border-blue-500/30 rounded-xl p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="text-2xl font-bold text-blue-400">{tasks.length}</div>
+                <div className="text-sm text-gray-300">Total Tasks</div>
+              </div>
+              <div className="text-blue-400 text-3xl">📊</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="bg-gradient-to-br from-gray-800 to-gray-750 rounded-xl p-6 border border-gray-700/50">
+            <h3 className="text-xl font-semibold text-white mb-6 flex items-center gap-2">
+              <span className="text-2xl">🚀</span>
+              Quick Actions
+            </h3>
+            <div className="space-y-4">
               <button
                 onClick={() => navigate('/create-task')}
-                className="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded transition duration-200"
+                className="w-full bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 hover:shadow-lg flex items-center justify-center gap-2"
               >
+                <span className="text-lg">➕</span>
                 Create Task
               </button>
               <button
                 onClick={() => navigate('/availability')}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded transition duration-200"
+                className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 hover:shadow-lg flex items-center justify-center gap-2"
               >
+                <span className="text-lg">📅</span>
                 Set Availability
               </button>
               <button
                 onClick={() => navigate('/all-tasks')}
-                className="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 px-4 rounded transition duration-200"
+                className="w-full bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 hover:shadow-lg flex items-center justify-center gap-2"
               >
+                <span className="text-lg">📋</span>
                 View All Tasks
               </button>
               <button
                 onClick={() => navigate('/group-members')}
-                className="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded transition duration-200"
+                className="w-full bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white py-3 px-4 rounded-lg transition-all duration-200 transform hover:scale-105 hover:shadow-lg flex items-center justify-center gap-2"
               >
+                <span className="text-lg">👥</span>
                 View Group
               </button>
             </div>
           </div>
 
           {/* My Tasks Section */}
-          <div className="bg-gray-800 rounded-xl p-6 shadow-lg">
-            <h2 className="text-2xl font-bold text-white mb-4">My Tasks</h2>
+          <div className="lg:col-span-2 bg-gradient-to-br from-gray-800 to-gray-750 rounded-xl p-6 border border-gray-700/50">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+                <span className="text-3xl">📝</span>
+                My Tasks
+              </h2>
+              {tasks.length > 0 && (
+                <div className="text-sm text-gray-400">
+                  {tasks.length} task{tasks.length !== 1 ? 's' : ''}
+                </div>
+              )}
+            </div>
             {tasks.length === 0 ? (
-              <p className="text-gray-400">No tasks assigned yet</p>
+              <div className="text-center py-12">
+                <div className="text-6xl mb-4">📋</div>
+                <p className="text-gray-400 text-lg mb-4">No tasks assigned yet</p>
+                <button
+                  onClick={() => navigate('/create-task')}
+                  className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg transition-colors"
+                >
+                  Create Your First Task
+                </button>
+              </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4 max-h-96 overflow-y-auto">
                 {tasks.map((task) => (
-                  <div key={task.id} className="bg-gray-700 rounded-lg p-4">
-                    <div className="flex justify-between items-start mb-2">
-                      <h3 className="text-lg font-semibold text-white">{task.title}</h3>
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(task.status)}`}>
-                        {task.status?.replace('_', ' ').toUpperCase() || 'PENDING'}
-                      </span>
-                    </div>
-                    <p className="text-gray-300 text-sm mb-3">{task.description}</p>
-
-                    {/* Status Update Buttons */}
-                    <div className="flex gap-2 flex-wrap">
-                      {task.status !== 'pending' && (
-                        <button
-                          onClick={() => updateTaskStatus(task.id, 'pending')}
-                          disabled={updatingStatus === task.id}
-                          className="px-3 py-1 bg-gray-600 hover:bg-gray-500 text-white text-xs rounded disabled:opacity-50"
-                        >
-                          Mark Pending
-                        </button>
-                      )}
-                      {task.status !== 'in_progress' && (
-                        <button
-                          onClick={() => updateTaskStatus(task.id, 'in_progress')}
-                          disabled={updatingStatus === task.id}
-                          className="px-3 py-1 bg-yellow-600 hover:bg-yellow-500 text-white text-xs rounded disabled:opacity-50"
-                        >
-                          Mark In Progress
-                        </button>
-                      )}
-                      {task.status !== 'completed' && (
-                        <button
-                          onClick={() => updateTaskStatus(task.id, 'completed')}
-                          disabled={updatingStatus === task.id}
-                          className="px-3 py-1 bg-green-600 hover:bg-green-500 text-white text-xs rounded disabled:opacity-50"
-                        >
-                          Mark Completed
-                        </button>
-                      )}
-                    </div>
-
-                    {updatingStatus === task.id && (
-                      <p className="text-blue-400 text-xs mt-2">Updating status...</p>
-                    )}
-                  </div>
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    onStatusUpdate={updateTaskStatus}
+                    isUpdating={updatingStatus}
+                  />
                 ))}
               </div>
             )}
