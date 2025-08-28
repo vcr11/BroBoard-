@@ -38,4 +38,4 @@ externalPort = 80
 
 [[ports]]
 localPort = 5050
-externalPort = 443
+externalPort = 3000
