@@ -26,11 +26,7 @@ mode = "parallel"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd backend && npm install && PORT=3000 node server.js"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd frontend && npm install && PORT=3001 npm start"
+args = "cd backend && npm install && node server.js"
 
 [[ports]]
 localPort = 3000

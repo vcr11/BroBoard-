@@ -83,18 +83,19 @@ app.get('/api/test', (req, res) => {
   res.json({ message: 'API is working!', timestamp: new Date().toISOString() });
 });
 
-// 🏠 Serve React frontend in production
-if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, '../frontend/build')));
-  app.get('*', (req, res) => {
-    res.sendFile(path.join(__dirname, '../frontend/build', 'index.html'));
-  });
-} else {
-  // Root Route (optional homepage/test route) for development
-  app.get('/', (req, res) => {
-    res.send('🚀 BroBoard API is up and running!');
-  });
-}
+// 🏠 Serve React frontend
+app.use(express.static(path.join(__dirname, '../frontend/build')));
+
+// API routes take precedence, then serve React app for all other routes
+app.get('*', (req, res) => {
+  // Check if it's an API route that doesn't exist
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API route not found' });
+  }
+  
+  // Serve React app for all non-API routes
+  res.sendFile(path.join(__dirname, '../frontend/build', 'index.html'));
+});
 
 // Error handling middleware
 app.use((err, req, res, next) => {
@@ -109,9 +110,30 @@ app.use((req, res, next) => {
 });
 
 
-// 🚀 Start Server with Replit Database
-console.log('✅ Replit Database initialized');
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🚀 Server running at http://0.0.0.0:${PORT}`);
-  console.log(`📋 API endpoints available at http://0.0.0.0:${PORT}/api/`);
-});
+// 🗄️ Initialize Database
+async function initializeDatabase() {
+  try {
+    // Test database connection
+    await db.set('test-connection', 'success');
+    const testResult = await db.get('test-connection');
+    if (testResult === 'success') {
+      console.log('✅ Database connection successful');
+      await db.delete('test-connection');
+    }
+  } catch (error) {
+    console.error('❌ Database connection failed:', error);
+  }
+}
+
+// 🚀 Start Server with Database
+async function startServer() {
+  await initializeDatabase();
+  
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`🚀 BroBoard Server running at http://0.0.0.0:${PORT}`);
+    console.log(`📋 API endpoints available at http://0.0.0.0:${PORT}/api/`);
+    console.log(`🌐 Frontend served at http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer();

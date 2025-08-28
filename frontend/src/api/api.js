@@ -2,7 +2,7 @@ import axios from 'axios';
 
 // Create axios instance with base configuration
 const API = axios.create({
-  baseURL: 'http://localhost:3000/api', // Direct connection to backend
+  baseURL: '/api', // Use relative path for same-port deployment
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
