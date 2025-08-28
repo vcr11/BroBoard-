@@ -1,7 +1,7 @@
-// frontend/tailwind.config.js
 
-/** @type {import('tailwindcss').Config} */
-module.exports = {
+import { Config } from 'tailwindcss';
+
+export default {
   content: [
     "./public/index.html",
     "./src/**/*.{js,jsx,ts,tsx}"
@@ -18,4 +18,4 @@ module.exports = {
     },
   },
   plugins: [],
-};
+} satisfies Config;
