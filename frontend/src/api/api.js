@@ -95,7 +95,11 @@ export const availabilityAPI = {
 };
 
 export const expenseAPI = {
-  createExpense: (data) => API.post('/expenses', data),
+  createExpense: (expenseData) => 
+    API.post('/expenses', {
+      ...expenseData,
+      customSplits: expenseData.customSplits || {}
+    }),
   getGroupExpenses: () => API.get('/expenses'),
   getGroupBalances: () => API.get('/expenses/balances'),
   updateExpense: (id, data) => API.put(`/expenses/${id}`, data),

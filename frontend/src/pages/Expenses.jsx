@@ -14,6 +14,7 @@ function Expenses() {
     category: 'household',
     splitWith: [],
     splitType: 'equal',
+    customSplits: {},
     notes: ''
   });
 
@@ -53,6 +54,7 @@ function Expenses() {
         category: 'household',
         splitWith: [],
         splitType: 'equal',
+        customSplits: {},
         notes: ''
       });
       fetchData();
@@ -70,6 +72,29 @@ function Expenses() {
         ? prev.splitWith.filter(id => id !== memberId)
         : [...prev.splitWith, memberId]
     }));
+  };
+
+  const updateCustomSplit = (memberId, value) => {
+    setNewExpense(prev => ({
+      ...prev,
+      customSplits: {
+        ...prev.customSplits,
+        [memberId]: parseFloat(value) || 0
+      }
+    }));
+  };
+
+  const calculateEqualSplit = () => {
+    const totalPeople = newExpense.splitWith.length + 1; // +1 for payer
+    return newExpense.amount ? (parseFloat(newExpense.amount) / totalPeople).toFixed(2) : '0.00';
+  };
+
+  const getTotalCustomAmount = () => {
+    return Object.values(newExpense.customSplits).reduce((sum, amount) => sum + (parseFloat(amount) || 0), 0);
+  };
+
+  const getTotalPercentage = () => {
+    return Object.values(newExpense.customSplits).reduce((sum, percentage) => sum + (parseFloat(percentage) || 0), 0);
   };
 
   const calculateTotalOwed = () => {
@@ -176,7 +201,12 @@ function Expenses() {
                     <div className="text-right">
                       <div className="font-bold text-green-400">${parseFloat(expense.amount).toFixed(2)}</div>
                       <div className="text-xs text-gray-400">
-                        Split {expense.split_with?.length + 1 || 1} ways
+                        {expense.split_type === 'equal' 
+                          ? `Split equally ${expense.split_with?.length + 1 || 1} ways`
+                          : expense.split_type === 'percentage'
+                          ? 'Split by percentage'
+                          : 'Split by custom amounts'
+                        }
                       </div>
                       <div className="text-xs text-gray-500">
                         {new Date(expense.created_at).toLocaleDateString()}
@@ -243,25 +273,146 @@ function Expenses() {
                 </div>
 
                 <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-1">
+                    Split Type
+                  </label>
+                  <select
+                    value={newExpense.splitType}
+                    onChange={(e) => setNewExpense({...newExpense, splitType: e.target.value, customSplits: {}})}
+                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  >
+                    <option value="equal">Split Equally</option>
+                    <option value="percentage">Split by Percentage</option>
+                    <option value="custom">Split by Exact Amount</option>
+                  </select>
+                </div>
+
+                <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
                     Split with (select group members)
                   </label>
-                  <div className="space-y-2 max-h-32 overflow-y-auto">
+                  <div className="space-y-3 max-h-48 overflow-y-auto">
                     {groupMembers.map((member) => (
-                      <div key={member.id} className="flex items-center">
-                        <input
-                          type="checkbox"
-                          id={`member-${member.id}`}
-                          checked={newExpense.splitWith.includes(member.id)}
-                          onChange={() => toggleMemberInSplit(member.id)}
-                          className="mr-2 text-green-600 focus:ring-green-500"
-                        />
-                        <label htmlFor={`member-${member.id}`} className="text-gray-300">
-                          {member.name}
-                        </label>
+                      <div key={member.id} className="bg-gray-700/30 p-3 rounded-lg">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center">
+                            <input
+                              type="checkbox"
+                              id={`member-${member.id}`}
+                              checked={newExpense.splitWith.includes(member.id)}
+                              onChange={() => toggleMemberInSplit(member.id)}
+                              className="mr-2 text-green-600 focus:ring-green-500"
+                            />
+                            <label htmlFor={`member-${member.id}`} className="text-gray-300 font-medium">
+                              {member.name}
+                            </label>
+                          </div>
+                          
+                          {newExpense.splitWith.includes(member.id) && (
+                            <div className="ml-4">
+                              {newExpense.splitType === 'equal' && (
+                                <span className="text-green-400 text-sm">
+                                  ${calculateEqualSplit()}
+                                </span>
+                              )}
+                              {newExpense.splitType === 'percentage' && (
+                                <div className="flex items-center gap-1">
+                                  <input
+                                    type="number"
+                                    placeholder="0"
+                                    value={newExpense.customSplits[member.id] || ''}
+                                    onChange={(e) => updateCustomSplit(member.id, e.target.value)}
+                                    className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                    min="0"
+                                    max="100"
+                                    step="0.1"
+                                  />
+                                  <span className="text-gray-400 text-sm">%</span>
+                                </div>
+                              )}
+                              {newExpense.splitType === 'custom' && (
+                                <div className="flex items-center gap-1">
+                                  <span className="text-gray-400 text-sm">$</span>
+                                  <input
+                                    type="number"
+                                    placeholder="0.00"
+                                    value={newExpense.customSplits[member.id] || ''}
+                                    onChange={(e) => updateCustomSplit(member.id, e.target.value)}
+                                    className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                    min="0"
+                                    step="0.01"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     ))}
+                    
+                    {/* Current user (payer) - always included */}
+                    <div className="bg-blue-700/20 p-3 rounded-lg border border-blue-500/30">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                          <span className="text-blue-400 font-medium">You (Paying)</span>
+                        </div>
+                        <div className="ml-4">
+                          {newExpense.splitType === 'equal' && (
+                            <span className="text-blue-400 text-sm">
+                              ${calculateEqualSplit()}
+                            </span>
+                          )}
+                          {newExpense.splitType === 'percentage' && (
+                            <div className="flex items-center gap-1">
+                              <input
+                                type="number"
+                                placeholder="0"
+                                value={newExpense.customSplits[1] || ''} // Assuming current user ID is 1
+                                onChange={(e) => updateCustomSplit(1, e.target.value)}
+                                className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                min="0"
+                                max="100"
+                                step="0.1"
+                              />
+                              <span className="text-gray-400 text-sm">%</span>
+                            </div>
+                          )}
+                          {newExpense.splitType === 'custom' && (
+                            <div className="flex items-center gap-1">
+                              <span className="text-gray-400 text-sm">$</span>
+                              <input
+                                type="number"
+                                placeholder="0.00"
+                                value={newExpense.customSplits[1] || ''}
+                                onChange={(e) => updateCustomSplit(1, e.target.value)}
+                                className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                min="0"
+                                step="0.01"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   </div>
+
+                  {/* Split validation messages */}
+                  {newExpense.splitType === 'percentage' && (
+                    <div className="mt-2 text-sm">
+                      <span className={`${getTotalPercentage() === 100 ? 'text-green-400' : 'text-red-400'}`}>
+                        Total: {getTotalPercentage().toFixed(1)}% {getTotalPercentage() !== 100 && '(should equal 100%)'}
+                      </span>
+                    </div>
+                  )}
+                  
+                  {newExpense.splitType === 'custom' && newExpense.amount && (
+                    <div className="mt-2 text-sm">
+                      <span className={`${Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) < 0.01 ? 'text-green-400' : 'text-red-400'}`}>
+                        Total: ${getTotalCustomAmount().toFixed(2)} / ${parseFloat(newExpense.amount).toFixed(2)}
+                        {Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) >= 0.01 && ' (amounts should match total)'}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div>

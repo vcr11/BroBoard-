@@ -173,17 +173,47 @@ class Expense {
         // Add to total paid
         balances[paidBy].totalPaid += amount;
         
-        // Calculate splits
+        // Calculate splits based on split type
         if (expense.split_type === 'equal') {
           const splitAmount = amount / (splitWith.length + 1); // +1 for the payer
           
-          // Payer owes less
+          // Payer owes less (their share)
           balances[paidBy].totalOwes -= splitAmount;
           
           // Others owe their share
           splitWith.forEach(userId => {
             if (balances[userId]) {
               balances[userId].totalOwes += splitAmount;
+            }
+          });
+        } else if (expense.split_type === 'percentage') {
+          const customSplits = expense.custom_splits;
+          
+          // Calculate payer's share
+          const payerPercentage = customSplits[paidBy] || 0;
+          const payerAmount = (amount * payerPercentage) / 100;
+          balances[paidBy].totalOwes -= payerAmount;
+          
+          // Calculate others' shares
+          splitWith.forEach(userId => {
+            if (balances[userId] && customSplits[userId]) {
+              const userPercentage = customSplits[userId];
+              const userAmount = (amount * userPercentage) / 100;
+              balances[userId].totalOwes += userAmount;
+            }
+          });
+        } else if (expense.split_type === 'custom') {
+          const customSplits = expense.custom_splits;
+          
+          // Calculate payer's share
+          const payerAmount = customSplits[paidBy] || 0;
+          balances[paidBy].totalOwes -= payerAmount;
+          
+          // Calculate others' shares
+          splitWith.forEach(userId => {
+            if (balances[userId] && customSplits[userId]) {
+              const userAmount = customSplits[userId];
+              balances[userId].totalOwes += userAmount;
             }
           });
         }
