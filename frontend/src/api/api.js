@@ -74,6 +74,7 @@ export const groupAPI = {
 export const taskAPI = {
   create: (taskData) => API.post('/tasks', taskData),
   getAll: () => API.get('/tasks'),
+  getAllTasks: () => API.get('/tasks'), // Alias for consistency
   getMyTasks: () => API.get('/tasks/my'),
   update: (id, taskData) => API.put(`/tasks/${id}`, taskData),
   delete: (id) => API.delete(`/tasks/${id}`),
