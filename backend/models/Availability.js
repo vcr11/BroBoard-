@@ -1,6 +1,6 @@
 // backend/models/Availability.js
 
-import mongoose from 'mongoose';
+const mongoose = require('mongoose');
 
 const AvailabilitySchema = new mongoose.Schema({
   user: {
