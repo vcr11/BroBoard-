@@ -105,10 +105,7 @@ const expenseAPI = {
 const analyticsAPI = {
   getFairnessMetrics: () => API.get('/analytics/fairness'),
   getMediationSuggestions: (conflictType) => API.post('/analytics/mediation', { conflictType }),
-  getPerformanceAnalytics: (timeRange) => API.get(`/analytics/performance/${timeRange}`)
-};
-
-const analyticsAPI = {
+  getPerformanceAnalytics: (timeRange) => API.get(`/analytics/performance/${timeRange}`),
   getGroupAnalytics: (timeRange = 'week') => API.get(`/analytics?range=${timeRange}`),
   getUserStats: () => API.get('/analytics/user'),
   getTaskInsights: () => API.get('/analytics/tasks')
@@ -146,6 +143,7 @@ export {
   availabilityAPI,
   groupAPI,
   expenseAPI,
+  analyticsAPI,
   notificationAPI,
   recurringTaskAPI
 };
