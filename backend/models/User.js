@@ -1,33 +1,152 @@
+
+const bcrypt = require('bcryptjs');
+
 class User {
-  constructor(data) {
-    this._id = data._id || this.generateId();
-    this.name = data.name;
-    this.email = data.email;
-    this.password = data.password;
-    this.groupCode = data.groupCode;
-    this.createdAt = data.createdAt || new Date();
+  constructor(userData) {
+    this.id = userData.id;
+    this.name = userData.name;
+    this.email = userData.email;
+    this.password = userData.password;
+    this.groupCode = userData.group_code || userData.groupCode;
+    this.createdAt = userData.created_at;
+    this.updatedAt = userData.updated_at;
   }
 
-  generateId() {
-    return Date.now().toString(36) + Math.random().toString(36).substr(2);
-  }
-
-  // Save user to database
-  async save() {
+  // Create users table if it doesn't exist
+  static async createTable() {
+    const query = `
+      CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        email VARCHAR(255) UNIQUE NOT NULL,
+        password VARCHAR(255) NOT NULL,
+        group_code VARCHAR(50),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+    
     try {
-      const userData = {
-        _id: this._id,
-        name: this.name,
-        email: this.email,
-        password: this.password,
-        groupCode: this.groupCode,
-        createdAt: this.createdAt
-      };
+      const client = await global.pool.connect();
+      await client.query(query);
+      client.release();
+      console.log('✅ Users table created or already exists');
+    } catch (error) {
+      console.error('❌ Error creating users table:', error);
+      throw error;
+    }
+  }
 
-      await global.db.set(`user:${this._id}`, userData);
-      await global.db.set(`user:email:${this.email}`, this._id);
+  // Create a new user
+  static async create(userData) {
+    await User.createTable(); // Ensure table exists
+    
+    const { name, email, password, groupCode } = userData;
+    const query = `
+      INSERT INTO users (name, email, password, group_code)
+      VALUES ($1, $2, $3, $4)
+      RETURNING *;
+    `;
+    
+    try {
+      const client = await global.pool.connect();
+      const result = await client.query(query, [name, email, password, groupCode]);
+      client.release();
+      
+      return new User(result.rows[0]);
+    } catch (error) {
+      console.error('Error creating user:', error);
+      throw error;
+    }
+  }
 
-      console.log('User saved to database:', this.email);
+  // Find user by email
+  static async findOne(criteria) {
+    await User.createTable(); // Ensure table exists
+    
+    try {
+      const client = await global.pool.connect();
+      let query, values;
+      
+      if (criteria.email) {
+        query = 'SELECT * FROM users WHERE email = $1';
+        values = [criteria.email];
+      } else if (criteria.id) {
+        query = 'SELECT * FROM users WHERE id = $1';
+        values = [criteria.id];
+      } else {
+        throw new Error('Invalid criteria for findOne');
+      }
+      
+      const result = await client.query(query, values);
+      client.release();
+      
+      if (result.rows.length === 0) {
+        return null;
+      }
+      
+      return new User(result.rows[0]);
+    } catch (error) {
+      console.error('Error in findOne:', error);
+      throw error;
+    }
+  }
+
+  // Find user by ID
+  static async findById(id) {
+    return await User.findOne({ id });
+  }
+
+  // Find multiple users by criteria
+  static async find(criteria) {
+    await User.createTable(); // Ensure table exists
+    
+    try {
+      const client = await global.pool.connect();
+      let query, values;
+      
+      if (criteria.groupCode) {
+        query = 'SELECT * FROM users WHERE group_code = $1';
+        values = [criteria.groupCode];
+      } else {
+        query = 'SELECT * FROM users';
+        values = [];
+      }
+      
+      const result = await client.query(query, values);
+      client.release();
+      
+      return result.rows.map(row => new User(row));
+    } catch (error) {
+      console.error('Error in find:', error);
+      throw error;
+    }
+  }
+
+  // Save/update user
+  async save() {
+    const query = `
+      UPDATE users 
+      SET name = $1, email = $2, password = $3, group_code = $4, updated_at = CURRENT_TIMESTAMP
+      WHERE id = $5
+      RETURNING *;
+    `;
+    
+    try {
+      const client = await global.pool.connect();
+      const result = await client.query(query, [
+        this.name, 
+        this.email, 
+        this.password, 
+        this.groupCode, 
+        this.id
+      ]);
+      client.release();
+      
+      if (result.rows.length > 0) {
+        Object.assign(this, result.rows[0]);
+      }
+      
       return this;
     } catch (error) {
       console.error('Error saving user:', error);
@@ -35,134 +154,17 @@ class User {
     }
   }
 
-  // Static methods
-  static async create(userData) {
-    const user = new User(userData);
-    return await user.save();
-  }
-
-  static async findOne(query) {
-    try {
-      if (query.email) {
-        // Find user by email using the email index
-        const emailKey = `user:email:${query.email}`;
-        const userId = await db.get(emailKey);
-
-        if (!userId) {
-          return null;
-        }
-
-        const userData = await db.get(`user:${userId}`);
-        return userData ? new User(userData) : null;
-      }
-
-      if (query._id) {
-        const userData = await db.get(`user:${query._id}`);
-        return userData ? new User(userData) : null;
-      }
-
-      // If no specific query, search through all users
-      const response = await db.list();
-      const keys = response.value || [];
-      const userKeys = keys.filter(key => key.startsWith('user:') && !key.includes('email:'));
-
-      for (const key of userKeys) {
-        const userData = await db.get(key);
-        if (userData) {
-          const user = new User(userData);
-          // Check if user matches query
-          const match = Object.keys(query).every(field => user[field] === query[field]);
-          if (match) return user;
-        }
-      }
-
-      return null;
-    } catch (error) {
-      console.error('Error in findOne:', error);
-      return null;
-    }
-  }
-
-  static async findById(id) {
-    try {
-      const userData = await global.db.get(`user:${id}`);
-      return userData ? new User(userData) : null;
-    } catch (error) {
-      console.error('Error finding user by ID:', error);
-      return null;
-    }
-  }
-
-  static async find(query = {}) {
-    try {
-      const keys = await global.db.list('user:');
-      const users = [];
-
-      for (const key of keys) {
-        if (key.startsWith('user:') && !key.includes('email:')) {
-          const userData = await global.db.get(key);
-          if (userData) {
-            const user = new User(userData);
-
-            // Apply query filters
-            let matches = true;
-            if (query.groupCode && user.groupCode !== query.groupCode) {
-              matches = false;
-            }
-
-            if (matches) {
-              users.push(user);
-            }
-          }
-        }
-      }
-
-      return users;
-    } catch (error) {
-      console.error('Error finding users:', error);
-      return [];
-    }
-  }
-
-  // Clean up duplicate users and fix email indexes
-  static async cleanupDatabase() {
-    try {
-      const keys = await global.db.list('user:');
-      const emailMap = new Map();
-      const duplicateKeys = [];
-
-      // Find duplicates
-      for (const key of keys) {
-        if (key.startsWith('user:') && !key.includes('email:')) {
-          const userData = await global.db.get(key);
-          if (userData && userData.email) {
-            if (emailMap.has(userData.email)) {
-              // Duplicate found - mark older one for deletion
-              duplicateKeys.push(key);
-            } else {
-              emailMap.set(userData.email, { key, userData });
-            }
-          }
-        }
-      }
-
-      // Remove duplicates
-      for (const key of duplicateKeys) {
-        await global.db.delete(key);
-        console.log('Removed duplicate user:', key);
-      }
-
-      // Fix email indexes
-      for (const [email, { userData }] of emailMap) {
-        await global.db.set(`user:email:${email}`, userData._id);
-      }
-
-      console.log('Database cleanup completed');
-      return duplicateKeys.length;
-    } catch (error) {
-      console.error('Error cleaning up database:', error);
-      return 0;
-    }
+  // Convert to JSON (excluding password)
+  toJSON() {
+    return {
+      _id: this.id, // For compatibility with frontend
+      id: this.id,
+      name: this.name,
+      email: this.email,
+      groupCode: this.groupCode,
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt
+    };
   }
 }
 
