@@ -164,5 +164,6 @@ class User {
       return 0;
     }
   }
+}
 
 module.exports = User;
