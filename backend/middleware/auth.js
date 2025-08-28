@@ -1,9 +1,8 @@
 // backend/middleware/auth.js
 
 import jwt from 'jsonwebtoken';
-// Removed User model import as it's no longer used
+import User from '../models/User.js';
 import dotenv from 'dotenv';
-import { userDB } from '../models/database.js';
 
 dotenv.config();
 
@@ -15,7 +14,7 @@ const protect = async (req, res, next) => {
       token = token.split(' ')[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-      const user = await userDB.findById(decoded.id);
+      const user = await User.findById(decoded.id || decoded.userId);
       
       if (!user) {
         return res.status(401).json({ error: 'Token is valid but user not found' });
