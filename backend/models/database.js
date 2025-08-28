@@ -68,6 +68,14 @@ async function initializeDatabase() {
       console.log('Note: week_key constraint may not exist or already removed');
     });
     
+    // Remove NOT NULL constraint from day column if it exists
+    await pool.query(`
+      ALTER TABLE availability ALTER COLUMN day DROP NOT NULL;
+    `).catch(err => {
+      // Ignore error if constraint doesn't exist
+      console.log('Note: day constraint may not exist or already removed');
+    });
+    
     console.log('✅ Availability table created or already exists');
 
     // Create tasks table
