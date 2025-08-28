@@ -105,12 +105,12 @@ app.use('/api/assign-tasks', assignTasksRoutes);
 console.log('✅ API routes registered successfully');
 
 // Serve static files from frontend build
-const frontendBuildPath = path.resolve(__dirname, '../frontend/build');
+const frontendBuildPath = path.join(__dirname, '../frontend/build');
 app.use(express.static(frontendBuildPath));
 
 // Catch all handler: send back React's index.html file for any non-API routes
 app.get('*', (req, res) => {
-  const indexPath = path.resolve(__dirname, '../frontend/build/index.html');
+  const indexPath = path.join(__dirname, '../frontend/build/index.html');
 
   // Check if index.html exists
   if (!fs.existsSync(indexPath)) {
@@ -123,7 +123,6 @@ app.get('*', (req, res) => {
     });
   }
 
-  console.log('📡 API Request: GET', req.path);
   res.sendFile(indexPath);
 });
 
