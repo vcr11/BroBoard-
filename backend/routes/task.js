@@ -1,4 +1,3 @@
-
 const express = require('express');
 const Task = require('../models/Task');
 const Availability = require('../models/Availability');
@@ -72,20 +71,29 @@ router.get('/', protect, async (req, res) => {
   }
 });
 
-// @desc    Get tasks assigned to current user
+// @desc    Get user's tasks
 // @route   GET /api/tasks/my
 router.get('/my', protect, async (req, res) => {
   try {
+    console.log('📋 Fetching tasks for user:', req.user?.id || req.user?._id);
     const userId = req.user._id || req.user.id;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'User not authenticated'
+      });
+    }
+
     const tasks = await Task.findByAssignedTo(userId);
+    console.log('✅ Found', tasks.length, 'tasks for user:', userId);
 
     res.json({
       success: true,
       tasks: tasks || []
     });
-
   } catch (error) {
-    console.error('❌ Get my tasks error:', error);
+    console.error('❌ Error fetching tasks:', error);
     res.status(500).json({
       success: false,
       error: 'Could not retrieve tasks.'
@@ -103,7 +111,7 @@ router.put('/:id', protect, async (req, res) => {
 
     // Find the task first
     const task = await Task.findById(id);
-    
+
     if (!task) {
       return res.status(404).json({
         success: false,
@@ -145,7 +153,7 @@ router.delete('/:id', protect, async (req, res) => {
 
     // Find the task first
     const task = await Task.findById(id);
-    
+
     if (!task) {
       return res.status(404).json({
         success: false,

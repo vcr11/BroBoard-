@@ -1,101 +1,75 @@
-
 const express = require('express');
-const Availability = require('../models/Availability');
-const User = require('../models/User');
-const protect = require('../middleware/auth');
-const getCurrentWeek = require('../utils/weekKey');
-
 const router = express.Router();
+const Availability = require('../models/Availability');
+const protect = require('../middleware/auth');
 
-// @desc    Submit availability
-// @route   POST /api/availability
-router.post('/', protect, async (req, res) => {
-  try {
-    const { availability } = req.body;
-    const userId = req.user._id || req.user.id;
-    const weekKey = getCurrentWeek();
-
-    if (!availability || typeof availability !== 'object') {
-      return res.status(400).json({
-        success: false,
-        error: 'Valid availability data is required'
-      });
-    }
-
-    // Check if availability already exists for this week
-    const existingAvailability = await Availability.findByUserAndWeek(userId, weekKey);
-
-    let result;
-    if (existingAvailability) {
-      // Update existing availability
-      result = await Availability.updateByUserAndWeek(userId, weekKey, { availability });
-    } else {
-      // Create new availability
-      result = await Availability.create({
-        userId,
-        weekKey,
-        availability,
-        groupCode: req.user.group_code
-      });
-    }
-
-    res.json({
-      success: true,
-      message: 'Availability submitted successfully',
-      availability: result
-    });
-
-  } catch (error) {
-    console.error('❌ Submit availability error:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to submit availability'
-    });
-  }
-});
-
-// @desc    Get current user's availability
+// @desc    Get user availability
 // @route   GET /api/availability
 router.get('/', protect, async (req, res) => {
   try {
+    console.log('🔍 Getting availability for user:', req.user?.id || req.user?._id);
     const userId = req.user._id || req.user.id;
-    const weekKey = getCurrentWeek();
 
-    const availability = await Availability.findByUserAndWeek(userId, weekKey);
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'User not authenticated'
+      });
+    }
+
+    const availability = await Availability.findByUserId(userId);
 
     res.json({
       success: true,
-      availability: availability ? availability.availability : null
+      availability: availability ? availability.availability_data : null
     });
-
   } catch (error) {
     console.error('❌ Get availability error:', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to get availability'
+      error: 'Failed to retrieve availability'
     });
   }
 });
 
-// @desc    Get all group members' availability
-// @route   GET /api/availability/group
-router.get('/group', protect, async (req, res) => {
+// @desc    Update user availability
+// @route   POST /api/availability
+router.post('/', protect, async (req, res) => {
   try {
-    const groupCode = req.user.group_code;
-    const weekKey = getCurrentWeek();
+    console.log('📝 Updating availability for user:', req.user?.id || req.user?._id);
+    console.log('📋 Availability data:', req.body);
 
-    const groupAvailability = await Availability.findByGroupAndWeek(groupCode, weekKey);
+    const userId = req.user._id || req.user.id;
+    const { availability } = req.body;
+
+    if (!userId) {
+      return res.status(401).json({
+        success: false,
+        error: 'User not authenticated'
+      });
+    }
+
+    if (!availability) {
+      return res.status(400).json({
+        success: false,
+        error: 'Availability data is required'
+      });
+    }
+
+    const result = await Availability.createOrUpdate(userId, availability);
+
+    console.log('✅ Availability updated successfully for user:', userId);
 
     res.json({
       success: true,
-      availability: groupAvailability
+      message: 'Availability updated successfully',
+      availability: result.availability_data
     });
-
   } catch (error) {
-    console.error('❌ Get group availability error:', error);
+    console.error('❌ Update availability error:', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to get group availability'
+      error: 'Failed to submit availability'
     });
   }
 });

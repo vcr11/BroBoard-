@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { availabilityAPI } from '../api/api';
@@ -71,7 +70,7 @@ function Availability() {
       }
     } catch (error) {
       console.error('Submit availability error:', error);
-      
+
       if (error.response?.data?.error) {
         setError(error.response.data.error);
       } else if (error.code === 'ERR_NETWORK') {
@@ -159,7 +158,7 @@ function Availability() {
                 >
                   {loading ? 'Saving...' : 'Save Availability'}
                 </button>
-                
+
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}

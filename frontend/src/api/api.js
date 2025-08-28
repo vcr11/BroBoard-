@@ -36,8 +36,17 @@ API.interceptors.response.use(
 
     // Handle authentication errors
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      window.location.href = '/login';
+      const errorMessage = error.response?.data?.message;
+      if (errorMessage === 'Token expired' || errorMessage === 'Invalid token' || errorMessage === 'Authentication failed') {
+        console.log('Authentication failed, clearing session...');
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+
+        // Only redirect if not already on login page
+        if (window.location.pathname !== '/' && window.location.pathname !== '/login') {
+          window.location.href = '/';
+        }
+      }
     }
 
     return Promise.reject(error);
