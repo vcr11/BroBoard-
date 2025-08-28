@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import API from '../api/api';
@@ -22,43 +21,40 @@ const Register = () => {
 
   const handleRegister = async (e) => {
     e.preventDefault();
-    
+
+    // Destructure form values for easier access
+    const { name, email, password, confirmPassword, groupCode } = form;
+
     // Validation
-    if (form.password !== form.confirmPassword) {
+    if (password !== confirmPassword) {
       setMsg('❌ Passwords do not match');
       return;
     }
 
-    if (form.password.length < 6) {
+    if (password.length < 6) {
       setMsg('❌ Password must be at least 6 characters');
       return;
     }
 
-    if (!form.name || !form.email || !form.password || !form.groupCode) {
+    if (!name || !email || !password || !groupCode) {
       setMsg('❌ All fields are required');
       return;
     }
 
     setIsLoading(true);
     try {
-      const res = await API.post('/auth/register', {
-        name: form.name,
-        email: form.email,
-        password: form.password,
-        groupCode: form.groupCode
-      });
+      const res = await API.post('/auth/register', { name, email, password, groupCode });
 
-      setMsg('✅ Registration initiated! Redirecting to email verification...');
-      
-      // Navigate to verification page with necessary data
+      // Save token and user info (since OTP is skipped)
+      localStorage.setItem('token', res.data.token);
+      localStorage.setItem('user', JSON.stringify(res.data.user));
+
+      setMsg('✅ Registration successful! Redirecting to dashboard...');
+
+      // Redirect to dashboard
       setTimeout(() => {
-        navigate('/verify-email', {
-          state: {
-            email: res.data.email,
-            verificationToken: res.data.verificationToken
-          }
-        });
-      }, 1500);
+        navigate('/dashboard');
+      }, 2000);
 
     } catch (err) {
       console.error('Registration Error:', err);

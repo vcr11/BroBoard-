@@ -6,7 +6,7 @@ import axios from 'axios';
 const API = axios.create({
   baseURL: window.location.hostname === 'localhost' 
     ? 'http://localhost:5050/api' 
-    : `${window.location.protocol}//${window.location.hostname}:3000/api`,
+    : `${window.location.protocol}//${window.location.hostname}/api`,
 });
 
 // ✅ Attach JWT token from localStorage to all outgoing requests

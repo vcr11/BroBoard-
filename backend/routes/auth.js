@@ -18,7 +18,7 @@ const generateToken = (userId) => {
   });
 };
 
-// ✅ Step 1: Initial Registration (sends OTP)
+// ✅ Step 1: Initial Registration (SKIP OTP FOR TESTING)
 router.post('/register', async (req, res) => {
   const { name, email, password, groupCode } = req.body;
 
@@ -38,34 +38,20 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ error: 'User already exists with this email' });
     }
 
-    // Generate OTP
-    const otp = otpService.generateOTP();
-
-    // Send OTP email
-    const emailSent = await otpService.sendOTP(email, otp, 'verification');
-    if (!emailSent) {
-      return res.status(500).json({ error: 'Failed to send verification email' });
-    }
-
-    // Store OTP
-    otpService.storeOTP(email, otp, 'verification');
-
-    // Store user data temporarily (or update existing unverified user)
-    const verificationToken = crypto.randomBytes(32).toString('hex');
-
     // Hash password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Create or update user (but don't mark as verified yet)
+    // Create user and mark as verified immediately (SKIP OTP)
     let user;
     if (existingUser) {
-      // Update existing unverified user
+      // Update existing user
       user = await userDB.update(existingUser._id, {
         name,
         password: hashedPassword,
         groupCode,
-        emailVerificationToken: otp,
+        isEmailVerified: true, // AUTO VERIFY FOR TESTING
+        emailVerificationToken: undefined,
       });
     } else {
       // Create new user
@@ -74,18 +60,26 @@ router.post('/register', async (req, res) => {
         email,
         password: hashedPassword,
         groupCode,
-        isEmailVerified: false,
-        emailVerificationToken: otp,
+        isEmailVerified: true, // AUTO VERIFY FOR TESTING
+        emailVerificationToken: undefined,
         createdAt: new Date(),
       });
     }
 
+    // Generate JWT token immediately
+    const token = generateToken(user._id);
 
     res.status(200).json({
       success: true,
-      message: 'Registration initiated. Please check your email for OTP verification.',
-      email,
-      verificationToken
+      message: 'Registration successful! You can now login.',
+      user: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        groupCode: user.groupCode,
+        isEmailVerified: true
+      },
+      token
     });
 
   } catch (err) {
