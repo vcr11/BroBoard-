@@ -54,7 +54,7 @@ API.interceptors.response.use(
 );
 
 // Auth API functions
-export const authAPI = {
+const authAPI = {
   login: (credentials) => API.post('/auth/login', credentials),
   register: (userData) => API.post('/auth/register', userData),
   getMe: () => API.get('/auth/me'),
@@ -65,13 +65,13 @@ export const authAPI = {
 };
 
 // Group API functions
-export const groupAPI = {
+const groupAPI = {
   join: (groupCode) => API.post('/group/join', { groupCode }),
   getMembers: () => API.get('/group/users'),
 };
 
 // Task API functions
-export const taskAPI = {
+const taskAPI = {
   create: (taskData) => API.post('/tasks', taskData),
   getAll: () => API.get('/tasks'),
   getAllTasks: () => API.get('/tasks'), // Alias for consistency
@@ -92,12 +92,12 @@ export const taskAPI = {
 };
 
 // Availability API functions
-export const availabilityAPI = {
+const availabilityAPI = {
   submit: (availabilityData) => API.post('/availability', availabilityData),
   get: () => API.get('/availability'),
 };
 
-export const expenseAPI = {
+const expenseAPI = {
   createExpense: (expenseData) =>
     API.post('/expenses', expenseData),
   getGroupExpenses: () => API.get('/expenses'),
@@ -108,7 +108,7 @@ export const expenseAPI = {
   recordSettlement: (settlement) => API.post('/expenses/settlements', settlement)
 };
 
-export const analyticsAPI = {
+const analyticsAPI = {
   getGroupAnalytics: (timeRange = 'week') => API.get(`/analytics?range=${timeRange}`),
   getUserStats: () => API.get('/analytics/user'),
   getTaskInsights: () => API.get('/analytics/tasks')
@@ -133,10 +133,12 @@ const recurringTaskAPI = {
 
 // Export all APIs
 export {
+  authAPI,
   taskAPI,
   availabilityAPI,
   groupAPI,
   expenseAPI,
+  analyticsAPI,
   notificationAPI,
   recurringTaskAPI
 };
