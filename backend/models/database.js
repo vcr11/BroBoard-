@@ -165,7 +165,7 @@ global.pool = pool;
     });
 
     // Test the connection with retry logic
-    const testConnection = async (retries = 3) => {
+    const testConnectionWithRetry = async (retries = 3) => {
       for (let i = 0; i < retries; i++) {
         try {
           await pool.query('SELECT NOW()');
@@ -179,9 +179,10 @@ global.pool = pool;
       }
     };
 
-    await testConnection();
+    // Test connection during initialization
+    await testConnectionWithRetry();
 
-module.exports = {
+    module.exports = {
   pool,
   initializeDatabase
 };

@@ -196,8 +196,7 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Something went wrong!' });
 });
 
-// Import database initialization
-const { initializeDatabase } = require('./models/database');
+// Database initialization will be imported dynamically
 
 // Import cache service
 // const cacheService = require('./services/cacheService');
@@ -222,20 +221,28 @@ async function testConnection() {
 
 // 🚀 Start Server with Database
 async function startServer() {
-  await testConnection();
-  await initializeDatabase();
+  try {
+    await testConnection();
+    
+    // Import database initialization dynamically
+    const { initializeDatabase } = require('./models/database');
+    await initializeDatabase();
 
-  // Add global error handler for database pool
-  global.pool.on('error', (err) => {
-    console.error('Database pool error:', err);
-    // Don't exit process, just log the error
-  });
+    // Add global error handler for database pool
+    global.pool.on('error', (err) => {
+      console.error('Database pool error:', err);
+      // Don't exit process, just log the error
+    });
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 BroBoard Server running at http://0.0.0.0:${PORT}`);
-    console.log(`📋 API endpoints available at http://0.0.0.0:${PORT}/api/`);
-    console.log(`🌐 Frontend served at http://0.0.0.0:${PORT}`);
-  });
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`🚀 BroBoard Server running at http://0.0.0.0:${PORT}`);
+      console.log(`📋 API endpoints available at http://0.0.0.0:${PORT}/api/`);
+      console.log(`🌐 Frontend served at http://0.0.0.0:${PORT}`);
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  }
 }
 
 // Global error handlers to prevent crashes
