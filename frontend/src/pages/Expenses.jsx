@@ -18,7 +18,8 @@ function Expenses() {
     customSplits: {},
     notes: ''
   });
-  
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
 
 
   useEffect(() => {
@@ -41,6 +42,8 @@ function Expenses() {
       setGroupMembers(membersRes.users || []);
     } catch (error) {
       console.error('Error fetching data:', error);
+      setError('Failed to fetch data. Please try again later.');
+      window.showToast?.('Failed to fetch data.', 'error');
     } finally {
       setLoading(false);
     }
@@ -237,7 +240,20 @@ function Expenses() {
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-white">Group Expenses</h1>
           <button
-            onClick={() => setShowAddExpense(true)}
+            onClick={() => {
+              setError(''); // Clear any previous errors
+              setNewExpense({
+                description: '',
+                amount: '',
+                category: 'household',
+                splitWith: [],
+                splitType: 'equal',
+                customSplits: {},
+                notes: '',
+                receipt: null
+              });
+              setShowAddExpense(true);
+            }}
             className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg flex items-center gap-2 transition-colors"
           >
             <span>+</span>
@@ -375,6 +391,7 @@ function Expenses() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md mx-4 border border-gray-700 max-h-screen overflow-y-auto">
               <h2 className="text-xl font-bold text-white mb-4">Add Expense</h2>
+              {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
               <form onSubmit={handleAddExpense} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-1">
@@ -383,7 +400,7 @@ function Expenses() {
                   <input
                     type="text"
                     value={newExpense.description}
-                    onChange={(e) => setNewExpense(prev => ({...prev, description: e.target.value}))}
+                    onChange={(e) => {setNewExpense(prev => ({...prev, description: e.target.value})); setError('');}}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                     placeholder="Enter expense description"
                     required
@@ -399,7 +416,7 @@ function Expenses() {
                     step="0.01"
                     min="0.01"
                     value={newExpense.amount}
-                    onChange={(e) => setNewExpense(prev => ({...prev, amount: e.target.value}))}
+                    onChange={(e) => {setNewExpense(prev => ({...prev, amount: e.target.value})); setError('');}}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                     placeholder="0.00"
                     required
@@ -487,7 +504,7 @@ function Expenses() {
                                     type="number"
                                     placeholder="0"
                                     value={newExpense.customSplits[member.id] || ''}
-                                    onChange={(e) => updateCustomSplit(member.id, e.target.value)}
+                                    onChange={(e) => {updateCustomSplit(member.id, e.target.value); setError('');}}
                                     className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                     min="0"
                                     max="100"
@@ -503,7 +520,7 @@ function Expenses() {
                                     type="number"
                                     placeholder="0.00"
                                     value={newExpense.customSplits[member.id] || ''}
-                                    onChange={(e) => updateCustomSplit(member.id, e.target.value)}
+                                    onChange={(e) => {updateCustomSplit(member.id, e.target.value); setError('');}}
                                     className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                     min="0"
                                     step="0.01"
@@ -534,7 +551,7 @@ function Expenses() {
                                 type="number"
                                 placeholder="0"
                                 value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
-                                onChange={(e) => updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value)}
+                                onChange={(e) => {updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value); setError('');}}
                                 className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                 min="0"
                                 max="100"
@@ -550,7 +567,7 @@ function Expenses() {
                                 type="number"
                                 placeholder="0.00"
                                 value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
-                                onChange={(e) => updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value)}
+                                onChange={(e) => {updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value); setError('');}}
                                 className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                 min="0"
                                 step="0.01"
@@ -627,6 +644,7 @@ function Expenses() {
                         notes: '',
                         receipt: null
                       });
+                      setError(''); // Clear error on cancel
                     }}
                     className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors"
                   >
@@ -643,6 +661,7 @@ function Expenses() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
             <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md mx-4 border border-gray-700 max-h-screen overflow-y-auto">
               <h2 className="text-xl font-bold text-white mb-4">Edit Expense</h2>
+              {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
               <form onSubmit={handleUpdateExpense} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-1">
@@ -651,7 +670,7 @@ function Expenses() {
                   <input
                     type="text"
                     value={newExpense.description}
-                    onChange={(e) => setNewExpense(prev => ({...prev, description: e.target.value}))}
+                    onChange={(e) => {setNewExpense(prev => ({...prev, description: e.target.value})); setError('');}}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                     placeholder="Enter expense description"
                     required
@@ -667,7 +686,7 @@ function Expenses() {
                     step="0.01"
                     min="0.01"
                     value={newExpense.amount}
-                    onChange={(e) => setNewExpense(prev => ({...prev, amount: e.target.value}))}
+                    onChange={(e) => {setNewExpense(prev => ({...prev, amount: e.target.value})); setError('');}}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                     placeholder="0.00"
                     required
@@ -755,7 +774,7 @@ function Expenses() {
                                     type="number"
                                     placeholder="0"
                                     value={newExpense.customSplits[member.id] || ''}
-                                    onChange={(e) => updateCustomSplit(member.id, e.target.value)}
+                                    onChange={(e) => {updateCustomSplit(member.id, e.target.value); setError('');}}
                                     className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                     min="0"
                                     max="100"
@@ -771,7 +790,7 @@ function Expenses() {
                                     type="number"
                                     placeholder="0.00"
                                     value={newExpense.customSplits[member.id] || ''}
-                                    onChange={(e) => updateCustomSplit(member.id, e.target.value)}
+                                    onChange={(e) => {updateCustomSplit(member.id, e.target.value); setError('');}}
                                     className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                     min="0"
                                     step="0.01"
@@ -802,7 +821,7 @@ function Expenses() {
                                 type="number"
                                 placeholder="0"
                                 value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
-                                onChange={(e) => updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value)}
+                                onChange={(e) => {updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value); setError('');}}
                                 className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                 min="0"
                                 max="100"
@@ -818,7 +837,7 @@ function Expenses() {
                                 type="number"
                                 placeholder="0.00"
                                 value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
-                                onChange={(e) => updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value)}
+                                onChange={(e) => {updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value); setError('');}}
                                 className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
                                 min="0"
                                 step="0.01"
@@ -896,6 +915,7 @@ function Expenses() {
                         notes: '',
                         receipt: null
                       });
+                      setError(''); // Clear error on cancel
                     }}
                     className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors"
                   >
