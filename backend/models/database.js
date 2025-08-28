@@ -39,12 +39,13 @@ async function initializeDatabase() {
       CREATE TABLE IF NOT EXISTS availability (
         id SERIAL PRIMARY KEY,
         user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
-        week_key VARCHAR(50) NOT NULL,
-        day VARCHAR(20) NOT NULL,
+        availability_data JSONB,
+        week_key VARCHAR(50),
+        day VARCHAR(20),
         time_slots TEXT[],
+        group_code VARCHAR(255),
         created_at TIMESTAMP DEFAULT NOW(),
-        updated_at TIMESTAMP DEFAULT NOW(),
-        UNIQUE(user_id, week_key, day)
+        updated_at TIMESTAMP DEFAULT NOW()
       )
     `);
     console.log('✅ Availability table created or already exists');

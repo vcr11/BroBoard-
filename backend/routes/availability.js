@@ -17,11 +17,16 @@ router.get('/', protect, async (req, res) => {
       });
     }
 
-    const availability = await Availability.findByUserId(userId);
+    const availabilityRecords = await Availability.findByUserId(userId);
+    
+    // Get the latest availability record
+    const latestAvailability = availabilityRecords && availabilityRecords.length > 0 
+      ? availabilityRecords[0] 
+      : null;
 
     res.json({
       success: true,
-      availability: availability ? availability.availability_data : null
+      availability: latestAvailability ? JSON.parse(latestAvailability.availability_data || '{}') : null
     });
   } catch (error) {
     console.error('❌ Get availability error:', error);

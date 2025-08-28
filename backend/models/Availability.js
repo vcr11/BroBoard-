@@ -117,12 +117,12 @@ class Availability {
 
   static async findByUserId(userId) {
     try {
-      const query = 'SELECT * FROM availability WHERE user_id = $1 ORDER BY week_key DESC';
+      const query = 'SELECT * FROM availability WHERE user_id = $1 ORDER BY created_at DESC';
       const result = await global.pool.query(query, [userId]);
 
       return result.rows.map(row => {
-        if (row.availability) {
-          row.availability = JSON.parse(row.availability);
+        if (row.availability_data && typeof row.availability_data === 'string') {
+          row.availability_data = JSON.parse(row.availability_data);
         }
         return row;
       });
@@ -133,7 +133,7 @@ class Availability {
   }
 
   // Create or update availability
-  async createOrUpdate(userId, availabilityData) {
+  static async createOrUpdate(userId, availabilityData) {
     try {
       console.log('📅 Creating/updating availability for user:', userId);
       console.log('📋 Availability data:', availabilityData);

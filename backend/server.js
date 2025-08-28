@@ -39,8 +39,17 @@ const pool = new Pool({
   }
 });
 
-// Make pool globally available if needed, or pass it around
+// Make pool available globally for models
 global.pool = pool;
+
+// Test database connection
+pool.query('SELECT NOW()', (err, result) => {
+  if (err) {
+    console.error('❌ Database connection test failed:', err);
+  } else {
+    console.log('✅ Database connected successfully at:', result.rows[0].now);
+  }
+});
 
 if (!process.env.JWT_SECRET) {
   console.error('❌ JWT_SECRET environment variable is required');
@@ -107,7 +116,7 @@ app.get('*', (req, res) => {
   // Check if index.html exists before serving
   const indexPath = path.join(__dirname, '../frontend/build', 'index.html');
   const fs = require('fs');
-  
+
   if (fs.existsSync(indexPath)) {
     res.sendFile(indexPath);
   } else {
@@ -126,8 +135,19 @@ app.get('*', (req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error('Server error:', err);
-  res.status(500).json({ error: 'Internal server error' });
+  console.error('🚨 Unhandled Error:', err);
+
+  // Database connection errors
+  if (err.code === 'ECONNREFUSED') {
+    return res.status(503).json({ error: 'Database connection failed' });
+  }
+
+  // PostgreSQL errors
+  if (err.code && err.code.startsWith('23')) {
+    return res.status(400).json({ error: 'Database constraint violation' });
+  }
+
+  res.status(500).json({ error: 'Something went wrong!' });
 });
 
 // Import database initialization
