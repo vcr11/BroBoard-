@@ -54,14 +54,11 @@ API.interceptors.response.use(
 );
 
 // Auth API functions
-const authAPI = {
-  login: (credentials) => API.post('/auth/login', credentials),
-  register: (userData) => API.post('/auth/register', userData),
-  getMe: () => API.get('/auth/me'),
-  verifyEmail: (data) => API.post('/auth/verify-email', data),
-  resendOTP: (data) => API.post('/auth/resend-otp', data),
-  forgotPassword: (data) => API.post('/auth/forgot-password', data),
-  resetPassword: (data) => API.post('/auth/reset-password', data),
+export const authAPI = {
+  login: (data) => API.post('/auth/login', data),
+  register: (data) => API.post('/auth/register', data),
+  getProfile: () => API.get('/auth/me'),
+  refresh: (data) => API.post('/auth/refresh', data),
 };
 
 // Group API functions

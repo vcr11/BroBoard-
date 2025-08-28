@@ -186,6 +186,56 @@ router.get('/me', protect, async (req, res) => {
   }
 });
 
+// @desc    Refresh JWT token
+// @route   POST /api/auth/refresh
+router.post('/refresh', async (req, res) => {
+  try {
+    const { userId } = req.body;
+    
+    if (!userId) {
+      return res.status(400).json({
+        success: false,
+        message: 'User ID is required for token refresh'
+      });
+    }
+
+    // Find user by ID
+    const user = await User.findById(userId);
+    
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
+
+    // Generate new token
+    const newToken = generateToken(user.id || user._id);
+    
+    console.log('✅ Token refreshed for user:', user.email);
+    
+    res.json({
+      success: true,
+      message: 'Token refreshed successfully',
+      token: newToken,
+      user: {
+        id: user.id || user._id,
+        name: user.name,
+        email: user.email,
+        groupCode: user.group_code
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Token refresh error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Token refresh failed',
+      error: error.message
+    });
+  }
+});
+
 // @desc    Cleanup database (development only)
 // @route   POST /api/auth/cleanup
 router.post('/cleanup', async (req, res) => {

@@ -31,12 +31,69 @@ function App() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Check if user is authenticated on app load
-    const token = localStorage.getItem('token');
-    if (token) {
-      setIsAuthenticated(true);
-    }
-    setLoading(false);
+    const validateSession = async () => {
+      const token = localStorage.getItem('token');
+      const user = localStorage.getItem('user');
+
+      if (token && user) {
+        try {
+          // Validate token by making a request to /me endpoint
+          const response = await fetch('/api/auth/me', {
+            headers: {
+              'Authorization': `Bearer ${token}`,
+              'Content-Type': 'application/json'
+            }
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.user) {
+              // Update user data in case anything changed
+              localStorage.setItem('user', JSON.stringify(data.user));
+              setIsAuthenticated(true);
+            } else {
+              throw new Error('Invalid user data');
+            }
+          } else if (response.status === 401) {
+            // Token expired or invalid, try to refresh
+            const userData = JSON.parse(user);
+            const refreshResponse = await fetch('/api/auth/refresh', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ userId: userData.id })
+            });
+
+            if (refreshResponse.ok) {
+              const refreshData = await refreshResponse.json();
+              if (refreshData.success && refreshData.token) {
+                localStorage.setItem('token', refreshData.token);
+                localStorage.setItem('user', JSON.stringify(refreshData.user));
+                setIsAuthenticated(true);
+                console.log('✅ Session restored with refreshed token');
+              } else {
+                throw new Error('Token refresh failed');
+              }
+            } else {
+              throw new Error('Token refresh failed');
+            }
+          } else {
+            throw new Error('Session validation failed');
+          }
+        } catch (error) {
+          console.log('❌ Session validation failed:', error.message);
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          setIsAuthenticated(false);
+        }
+      } else {
+        setIsAuthenticated(false);
+      }
+      setLoading(false);
+    };
+
+    validateSession();
   }, []);
 
   // Function to handle logout
