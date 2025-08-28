@@ -1,41 +1,112 @@
-// frontend/src/pages/JoinGroup.jsx
 
 import React, { useState } from 'react';
-import API from '../api/api';
+import { useNavigate } from 'react-router-dom';
+import { groupAPI } from '../api/api';
 
 function JoinGroup() {
   const [groupCode, setGroupCode] = useState('');
-  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-  const handleJoin = async () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    if (!groupCode.trim()) {
+      setError('Please enter a group code');
+      setLoading(false);
+      return;
+    }
+
     try {
-      const res = await API.post('/group/join', { groupCode });
-      setMessage(res.data.message);
-    } catch (err) {
-      setMessage(err.response?.data?.error || 'Something went wrong');
+      const response = await groupAPI.join(groupCode.trim());
+
+      if (response.data.success) {
+        // Update localStorage with new user data
+        const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+        const updatedUser = { ...currentUser, groupCode: groupCode.trim() };
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+
+        console.log('Successfully joined group');
+        navigate('/dashboard');
+      } else {
+        setError(response.data.error || 'Failed to join group');
+      }
+    } catch (error) {
+      console.error('Join group error:', error);
+      
+      if (error.response?.data?.error) {
+        setError(error.response.data.error);
+      } else if (error.code === 'ERR_NETWORK') {
+        setError('Unable to connect to server. Please check if the backend is running.');
+      } else {
+        setError('Failed to join group. Please try again.');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center text-center">
-      <h2 className="text-2xl font-bold mb-4">Join a Roommate Group</h2>
+    <div className="min-h-screen bg-gray-900 py-8">
+      <div className="container mx-auto px-4">
+        <div className="max-w-md mx-auto">
+          <div className="bg-gray-800 p-8 rounded-lg shadow-md">
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-white">Join a Group</h1>
+              <p className="text-gray-400 mt-2">Enter your group code to join</p>
+            </div>
 
-      <input
-        type="text"
-        placeholder="Enter Group Code"
-        value={groupCode}
-        onChange={(e) => setGroupCode(e.target.value)}
-        className="px-4 py-2 border rounded mb-4"
-      />
+            {error && (
+              <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded mb-6">
+                {error}
+              </div>
+            )}
 
-      <button
-        onClick={handleJoin}
-        className="bg-blue-500 text-white px-6 py-2 rounded hover:bg-blue-600"
-      >
-        Join Group
-      </button>
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Group Code
+                </label>
+                <input
+                  type="text"
+                  value={groupCode}
+                  onChange={(e) => setGroupCode(e.target.value)}
+                  required
+                  className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-green-500 focus:outline-none"
+                  placeholder="Enter group code"
+                />
+              </div>
 
-      {message && <p className="mt-4 text-green-600">{message}</p>}
+              <div className="flex gap-4">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white py-3 rounded-lg font-semibold transition duration-200"
+                >
+                  {loading ? 'Joining...' : 'Join Group'}
+                </button>
+                
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-semibold transition duration-200"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+
+            <div className="mt-6 text-center">
+              <p className="text-gray-400 text-sm">
+                Don't have a group code? Contact your group administrator.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

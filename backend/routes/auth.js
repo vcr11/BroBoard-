@@ -1,3 +1,4 @@
+
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -86,13 +87,21 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
+    console.log('🔐 Login attempt:', { email });
+
+    // Validation
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required'
+      });
+    }
 
     // Find user by email
     const user = await User.findOne({ email });
-    console.log('Login attempt:', email);
 
     if (!user) {
-      console.log('User not found:', email);
+      console.log('❌ User not found:', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -101,7 +110,7 @@ router.post('/login', async (req, res) => {
 
     // Check password - ensure both values are strings
     if (!user.password || typeof user.password !== 'string' || !password) {
-      console.log('Invalid password format for user:', email, 'Password exists:', !!user.password, 'Type:', typeof user.password);
+      console.log('❌ Invalid password format for user:', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -109,10 +118,10 @@ router.post('/login', async (req, res) => {
     }
 
     const isValidPassword = await bcrypt.compare(password.toString(), user.password);
-    console.log('Password check result:', isValidPassword);
+    console.log('🔍 Password check result:', isValidPassword);
 
     if (!isValidPassword) {
-      console.log('Invalid password for user:', email);
+      console.log('❌ Invalid password for user:', email);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -120,13 +129,9 @@ router.post('/login', async (req, res) => {
     }
 
     // Generate JWT token
-    const token = jwt.sign(
-      { id: user.id || user._id },
-      process.env.JWT_SECRET || 'your-secret-key',
-      { expiresIn: '30d' }
-    );
+    const token = generateToken(user.id || user._id);
 
-    console.log('User logged in successfully:', email);
+    console.log('✅ User logged in successfully:', email);
 
     res.status(200).json({
       success: true,
@@ -149,48 +154,18 @@ router.post('/login', async (req, res) => {
   }
 });
 
-module.exports = router;sword);
-
-    if (!isValidPassword) {
-      console.log('Invalid password for:', email);
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid credentials'
-      });
-    }
-
-    console.log('User logged in successfully:', user.email);
-
-    // Generate token
-    const token = generateToken(user.id || user._id);
-
-    res.json({
-      success: true,
-      message: 'Login successful',
-      token,
-      user: {
-        id: user.id || user._id,
-        name: user.name,
-        email: user.email,
-        groupCode: user.group_code
-      }
-    });
-
-  } catch (error) {
-    console.error('Login error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error during login',
-      error: error.message
-    });
-  }
-});
-
 // @desc    Get current user
 // @route   GET /api/auth/me
 router.get('/me', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id || req.user.id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User not found'
+      });
+    }
 
     res.json({
       success: true,
@@ -202,7 +177,7 @@ router.get('/me', protect, async (req, res) => {
       }
     });
   } catch (error) {
-    console.error('Get user error:', error);
+    console.error('❌ Get user error:', error);
     res.status(500).json({
       success: false,
       message: 'Server error',
@@ -222,14 +197,19 @@ router.post('/cleanup', async (req, res) => {
       });
     }
 
-    const duplicatesRemoved = await User.cleanupDatabase();
+    // For PostgreSQL, we'll clean up duplicate users
+    const query = `
+      DELETE FROM users a USING users b 
+      WHERE a.id < b.id AND a.email = b.email
+    `;
+    const result = await global.pool.query(query);
 
     res.json({
       success: true,
-      message: `Database cleaned up successfully. Removed ${duplicatesRemoved} duplicates.`
+      message: `Database cleaned up successfully. Removed ${result.rowCount} duplicates.`
     });
   } catch (error) {
-    console.error('Cleanup error:', error);
+    console.error('❌ Cleanup error:', error);
     res.status(500).json({
       success: false,
       message: 'Database cleanup failed',
@@ -251,22 +231,23 @@ router.delete('/user/:email', async (req, res) => {
 
     const { email } = req.params;
     
-    // Remove user by email
-    const emailKey = `user:email:${email}`;
-    const userId = await global.db.get(emailKey);
+    const query = 'DELETE FROM users WHERE email = $1 RETURNING *';
+    const result = await global.pool.query(query, [email]);
     
-    if (userId) {
-      await global.db.delete(`user:${userId}`);
-      await global.db.delete(emailKey);
-      console.log('Deleted user:', email);
+    if (result.rowCount > 0) {
+      console.log('✅ Deleted user:', email);
+      res.json({
+        success: true,
+        message: `User ${email} deleted successfully.`
+      });
+    } else {
+      res.status(404).json({
+        success: false,
+        message: `User ${email} not found.`
+      });
     }
-
-    res.json({
-      success: true,
-      message: `User ${email} deleted successfully.`
-    });
   } catch (error) {
-    console.error('Delete user error:', error);
+    console.error('❌ Delete user error:', error);
     res.status(500).json({
       success: false,
       message: 'Failed to delete user',

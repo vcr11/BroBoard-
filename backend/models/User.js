@@ -1,6 +1,8 @@
 
 const bcrypt = require('bcryptjs');
 
+const bcrypt = require('bcryptjs');
+
 class User {
   static async findByEmail(email) {
     try {
@@ -171,5 +173,7 @@ class User {
     }
   }
 }
+
+module.exports = User;
 
 module.exports = User;

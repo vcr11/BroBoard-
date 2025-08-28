@@ -1,23 +1,137 @@
-// backend/models/Availability.js
 
-const mongoose = require('mongoose');
-
-const AvailabilitySchema = new mongoose.Schema({
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'User',
-    required: true,
-  },
-  week: {
-    type: String, // Format: '2025-W35'
-    required: true,
-  },
-  daysAvailable: {
-    type: [String], // Example: ['Monday', 'Wednesday', 'Saturday']
-    required: true,
+class Availability {
+  static async create(availabilityData) {
+    try {
+      const { userId, weekKey, availability, groupCode } = availabilityData;
+      
+      const query = `
+        INSERT INTO availability (user_id, week_key, availability, group_code, created_at, updated_at)
+        VALUES ($1, $2, $3, $4, NOW(), NOW())
+        RETURNING *
+      `;
+      
+      const result = await global.pool.query(query, [
+        userId, weekKey, JSON.stringify(availability), groupCode
+      ]);
+      
+      const row = result.rows[0];
+      if (row.availability) {
+        row.availability = JSON.parse(row.availability);
+      }
+      
+      return row;
+    } catch (error) {
+      console.error('Error in Availability.create:', error);
+      throw error;
+    }
   }
-}, {
-  timestamps: true
-});
 
-module.exports = mongoose.model('Availability', AvailabilitySchema);
+  static async findByUserAndWeek(userId, weekKey) {
+    try {
+      const query = 'SELECT * FROM availability WHERE user_id = $1 AND week_key = $2';
+      const result = await global.pool.query(query, [userId, weekKey]);
+      
+      const row = result.rows[0];
+      if (row && row.availability) {
+        row.availability = JSON.parse(row.availability);
+      }
+      
+      return row || null;
+    } catch (error) {
+      console.error('Error in Availability.findByUserAndWeek:', error);
+      throw error;
+    }
+  }
+
+  static async findByGroupAndWeek(groupCode, weekKey) {
+    try {
+      const query = `
+        SELECT a.*, u.name as user_name, u.email as user_email
+        FROM availability a
+        JOIN users u ON a.user_id = u.id
+        WHERE a.group_code = $1 AND a.week_key = $2
+        ORDER BY u.name
+      `;
+      const result = await global.pool.query(query, [groupCode, weekKey]);
+      
+      return result.rows.map(row => {
+        if (row.availability) {
+          row.availability = JSON.parse(row.availability);
+        }
+        return row;
+      });
+    } catch (error) {
+      console.error('Error in Availability.findByGroupAndWeek:', error);
+      throw error;
+    }
+  }
+
+  static async updateByUserAndWeek(userId, weekKey, updates) {
+    try {
+      const keys = Object.keys(updates);
+      const values = Object.values(updates);
+      
+      if (keys.length === 0) {
+        throw new Error('No updates provided');
+      }
+      
+      // Handle JSON stringification for availability field
+      const processedValues = values.map((value, index) => {
+        if (keys[index] === 'availability' && typeof value === 'object') {
+          return JSON.stringify(value);
+        }
+        return value;
+      });
+      
+      const setClause = keys.map((key, index) => `${key} = $${index + 1}`).join(', ');
+      const query = `
+        UPDATE availability 
+        SET ${setClause}, updated_at = NOW() 
+        WHERE user_id = $${keys.length + 1} AND week_key = $${keys.length + 2}
+        RETURNING *
+      `;
+      
+      const result = await global.pool.query(query, [...processedValues, userId, weekKey]);
+      
+      const row = result.rows[0];
+      if (row && row.availability) {
+        row.availability = JSON.parse(row.availability);
+      }
+      
+      return row;
+    } catch (error) {
+      console.error('Error in Availability.updateByUserAndWeek:', error);
+      throw error;
+    }
+  }
+
+  static async deleteByUserAndWeek(userId, weekKey) {
+    try {
+      const query = 'DELETE FROM availability WHERE user_id = $1 AND week_key = $2 RETURNING *';
+      const result = await global.pool.query(query, [userId, weekKey]);
+      return result.rows[0];
+    } catch (error) {
+      console.error('Error in Availability.deleteByUserAndWeek:', error);
+      throw error;
+    }
+  }
+
+  static async findByUserId(userId) {
+    try {
+      const query = 'SELECT * FROM availability WHERE user_id = $1 ORDER BY week_key DESC';
+      const result = await global.pool.query(query, [userId]);
+      
+      return result.rows.map(row => {
+        if (row.availability) {
+          row.availability = JSON.parse(row.availability);
+        }
+        return row;
+      });
+    } catch (error) {
+      console.error('Error in Availability.findByUserId:', error);
+      throw error;
+    }
+  }
+}
+
+module.exports = Availability;

@@ -1,3 +1,4 @@
+
 const express = require('express');
 const Task = require('../models/Task');
 const Availability = require('../models/Availability');
@@ -7,90 +8,172 @@ const protect = require('../middleware/auth');
 
 const router = express.Router();
 
-// ✅ POST /tasks – Create and assign task to someone available
+// @desc    Create a new task
+// @route   POST /api/tasks
 router.post('/', protect, async (req, res) => {
-  const { title, description, preferredDays } = req.body;
-  const week = getCurrentWeek();
-
   try {
-    const currentUser = await User.findById(req.user._id);
-    if (!currentUser || !currentUser.groupCode) {
-      return res.status(400).json({ message: 'User not assigned to any group.' });
+    const { title, description, priority, dueDate } = req.body;
+    const userId = req.user._id || req.user.id;
+
+    // Validation
+    if (!title || !description) {
+      return res.status(400).json({
+        success: false,
+        error: 'Title and description are required'
+      });
     }
 
-    // Get all group members (excluding the current user)
-    const groupUsers = await User.find({
-      groupCode: currentUser.groupCode,
-      _id: { $ne: req.user._id },
-    });
-
-    const userIds = groupUsers.map(user => user._id);
-    const availabilities = await Availability.find({ user: { $in: userIds }, week });
-
-    // Try to assign to a member available on preferred days
-    let bestMatch = null;
-    for (let avail of availabilities) {
-      const match = avail.daysAvailable.find(day => preferredDays.includes(day));
-      if (match) {
-        bestMatch = avail.user;
-        break;
-      }
-    }
-
-    if (!bestMatch) {
-      return res.status(404).json({ message: 'No group member is available on preferred days.' });
-    }
-
-    // ✅ Create and assign task
-    const newTask = await Task.create({
+    const taskData = {
       title,
       description,
-      assignedTo: bestMatch,
-      createdBy: req.user._id,
-      week,
+      priority: priority || 'medium',
+      dueDate: dueDate || null,
+      createdBy: userId,
+      assignedTo: null,
       status: 'pending',
+      groupCode: req.user.group_code
+    };
+
+    const task = await Task.create(taskData);
+
+    res.status(201).json({
+      success: true,
+      message: 'Task created successfully',
+      task
     });
 
-    res.status(201).json({ message: 'Task created and assigned.', task: newTask });
-  } catch (err) {
-    console.error('Error assigning task:', err);
-    res.status(500).json({ error: 'Server error while assigning task.' });
+  } catch (error) {
+    console.error('❌ Create task error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to create task'
+    });
   }
 });
 
-// ✅ GET /tasks/my – Fetch tasks assigned to the current user
+// @desc    Get all tasks for the user's group
+// @route   GET /api/tasks
+router.get('/', protect, async (req, res) => {
+  try {
+    const user = req.user;
+    const tasks = await Task.findByGroupCode(user.group_code);
+
+    res.json({
+      success: true,
+      tasks
+    });
+
+  } catch (error) {
+    console.error('❌ Get tasks error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Could not retrieve tasks.'
+    });
+  }
+});
+
+// @desc    Get tasks assigned to current user
+// @route   GET /api/tasks/my
 router.get('/my', protect, async (req, res) => {
-  const week = getCurrentWeek();
-  const userId = req.user._id;
-
   try {
-    const tasks = await Task.find({ assignedTo: userId, week }).populate('createdBy', 'name');
-    res.status(200).json(tasks);
-  } catch (err) {
-    console.error('Error fetching tasks:', err);
-    res.status(500).json({ error: 'Could not retrieve tasks.' });
+    const userId = req.user._id || req.user.id;
+    const tasks = await Task.findByAssignedTo(userId);
+
+    res.json({
+      success: true,
+      tasks: tasks || []
+    });
+
+  } catch (error) {
+    console.error('❌ Get my tasks error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Could not retrieve tasks.'
+    });
   }
 });
 
-// ✅ PATCH /tasks/:id/complete – Mark a task as completed
-router.patch('/:id/complete', protect, async (req, res) => {
-  const taskId = req.params.id;
-  const userId = req.user._id;
-
+// @desc    Update a task
+// @route   PUT /api/tasks/:id
+router.put('/:id', protect, async (req, res) => {
   try {
-    const task = await Task.findOne({ _id: taskId, assignedTo: userId });
+    const { id } = req.params;
+    const updates = req.body;
+    const userId = req.user._id || req.user.id;
 
+    // Find the task first
+    const task = await Task.findById(id);
+    
     if (!task) {
-      return res.status(404).json({ error: 'Task not found or unauthorized.' });
+      return res.status(404).json({
+        success: false,
+        error: 'Task not found'
+      });
     }
 
-    task.status = 'completed';
-    await task.save();
+    // Check if user has permission to update (creator or assigned user)
+    if (task.created_by !== userId && task.assigned_to !== userId) {
+      return res.status(403).json({
+        success: false,
+        error: 'Not authorized to update this task'
+      });
+    }
 
-    res.status(200).json({ message: 'Task marked as completed.', task });
-  } catch (err) {
-    console.error('Error updating task:', err);
-    res.status(500).json({ error: 'Could not update task.' });
+    const updatedTask = await Task.updateById(id, updates);
+
+    res.json({
+      success: true,
+      message: 'Task updated successfully',
+      task: updatedTask
+    });
+
+  } catch (error) {
+    console.error('❌ Update task error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update task'
+    });
+  }
+});
+
+// @desc    Delete a task
+// @route   DELETE /api/tasks/:id
+router.delete('/:id', protect, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user._id || req.user.id;
+
+    // Find the task first
+    const task = await Task.findById(id);
+    
+    if (!task) {
+      return res.status(404).json({
+        success: false,
+        error: 'Task not found'
+      });
+    }
+
+    // Check if user has permission to delete (only creator)
+    if (task.created_by !== userId) {
+      return res.status(403).json({
+        success: false,
+        error: 'Not authorized to delete this task'
+      });
+    }
+
+    await Task.deleteById(id);
+
+    res.json({
+      success: true,
+      message: 'Task deleted successfully'
+    });
+
+  } catch (error) {
+    console.error('❌ Delete task error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete task'
+    });
   }
 });
 

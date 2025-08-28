@@ -1,84 +1,102 @@
+
 const express = require('express');
 const Availability = require('../models/Availability');
-const getCurrentWeek = require('../utils/weekKey');
+const User = require('../models/User');
 const protect = require('../middleware/auth');
-const User = require('../models/User'); // For group availability
+const getCurrentWeek = require('../utils/weekKey');
 
 const router = express.Router();
 
-// POST /availability – Submit or update availability
+// @desc    Submit availability
+// @route   POST /api/availability
 router.post('/', protect, async (req, res) => {
-  const { daysAvailable } = req.body; // Example: ["Monday", "Wednesday", "Friday"]
-  const week = getCurrentWeek();
-  const userId = req.user._id;
-
   try {
-    let record = await Availability.findOne({ user: userId, week });
+    const { availability } = req.body;
+    const userId = req.user._id || req.user.id;
+    const weekKey = getCurrentWeek();
 
-    if (record) {
-      // Update if already exists
-      record.daysAvailable = daysAvailable;
-      await record.save();
-    } else {
-      // Create new record
-      record = await Availability.create({
-        user: userId,
-        week,
-        daysAvailable,
+    if (!availability || typeof availability !== 'object') {
+      return res.status(400).json({
+        success: false,
+        error: 'Valid availability data is required'
       });
     }
 
-    res.status(200).json({ message: 'Availability saved', availability: record });
-  } catch (err) {
-    console.error('Error saving availability:', err);
-    res.status(500).json({ error: 'Server error while saving availability.' });
+    // Check if availability already exists for this week
+    const existingAvailability = await Availability.findByUserAndWeek(userId, weekKey);
+
+    let result;
+    if (existingAvailability) {
+      // Update existing availability
+      result = await Availability.updateByUserAndWeek(userId, weekKey, { availability });
+    } else {
+      // Create new availability
+      result = await Availability.create({
+        userId,
+        weekKey,
+        availability,
+        groupCode: req.user.group_code
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Availability submitted successfully',
+      availability: result
+    });
+
+  } catch (error) {
+    console.error('❌ Submit availability error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to submit availability'
+    });
   }
 });
 
-// GET /availability – Get logged-in user's availability for this week
+// @desc    Get current user's availability
+// @route   GET /api/availability
 router.get('/', protect, async (req, res) => {
-  const week = getCurrentWeek();
-  const userId = req.user._id;
-
   try {
-    const availability = await Availability.findOne({ user: userId, week });
+    const userId = req.user._id || req.user.id;
+    const weekKey = getCurrentWeek();
 
-    if (!availability) {
-      return res.status(404).json({ message: 'No availability set for this week.' });
-    }
+    const availability = await Availability.findByUserAndWeek(userId, weekKey);
 
-    res.status(200).json(availability);
-  } catch (err) {
-    console.error('Error fetching availability:', err);
-    res.status(500).json({ error: 'Server error while fetching availability.' });
+    res.json({
+      success: true,
+      availability: availability ? availability.availability : null
+    });
+
+  } catch (error) {
+    console.error('❌ Get availability error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get availability'
+    });
   }
 });
 
-// GET /availability/group – Get all users' availability for the current week (same group)
+// @desc    Get all group members' availability
+// @route   GET /api/availability/group
 router.get('/group', protect, async (req, res) => {
-  const week = getCurrentWeek();
-
   try {
-    // Get current user and their groupCode
-    const currentUser = await User.findById(req.user._id);
-    if (!currentUser || !currentUser.groupCode) {
-      return res.status(400).json({ message: 'User has no group assigned.' });
-    }
+    const groupCode = req.user.group_code;
+    const weekKey = getCurrentWeek();
 
-    // Find all users in the same group
-    const usersInGroup = await User.find({ groupCode: currentUser.groupCode });
-    const userIds = usersInGroup.map(user => user._id);
+    const groupAvailability = await Availability.findByGroupAndWeek(groupCode, weekKey);
 
-    // Find availability for all group users for current week
-    const availabilities = await Availability.find({
-      user: { $in: userIds },
-      week,
-    }).populate('user', 'name email'); // Show user info
+    res.json({
+      success: true,
+      availability: groupAvailability
+    });
 
-    res.status(200).json(availabilities);
-  } catch (err) {
-    console.error('Error fetching group availability:', err);
-    res.status(500).json({ error: 'Server error while fetching group availability.' });
+  } catch (error) {
+    console.error('❌ Get group availability error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get group availability'
+    });
   }
 });
 

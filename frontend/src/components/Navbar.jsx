@@ -2,77 +2,101 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-const Navbar = ({ isAuthenticated, setIsAuthenticated, onLogout }) => {
+function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setIsAuthenticated(false);
+    if (onLogout) {
+      onLogout();
+    }
     navigate('/login');
   };
 
+  if (!isAuthenticated) {
+    return null;
+  }
+
   return (
-    <nav className="bg-gray-800 px-6 py-4 shadow-md text-white flex justify-between items-center">
-      <div className="text-xl font-bold">
-        <Link to="/" className="hover:text-blue-400 transition">
-          BroBoard
-        </Link>
-      </div>
-      
-      <div className="flex items-center space-x-4">
-        {isAuthenticated ? (
-          <>
-            <Link 
-              to="/dashboard" 
-              className="hover:text-blue-400 transition px-3 py-2 rounded"
-            >
-              Dashboard
+    <nav className="bg-gray-800 border-b border-gray-700">
+      <div className="container mx-auto px-4">
+        <div className="flex items-center justify-between h-16">
+          <div className="flex items-center">
+            <Link to="/dashboard" className="text-white text-xl font-bold">
+              BroBoard
             </Link>
-            <Link 
-              to="/create-task" 
-              className="hover:text-blue-400 transition px-3 py-2 rounded"
-            >
-              Create Task
-            </Link>
-            <Link 
-              to="/availability" 
-              className="hover:text-blue-400 transition px-3 py-2 rounded"
-            >
-              Availability
-            </Link>
-            <Link 
-              to="/group-members" 
-              className="hover:text-blue-400 transition px-3 py-2 rounded"
-            >
-              Group
-            </Link>
+          </div>
+
+          <div className="hidden md:block">
+            <div className="ml-10 flex items-baseline space-x-4">
+              <Link
+                to="/dashboard"
+                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200"
+              >
+                Dashboard
+              </Link>
+              <Link
+                to="/create-task"
+                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200"
+              >
+                Create Task
+              </Link>
+              <Link
+                to="/availability"
+                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200"
+              >
+                Availability
+              </Link>
+              <Link
+                to="/group-members"
+                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200"
+              >
+                Group
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex items-center">
             <button
               onClick={handleLogout}
-              className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md transition"
+              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition duration-200"
             >
               Logout
             </button>
-          </>
-        ) : (
-          <>
-            <Link 
-              to="/login" 
-              className="hover:text-blue-400 transition px-3 py-2 rounded"
-            >
-              Login
-            </Link>
-            <Link 
-              to="/register" 
-              className="hover:text-blue-400 transition px-3 py-2 rounded"
-            >
-              Register
-            </Link>
-          </>
-        )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile menu */}
+      <div className="md:hidden">
+        <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+          <Link
+            to="/dashboard"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+          >
+            Dashboard
+          </Link>
+          <Link
+            to="/create-task"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+          >
+            Create Task
+          </Link>
+          <Link
+            to="/availability"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+          >
+            Availability
+          </Link>
+          <Link
+            to="/group-members"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+          >
+            Group
+          </Link>
+        </div>
       </div>
     </nav>
   );
-};
+}
 
 export default Navbar;

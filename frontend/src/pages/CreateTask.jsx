@@ -1,111 +1,155 @@
 
 import React, { useState } from 'react';
-import API from '../api/api';
+import { useNavigate } from 'react-router-dom';
+import { taskAPI } from '../api/api';
 
-const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+function CreateTask() {
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    priority: 'medium',
+    dueDate: ''
+  });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-const CreateTask = () => {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [preferredDays, setPreferredDays] = useState([]);
-  const [message, setMessage] = useState('');
-
-  const toggleDay = (day) => {
-    if (preferredDays.includes(day)) {
-      setPreferredDays(preferredDays.filter((d) => d !== day));
-    } else {
-      setPreferredDays([...preferredDays, day]);
-    }
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value
+    });
+    setError('');
   };
 
-  const createTask = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    
-    if (!title.trim()) {
-      setMessage('❌ Task title is required');
-      return;
-    }
-
-    if (preferredDays.length === 0) {
-      setMessage('❌ Please select at least one preferred day');
-      return;
-    }
+    setLoading(true);
+    setError('');
 
     try {
-      await API.post('/tasks', {
-        title,
-        description,
-        preferredDays
-      });
+      const response = await taskAPI.create(formData);
+
+      if (response.data.success) {
+        console.log('Task created successfully');
+        navigate('/dashboard');
+      } else {
+        setError(response.data.error || 'Failed to create task');
+      }
+    } catch (error) {
+      console.error('Create task error:', error);
       
-      setMessage('✅ Task created and assigned successfully!');
-      setTitle('');
-      setDescription('');
-      setPreferredDays([]);
-    } catch (err) {
-      console.error('Error creating task:', err);
-      setMessage('❌ Failed to create task. ' + (err.response?.data?.message || 'Server error'));
+      if (error.response?.data?.error) {
+        setError(error.response.data.error);
+      } else if (error.code === 'ERR_NETWORK') {
+        setError('Unable to connect to server. Please check if the backend is running.');
+      } else {
+        setError('Failed to create task. Please try again.');
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#0b1220] text-white p-6">
-      <h2 className="text-2xl font-bold mb-6">Create New Task</h2>
-      
-      <form onSubmit={createTask} className="max-w-md">
-        <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">Task Title</label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
-            placeholder="e.g., Clean Kitchen"
-          />
-        </div>
+    <div className="min-h-screen bg-gray-900 py-8">
+      <div className="container mx-auto px-4">
+        <div className="max-w-2xl mx-auto">
+          <div className="bg-gray-800 p-8 rounded-lg shadow-md">
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-white">Create New Task</h1>
+              <p className="text-gray-400 mt-2">Add a new task for your group</p>
+            </div>
 
-        <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">Description (Optional)</label>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
-            placeholder="Additional details about the task..."
-            rows="3"
-          />
-        </div>
+            {error && (
+              <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded mb-6">
+                {error}
+              </div>
+            )}
 
-        <div className="mb-6">
-          <label className="block text-sm font-medium mb-2">Preferred Days</label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {daysOfWeek.map((day) => (
-              <button
-                key={day}
-                type="button"
-                onClick={() => toggleDay(day)}
-                className={`px-3 py-2 rounded-lg border text-sm transition ${
-                  preferredDays.includes(day)
-                    ? 'bg-blue-600 border-blue-600 text-white'
-                    : 'bg-gray-800 border-gray-600 text-gray-300'
-                }`}
-              >
-                {day}
-              </button>
-            ))}
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Task Title
+                </label>
+                <input
+                  type="text"
+                  name="title"
+                  value={formData.title}
+                  onChange={handleChange}
+                  required
+                  className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-green-500 focus:outline-none"
+                  placeholder="Enter task title"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Description
+                </label>
+                <textarea
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  required
+                  rows={4}
+                  className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-green-500 focus:outline-none"
+                  placeholder="Enter task description"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Priority
+                </label>
+                <select
+                  name="priority"
+                  value={formData.priority}
+                  onChange={handleChange}
+                  className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-green-500 focus:outline-none"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Due Date (Optional)
+                </label>
+                <input
+                  type="date"
+                  name="dueDate"
+                  value={formData.dueDate}
+                  onChange={handleChange}
+                  className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-green-500 focus:outline-none"
+                />
+              </div>
+
+              <div className="flex gap-4">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white py-3 rounded-lg font-semibold transition duration-200"
+                >
+                  {loading ? 'Creating Task...' : 'Create Task'}
+                </button>
+                
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-semibold transition duration-200"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
           </div>
         </div>
-
-        <button
-          type="submit"
-          className="bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-lg font-semibold"
-        >
-          Create Task
-        </button>
-
-        {message && <p className="mt-4 text-sm">{message}</p>}
-      </form>
+      </div>
     </div>
   );
-};
+}
 
 export default CreateTask;

@@ -1,4 +1,3 @@
-// backend/routes/group.js
 
 const express = require('express');
 const User = require('../models/User');
@@ -6,41 +5,122 @@ const protect = require('../middleware/auth');
 
 const router = express.Router();
 
-// POST /group/join — Join a group via group code
+// @desc    Join a group
+// @route   POST /api/group/join
 router.post('/join', protect, async (req, res) => {
-  const { groupCode } = req.body;
-
-  if (!groupCode) {
-    return res.status(400).json({ message: 'Group code is required.' });
-  }
-
   try {
-    const user = await User.findById(req.user._id);
-    user.groupCode = groupCode;
-    await user.save();
+    const { groupCode } = req.body;
+    const userId = req.user._id || req.user.id;
 
-    res.status(200).json({ message: 'Joined group successfully.' });
-  } catch (err) {
-    console.error('Error joining group:', err);
-    res.status(500).json({ error: 'Could not join group.' });
+    if (!groupCode) {
+      return res.status(400).json({
+        success: false,
+        error: 'Group code is required'
+      });
+    }
+
+    // Update user's group code
+    const updatedUser = await User.updateById(userId, { group_code: groupCode });
+
+    if (!updatedUser) {
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Successfully joined group',
+      user: {
+        id: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        groupCode: updatedUser.group_code
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Join group error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to join group'
+    });
   }
 });
 
-// GET /group/users — Get members of your group
+// @desc    Get all users in the same group
+// @route   GET /api/group/users
 router.get('/users', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id);
+    const groupCode = req.user.group_code;
 
-    if (!user.groupCode) {
-      return res.status(400).json({ message: 'User not part of any group.' });
+    if (!groupCode) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not in any group'
+      });
     }
 
-    const groupUsers = await User.find({ groupCode: user.groupCode });
+    const users = await User.find({ group_code: groupCode });
 
-    res.status(200).json(groupUsers);
-  } catch (err) {
-    console.error('Error fetching group users:', err);
-    res.status(500).json({ error: 'Could not get group members.' });
+    // Remove sensitive information
+    const sanitizedUsers = users.map(user => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      groupCode: user.group_code,
+      createdAt: user.created_at
+    }));
+
+    res.json({
+      success: true,
+      users: sanitizedUsers
+    });
+
+  } catch (error) {
+    console.error('❌ Get group users error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get group members'
+    });
+  }
+});
+
+// @desc    Get group information
+// @route   GET /api/group/info
+router.get('/info', protect, async (req, res) => {
+  try {
+    const groupCode = req.user.group_code;
+
+    if (!groupCode) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not in any group'
+      });
+    }
+
+    const users = await User.find({ group_code: groupCode });
+
+    res.json({
+      success: true,
+      group: {
+        code: groupCode,
+        memberCount: users.length,
+        members: users.map(user => ({
+          id: user.id,
+          name: user.name,
+          email: user.email
+        }))
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Get group info error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to get group information'
+    });
   }
 });
 

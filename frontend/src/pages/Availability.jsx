@@ -1,66 +1,179 @@
-// frontend/src/pages/Availability.jsx
 
 import React, { useState, useEffect } from 'react';
-import API from '../api/api';
+import { useNavigate } from 'react-router-dom';
+import { availabilityAPI } from '../api/api';
 
-const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+function Availability() {
+  const [availability, setAvailability] = useState({
+    monday: { morning: false, afternoon: false, evening: false },
+    tuesday: { morning: false, afternoon: false, evening: false },
+    wednesday: { morning: false, afternoon: false, evening: false },
+    thursday: { morning: false, afternoon: false, evening: false },
+    friday: { morning: false, afternoon: false, evening: false },
+    saturday: { morning: false, afternoon: false, evening: false },
+    sunday: { morning: false, afternoon: false, evening: false }
+  });
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const navigate = useNavigate();
 
-const Availability = () => {
-  const [selectedDays, setSelectedDays] = useState([]);
-  const [message, setMessage] = useState('');
-
-  const toggleDay = (day) => {
-    if (selectedDays.includes(day)) {
-      setSelectedDays(selectedDays.filter((d) => d !== day));
-    } else {
-      setSelectedDays([...selectedDays, day]);
-    }
-  };
-
-  const submitAvailability = async () => {
-    try {
-      await API.post('/availability', { daysAvailable: selectedDays });
-      setMessage('✅ Availability submitted successfully!');
-    } catch (err) {
-      console.error(err);
-      setMessage('❌ Failed to submit availability.');
-    }
-  };
+  const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const timeSlots = ['morning', 'afternoon', 'evening'];
 
   useEffect(() => {
-    // Optional: fetch existing availability for current week if needed
+    fetchAvailability();
   }, []);
 
-  return (
-    <div className="min-h-screen bg-[#0b1220] text-white p-6">
-      <h2 className="text-2xl font-bold mb-4">Select Your Availability for This Week</h2>
+  const fetchAvailability = async () => {
+    try {
+      const response = await availabilityAPI.get();
+      if (response.data.success && response.data.availability) {
+        setAvailability(response.data.availability);
+      }
+    } catch (error) {
+      console.error('Error fetching availability:', error);
+      setError('Failed to load current availability');
+    } finally {
+      setInitialLoading(false);
+    }
+  };
+
+  const handleTimeSlotChange = (day, timeSlot) => {
+    setAvailability(prev => ({
+      ...prev,
+      [day]: {
+        ...prev[day],
+        [timeSlot]: !prev[day][timeSlot]
+      }
+    }));
+    setError('');
+    setSuccess('');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const response = await availabilityAPI.submit({ availability });
+
+      if (response.data.success) {
+        setSuccess('Availability updated successfully!');
+        setTimeout(() => {
+          navigate('/dashboard');
+        }, 2000);
+      } else {
+        setError(response.data.error || 'Failed to update availability');
+      }
+    } catch (error) {
+      console.error('Submit availability error:', error);
       
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-        {daysOfWeek.map((day) => (
-          <button
-            key={day}
-            onClick={() => toggleDay(day)}
-            className={`px-4 py-2 rounded-xl border transition ${
-              selectedDays.includes(day)
-                ? 'bg-green-600 border-green-600 text-white'
-                : 'bg-gray-800 border-gray-600 text-gray-300'
-            }`}
-          >
-            {day}
-          </button>
-        ))}
+      if (error.response?.data?.error) {
+        setError(error.response.data.error);
+      } else if (error.code === 'ERR_NETWORK') {
+        setError('Unable to connect to server. Please check if the backend is running.');
+      } else {
+        setError('Failed to update availability. Please try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (initialLoading) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-white text-xl">Loading availability...</div>
       </div>
+    );
+  }
 
-      <button
-        onClick={submitAvailability}
-        className="bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-xl font-semibold"
-      >
-        Submit Availability
-      </button>
+  return (
+    <div className="min-h-screen bg-gray-900 py-8">
+      <div className="container mx-auto px-4">
+        <div className="max-w-4xl mx-auto">
+          <div className="bg-gray-800 p-8 rounded-lg shadow-md">
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold text-white">Set Your Availability</h1>
+              <p className="text-gray-400 mt-2">Mark the times when you're available to work on tasks</p>
+            </div>
 
-      {message && <p className="mt-4 text-sm">{message}</p>}
+            {error && (
+              <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded mb-6">
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div className="bg-green-500/10 border border-green-500 text-green-400 px-4 py-3 rounded mb-6">
+                {success}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit}>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr>
+                      <th className="text-left text-white font-semibold p-3 border-b border-gray-600">
+                        Day
+                      </th>
+                      {timeSlots.map(slot => (
+                        <th key={slot} className="text-center text-white font-semibold p-3 border-b border-gray-600 capitalize">
+                          {slot}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {days.map(day => (
+                      <tr key={day} className="border-b border-gray-700">
+                        <td className="text-white font-medium p-3 capitalize">
+                          {day}
+                        </td>
+                        {timeSlots.map(slot => (
+                          <td key={slot} className="text-center p-3">
+                            <input
+                              type="checkbox"
+                              checked={availability[day][slot]}
+                              onChange={() => handleTimeSlotChange(day, slot)}
+                              className="w-5 h-5 text-green-600 bg-gray-700 border-gray-600 rounded focus:ring-green-500 focus:ring-2"
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex gap-4 mt-8">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white py-3 rounded-lg font-semibold transition duration-200"
+                >
+                  {loading ? 'Saving...' : 'Save Availability'}
+                </button>
+                
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard')}
+                  className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-semibold transition duration-200"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
     </div>
   );
-};
+}
 
 export default Availability;
