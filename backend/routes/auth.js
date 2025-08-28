@@ -104,15 +104,15 @@ router.post('/login', async (req, res) => {
     }
 
     // Check password - ensure both values are strings
-    if (!user.password || typeof user.password !== 'string') {
-      console.log('Invalid password format for user:', email);
+    if (!user.password || typeof user.password !== 'string' || !password) {
+      console.log('Invalid password format for user:', email, 'Password exists:', !!user.password, 'Type:', typeof user.password);
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
       });
     }
 
-    const isValidPassword = await bcrypt.compare(password.toString(), user.password.toString());
+    const isValidPassword = await bcrypt.compare(password.toString(), user.password);
     console.log('Password check result:', isValidPassword);
 
     if (!isValidPassword) {
@@ -197,6 +197,43 @@ router.post('/cleanup', async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Database cleanup failed',
+      error: error.message
+    });
+  }
+});
+
+// @desc    Delete specific user (development only)
+// @route   DELETE /api/auth/user/:email
+router.delete('/user/:email', async (req, res) => {
+  try {
+    if (process.env.NODE_ENV === 'production') {
+      return res.status(403).json({
+        success: false,
+        message: 'Not allowed in production'
+      });
+    }
+
+    const { email } = req.params;
+    
+    // Remove user by email
+    const emailKey = `user:email:${email}`;
+    const userId = await global.db.get(emailKey);
+    
+    if (userId) {
+      await global.db.delete(`user:${userId}`);
+      await global.db.delete(emailKey);
+      console.log('Deleted user:', email);
+    }
+
+    res.json({
+      success: true,
+      message: `User ${email} deleted successfully.`
+    });
+  } catch (error) {
+    console.error('Delete user error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to delete user',
       error: error.message
     });
   }
