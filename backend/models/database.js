@@ -48,7 +48,7 @@ async function initializeDatabase() {
         updated_at TIMESTAMP DEFAULT NOW()
       )
     `);
-    
+
     // Check if availability_data column exists, if not add it
     await pool.query(`
       DO $$ 
@@ -59,7 +59,7 @@ async function initializeDatabase() {
         END IF;
       END $$;
     `);
-    
+
     // Remove NOT NULL constraint from week_key if it exists
     await pool.query(`
       ALTER TABLE availability ALTER COLUMN week_key DROP NOT NULL;
@@ -67,7 +67,7 @@ async function initializeDatabase() {
       // Ignore error if constraint doesn't exist
       console.log('Note: week_key constraint may not exist or already removed');
     });
-    
+
     // Remove NOT NULL constraint from day column if it exists
     await pool.query(`
       ALTER TABLE availability ALTER COLUMN day DROP NOT NULL;
@@ -75,24 +75,23 @@ async function initializeDatabase() {
       // Ignore error if constraint doesn't exist
       console.log('Note: day constraint may not exist or already removed');
     });
-    
+
     console.log('✅ Availability table created or already exists');
 
     // Create tasks table
     await pool.query(`
       CREATE TABLE IF NOT EXISTS tasks (
         id SERIAL PRIMARY KEY,
-        name VARCHAR(255) NOT NULL,
+        title VARCHAR(255) NOT NULL,
         description TEXT,
-        assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
-        group_code VARCHAR(255),
-        week_key VARCHAR(50) NOT NULL,
-        day VARCHAR(20),
-        time_slot VARCHAR(50),
-        status VARCHAR(50) DEFAULT 'pending',
+        priority VARCHAR(20) DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high')),
+        due_date DATE,
         created_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
-        created_at TIMESTAMP DEFAULT NOW(),
-        updated_at TIMESTAMP DEFAULT NOW()
+        assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed')),
+        group_code VARCHAR(10) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
     `);
     console.log('✅ Tasks table created or already exists');
