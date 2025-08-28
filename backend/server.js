@@ -3,7 +3,10 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
 const morgan = require('morgan'); // Imported morgan for logging
-const Database = require('@replit/database'); // Imported Database
+// const Database = require('@replit/database'); // Imported Database - Replaced with pg
+
+// Import pg for PostgreSQL
+const { Pool } = require('pg');
 
 dotenv.config();
 
@@ -24,9 +27,20 @@ const PORT = process.env.PORT || 3000;
 // const __dirname = path.dirname(__filename);
 // However, since we are converting to CommonJS, we will use the existing __dirname.
 
-// Initialize Replit Database
-const db = new Database();
-global.db = db; // Make it globally available
+// Initialize PostgreSQL Pool
+const pool = new Pool({
+  user: process.env.DB_USER,
+  host: process.env.DB_HOST,
+  database: process.env.DB_NAME,
+  password: process.env.DB_PASSWORD,
+  port: process.env.DB_PORT,
+  ssl: {
+    rejectUnauthorized: false // Required for some cloud PostgreSQL instances like Render
+  }
+});
+
+// Make pool globally available if needed, or pass it around
+global.pool = pool;
 
 if (!process.env.JWT_SECRET) {
   console.error('❌ JWT_SECRET environment variable is required');
@@ -103,15 +117,18 @@ app.use((err, req, res, next) => {
 // 🗄️ Initialize Database
 async function initializeDatabase() {
   try {
-    // Test database connection
-    await db.set('test-connection', 'success');
-    const testResult = await db.get('test-connection');
-    if (testResult === 'success') {
-      console.log('✅ Database connection successful');
-      await db.delete('test-connection');
+    console.log('🔍 Testing PostgreSQL database connection...');
+
+    const client = await pool.connect();
+    try {
+      const result = await client.query('SELECT NOW()');
+      console.log('✅ PostgreSQL database connection successful!');
+      console.log('📅 Database time:', result.rows[0].now);
+    } finally {
+      client.release();
     }
   } catch (error) {
-    console.error('❌ Database connection failed:', error);
+    console.error('❌ PostgreSQL database connection failed:', error);
   }
 }
 
