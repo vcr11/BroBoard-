@@ -5,6 +5,7 @@ const path = require('path');
 const fs = require('fs');
 const morgan = require('morgan'); // Imported morgan for logging
 // const Database = require('@replit/database'); // Imported Database - Replaced with pg
+const multer = require('multer'); // Added multer
 
 // Import pg for PostgreSQL
 const { Pool } = require('pg');
@@ -80,6 +81,15 @@ app.use(morgan('dev')); // Using morgan for logging
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Configure multer for handling FormData
+const upload = multer({
+  dest: 'uploads/',
+  limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
+});
+
+// Use multer for specific routes that need file upload
+app.use('/api/expenses', upload.single('receipt'));
+
 // Health check endpoint
 app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'BroBoard Backend is running! 🚀' });
@@ -140,6 +150,12 @@ app.use((err, req, res, next) => {
   // PostgreSQL errors
   if (err.code && err.code.startsWith('23')) {
     return res.status(400).json({ error: 'Database constraint violation' });
+  }
+
+  // Handle Multer errors specifically
+  if (err instanceof multer.MulterError) {
+    console.error('Multer error:', err);
+    return res.status(400).json({ error: `File upload error: ${err.message}` });
   }
 
   res.status(500).json({ error: 'Something went wrong!' });

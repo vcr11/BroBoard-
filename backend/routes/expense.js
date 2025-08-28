@@ -10,7 +10,31 @@ const router = express.Router();
 // @route   POST /api/expenses
 router.post('/', protect, async (req, res) => {
   try {
-    const { description, amount, category, splitWith, splitType, customSplits, notes } = req.body;
+    console.log('📝 Request body:', req.body);
+    
+    // Handle both FormData and JSON requests
+    let description, amount, category, splitWith, splitType, customSplits, notes;
+    
+    if (req.body.description) {
+      // Direct JSON or parsed FormData
+      description = req.body.description;
+      amount = req.body.amount;
+      category = req.body.category;
+      splitWith = typeof req.body.splitWith === 'string' 
+        ? JSON.parse(req.body.splitWith) 
+        : req.body.splitWith;
+      splitType = req.body.splitType;
+      customSplits = typeof req.body.customSplits === 'string' 
+        ? JSON.parse(req.body.customSplits) 
+        : req.body.customSplits;
+      notes = req.body.notes;
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required fields in request body'
+      });
+    }
+    
     const userId = req.user._id || req.user.id;
     
     if (!description || !amount) {
@@ -31,22 +55,24 @@ router.post('/', protect, async (req, res) => {
 
     const expenseData = {
       description,
-      amount,
+      amount: parseFloat(amount),
       category: category || 'other',
       paidBy: userId,
       splitWith: splitWith || [],
       splitType: splitType || 'equal',
       customSplits: customSplits || {},
       groupCode: user.group_code,
-      notes
+      notes: notes || null
     };
+
+    console.log('💰 Creating expense with data:', expenseData);
 
     const expense = await Expense.create(expenseData);
 
     res.status(201).json({
       success: true,
       message: 'Expense created successfully',
-      expense
+      data: { expense }
     });
   } catch (error) {
     console.error('❌ Create expense error:', error);
