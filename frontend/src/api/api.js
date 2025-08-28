@@ -133,7 +133,6 @@ const recurringTaskAPI = {
 
 // Export all APIs
 export {
-  authAPI,
   taskAPI,
   availabilityAPI,
   groupAPI,

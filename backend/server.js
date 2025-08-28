@@ -21,7 +21,7 @@ const assignTasksRoutes = require('./routes/assignTasks');
 const expenseRoutes = require('./routes/expense');
 // Import new routes for potential improvements
 const notificationRoutes = require('./routes/notification');
-const recurringTaskRoutes = require('./routes/recurringTask');
+const recurringTaskRoutes = require('./routes/recurringTasks');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
