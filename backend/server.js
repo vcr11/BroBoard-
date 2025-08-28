@@ -61,21 +61,13 @@ app.get('/health', (req, res) => {
   res.json({ status: 'OK', message: 'BroBoard Backend is running! 🚀' });
 });
 
-// 📊 API Routes
+// 📊 API Routes (MUST be before static file serving)
 console.log('🔗 Registering API routes...');
-
-// Add middleware to log all API requests
-app.use('/api', (req, res, next) => {
-  console.log(`📝 API Request: ${req.method} ${req.path}`);
-  next();
-});
-
 app.use('/api/auth', authRoutes);
 app.use('/api/availability', availabilityRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/group', groupRoutes);
 app.use('/api/assign-tasks', assignTasksRoutes);
-
 console.log('✅ API routes registered successfully');
 
 // Test route to verify API is working
@@ -83,7 +75,13 @@ app.get('/api/test', (req, res) => {
   res.json({ message: 'API is working!', timestamp: new Date().toISOString() });
 });
 
-// 🏠 Serve React frontend
+// Debug middleware to log all API requests
+app.use('/api/*', (req, res, next) => {
+  console.log(`📡 API Request: ${req.method} ${req.path}`);
+  next();
+});
+
+// 🏠 Serve React frontend (static files) - AFTER API routes
 app.use(express.static(path.join(__dirname, '../frontend/build')));
 
 // API routes take precedence, then serve React app for all other routes
@@ -92,7 +90,7 @@ app.get('*', (req, res) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'API route not found' });
   }
-  
+
   // Serve React app for all non-API routes
   res.sendFile(path.join(__dirname, '../frontend/build', 'index.html'));
 });
@@ -128,7 +126,7 @@ async function initializeDatabase() {
 // 🚀 Start Server with Database
 async function startServer() {
   await initializeDatabase();
-  
+
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 BroBoard Server running at http://0.0.0.0:${PORT}`);
     console.log(`📋 API endpoints available at http://0.0.0.0:${PORT}/api/`);
