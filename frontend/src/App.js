@@ -12,6 +12,7 @@ import VerifyEmail from './pages/VerifyEmail';
 import Navbar from './components/Navbar';
 import AllTasks from './pages/AllTasks'; // Import the new AllTasks page
 import Expenses from './pages/Expenses'; // Import the new Expenses page
+import Settlement from './pages/Settlement'; // Import the Settlement page
 import Analytics from './pages/Analytics'; // Import the new Analytics page
 import './index.css';
 import { ToastContainer } from 'react-toastify'; // Import ToastContainer
