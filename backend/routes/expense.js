@@ -33,16 +33,25 @@ router.post('/', protect, async (req, res) => {
       });
     }
 
+    // Validate amount
+    const numericAmount = parseFloat(amount);
+    if (isNaN(numericAmount) || numericAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Amount must be a positive number'
+      });
+    }
+
     const expenseData = {
-      description,
-      amount: parseFloat(amount),
+      description: description.trim(),
+      amount: numericAmount,
       category: category || 'other',
       paidBy: userId,
       splitWith: splitWith || [],
       splitType: splitType || 'equal',
       customSplits: customSplits || {},
       groupCode: user.group_code,
-      notes: notes || null
+      notes: notes?.trim() || null
     };
 
     console.log('💰 Creating expense with data:', expenseData);

@@ -425,8 +425,9 @@ function Expenses() {
                   <input
                     type="text"
                     value={newExpense.description}
-                    onChange={(e) => setNewExpense({...newExpense, description: e.target.value})}
+                    onChange={(e) => setNewExpense(prev => ({...prev, description: e.target.value}))}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                    placeholder="Enter expense description"
                     required
                   />
                 </div>
@@ -438,9 +439,11 @@ function Expenses() {
                   <input
                     type="number"
                     step="0.01"
+                    min="0.01"
                     value={newExpense.amount}
-                    onChange={(e) => setNewExpense({...newExpense, amount: e.target.value})}
+                    onChange={(e) => setNewExpense(prev => ({...prev, amount: e.target.value}))}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                    placeholder="0.00"
                     required
                   />
                 </div>
@@ -528,7 +531,7 @@ function Expenses() {
                                   <span className="text-gray-400 text-sm">%</span>
                                 </div>
                               )}
-                              {newExpense.splitType === 'custom' && (
+                              {newExpense.splitType === 'exact' && (
                                 <div className="flex items-center gap-1">
                                   <span className="text-gray-400 text-sm">$</span>
                                   <input
@@ -575,7 +578,7 @@ function Expenses() {
                               <span className="text-gray-400 text-sm">%</span>
                             </div>
                           )}
-                          {newExpense.splitType === 'custom' && (
+                          {newExpense.splitType === 'exact' && (
                             <div className="flex items-center gap-1">
                               <span className="text-gray-400 text-sm">$</span>
                               <input
@@ -603,7 +606,7 @@ function Expenses() {
                     </div>
                   )}
 
-                  {newExpense.splitType === 'custom' && newExpense.amount && (
+                  {newExpense.splitType === 'exact' && newExpense.amount && (
                     <div className="mt-2 text-sm">
                       <span className={`${Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) < 0.01 ? 'text-green-400' : 'text-red-400'}`}>
                         Total: ${getTotalCustomAmount().toFixed(2)} / ${parseFloat(newExpense.amount).toFixed(2)}
@@ -683,8 +686,9 @@ function Expenses() {
                   <input
                     type="text"
                     value={newExpense.description}
-                    onChange={(e) => setNewExpense({...newExpense, description: e.target.value})}
+                    onChange={(e) => setNewExpense(prev => ({...prev, description: e.target.value}))}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                    placeholder="Enter expense description"
                     required
                   />
                 </div>
@@ -696,9 +700,11 @@ function Expenses() {
                   <input
                     type="number"
                     step="0.01"
+                    min="0.01"
                     value={newExpense.amount}
-                    onChange={(e) => setNewExpense({...newExpense, amount: e.target.value})}
+                    onChange={(e) => setNewExpense(prev => ({...prev, amount: e.target.value}))}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                    placeholder="0.00"
                     required
                   />
                 </div>
@@ -786,7 +792,7 @@ function Expenses() {
                                   <span className="text-gray-400 text-sm">%</span>
                                 </div>
                               )}
-                              {newExpense.splitType === 'custom' && (
+                              {newExpense.splitType === 'exact' && (
                                 <div className="flex items-center gap-1">
                                   <span className="text-gray-400 text-sm">$</span>
                                   <input
@@ -833,7 +839,7 @@ function Expenses() {
                               <span className="text-gray-400 text-sm">%</span>
                             </div>
                           )}
-                          {newExpense.splitType === 'custom' && (
+                          {newExpense.splitType === 'exact' && (
                             <div className="flex items-center gap-1">
                               <span className="text-gray-400 text-sm">$</span>
                               <input
@@ -861,7 +867,7 @@ function Expenses() {
                     </div>
                   )}
 
-                  {newExpense.splitType === 'custom' && newExpense.amount && (
+                  {newExpense.splitType === 'exact' && newExpense.amount && (
                     <div className="mt-2 text-sm">
                       <span className={`${Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) < 0.01 ? 'text-green-400' : 'text-red-400'}`}>
                         Total: ${getTotalCustomAmount().toFixed(2)} / ${parseFloat(newExpense.amount).toFixed(2)}
