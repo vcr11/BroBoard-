@@ -1,13 +1,19 @@
+
 import axios from 'axios';
 
 // Create API instance with proper configuration for Replit
-const API_BASE_URL = process.env.REACT_APP_API_URL || (
-  process.env.NODE_ENV === 'development' 
-    ? 'http://localhost:3000/api' 
-    : '/api'
-);
+const getBaseURL = () => {
+  if (process.env.NODE_ENV === 'production') {
+    return '/api';
+  }
+  
+  // In development, use the current hostname with port 3000
+  const hostname = window.location.hostname;
+  return `https://${hostname}:3000/api`;
+};
+
 const API = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: getBaseURL(),
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -55,6 +61,10 @@ export const authAPI = {
   login: (credentials) => API.post('/auth/login', credentials),
   register: (userData) => API.post('/auth/register', userData),
   getMe: () => API.get('/auth/me'),
+  verifyEmail: (data) => API.post('/auth/verify-email', data),
+  resendOTP: (data) => API.post('/auth/resend-otp', data),
+  forgotPassword: (data) => API.post('/auth/forgot-password', data),
+  resetPassword: (data) => API.post('/auth/reset-password', data),
 };
 
 // Group API functions
@@ -67,6 +77,7 @@ export const groupAPI = {
 export const taskAPI = {
   create: (taskData) => API.post('/tasks', taskData),
   getAll: () => API.get('/tasks'),
+  getMy: () => API.get('/tasks/my'),
   update: (id, taskData) => API.put(`/tasks/${id}`, taskData),
   delete: (id) => API.delete(`/tasks/${id}`),
 };

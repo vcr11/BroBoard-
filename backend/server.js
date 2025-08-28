@@ -39,7 +39,12 @@ if (!process.env.JWT_SECRET) {
 
 // 🔧 Middleware
 app.use(cors({
-  origin: true, // Allow all origins in development
+  origin: [
+    'https://ee7e8a19-d704-4e02-a7d4-cba8cc7dc71d-00-1v7jq868lyuul.spock.replit.dev',
+    'https://ee7e8a19-d704-4e02-a7d4-cba8cc7dc71d-00-1v7jq868lyuul.spock.replit.dev:3001',
+    'http://localhost:3001',
+    'http://localhost:3000'
+  ],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
@@ -58,12 +63,25 @@ app.get('/health', (req, res) => {
 
 // 📊 API Routes
 console.log('🔗 Registering API routes...');
+
+// Add middleware to log all API requests
+app.use('/api', (req, res, next) => {
+  console.log(`📝 API Request: ${req.method} ${req.path}`);
+  next();
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/availability', availabilityRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/group', groupRoutes);
 app.use('/api/assign-tasks', assignTasksRoutes);
+
 console.log('✅ API routes registered successfully');
+
+// Test route to verify API is working
+app.get('/api/test', (req, res) => {
+  res.json({ message: 'API is working!', timestamp: new Date().toISOString() });
+});
 
 // 🏠 Serve React frontend in production
 if (process.env.NODE_ENV === 'production') {

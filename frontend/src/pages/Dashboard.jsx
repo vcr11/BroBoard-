@@ -11,12 +11,19 @@ const Dashboard = () => {
   const fetchUserAndTasks = async () => {
     try {
       const userRes = await API.get('/auth/me');
-      setUser(userRes.data);
+      setUser(userRes.data.user || userRes.data);
 
       const tasksRes = await API.get('/tasks/my');
-      setTasks(tasksRes.data);
+      setTasks(tasksRes.data.tasks || tasksRes.data || []);
     } catch (err) {
       console.error('Error fetching dashboard data:', err);
+      
+      // If token is invalid, redirect to login
+      if (err.response?.status === 401) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        window.location.href = '/login';
+      }
     }
   };
 

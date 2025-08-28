@@ -18,49 +18,54 @@ const generateToken = (id) => {
 router.post('/register', async (req, res) => {
   try {
     const { name, email, password, groupCode } = req.body;
-
-    console.log('Registration attempt:', { name, email, groupCode });
+    console.log('📝 Registration attempt:', { name, email, groupCode });
 
     // Validation
     if (!name || !email || !password || !groupCode) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide all required fields'
+        error: 'All fields are required'
+      });
+    }
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a valid email address'
+      });
+    }
+
+    // Password validation
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        error: 'Password must be at least 6 characters long'
       });
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findByEmail(email);
     if (existingUser) {
       return res.status(400).json({
         success: false,
-        message: 'User with this email already exists'
+        error: 'User with this email already exists'
       });
     }
 
-    // Hash password
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
+    // Create new user
+    const user = await User.create({ name, email, password, groupCode });
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET);
 
-    // Create user
-    const user = await User.create({
-      name,
-      email,
-      password: hashedPassword,
-      groupCode
-    });
-
-    console.log('User created successfully:', user.email);
-
-    // Generate token
-    const token = generateToken(user._id);
+    console.log('✅ User registered successfully:', user._id);
 
     res.status(201).json({
       success: true,
       message: 'User registered successfully',
       token,
       user: {
-        id: user._id,
+        _id: user._id,
         name: user.name,
         email: user.email,
         groupCode: user.groupCode
@@ -68,11 +73,10 @@ router.post('/register', async (req, res) => {
     });
 
   } catch (error) {
-    console.error('Registration error:', error);
+    console.error('❌ Registration error:', error);
     res.status(500).json({
       success: false,
-      message: 'Server error during registration',
-      error: error.message
+      error: 'Registration failed. Please try again.'
     });
   }
 });

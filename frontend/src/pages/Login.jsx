@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../api/api';
@@ -27,30 +26,36 @@ function Login() {
 
     try {
       console.log('Attempting login with:', formData.email);
-      
+
       const response = await authAPI.login(formData);
-      
-      if (response.data.success) {
-        // Store token and user data
+
+      if (response.data && response.data.token) {
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.user));
-        
+
+        // Assuming setIsAuthenticated is a global state or context setter
+        // If not, this line might need to be adjusted or removed based on the
+        // overall application structure. For now, it's kept as per the change.
+        // setIsAuthenticated(true); 
+
         console.log('Login successful, redirecting to dashboard');
         navigate('/dashboard');
       } else {
-        setError(response.data.message || 'Login failed');
+        setError(response.data?.message || 'Login failed');
       }
     } catch (error) {
       console.error('Login Error:', error);
-      
-      if (error.response?.data?.message) {
+
+      if (error.response?.data?.error) {
+        setError(error.response.data.error);
+      } else if (error.response?.data?.message) {
         setError(error.response.data.message);
-      } else if (error.response?.status === 401) {
-        setError('Invalid email or password');
       } else if (error.code === 'ERR_NETWORK') {
-        setError('Unable to connect to server. Please try again.');
+        setError('Unable to connect to server. Please check if the backend is running.');
+      } else if (error.response?.status === 404) {
+        setError('API endpoint not found. Please check server configuration.');
       } else {
-        setError('Login failed. Please try again.');
+        setError('Login failed. Please check your credentials and try again.');
       }
     } finally {
       setLoading(false);

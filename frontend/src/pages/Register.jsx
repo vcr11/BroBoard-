@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../api/api';
@@ -15,6 +14,9 @@ function Register() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  // Destructure formData for easier access in handleSubmit
+  const { name, email, password, confirmPassword, groupCode } = formData;
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -28,50 +30,44 @@ function Register() {
     setLoading(true);
     setError('');
 
-    // Validation
-    if (formData.password !== formData.confirmPassword) {
+    // Basic validation
+    if (password !== confirmPassword) {
       setError('Passwords do not match');
       setLoading(false);
       return;
     }
 
-    if (formData.password.length < 6) {
+    if (password.length < 6) {
       setError('Password must be at least 6 characters long');
       setLoading(false);
       return;
     }
 
     try {
-      console.log('Attempting registration with:', {
-        name: formData.name,
-        email: formData.email,
-        groupCode: formData.groupCode
-      });
+      console.log('Attempting registration with:', { name, email, groupCode });
+      const response = await authAPI.register({ name, email, password, groupCode });
 
-      const response = await authAPI.register({
-        name: formData.name,
-        email: formData.email,
-        password: formData.password,
-        groupCode: formData.groupCode
-      });
-
-      if (response.data.success) {
+      if (response.data && response.data.token) {
         // Store token and user data
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.user));
-        
+
         console.log('Registration successful, redirecting to dashboard');
         navigate('/dashboard');
       } else {
-        setError(response.data.message || 'Registration failed');
+        setError(response.data?.message || 'Registration failed');
       }
     } catch (error) {
       console.error('Registration Error:', error);
-      
-      if (error.response?.data?.message) {
+
+      if (error.response?.data?.error) {
+        setError(error.response.data.error);
+      } else if (error.response?.data?.message) {
         setError(error.response.data.message);
       } else if (error.code === 'ERR_NETWORK') {
-        setError('Unable to connect to server. Please try again.');
+        setError('Unable to connect to server. Please check if the backend is running.');
+      } else if (error.response?.status === 404) {
+        setError('API endpoint not found. Please check server configuration.');
       } else {
         setError('Registration failed. Please try again.');
       }
