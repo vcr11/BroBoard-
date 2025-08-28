@@ -105,15 +105,18 @@ app.use('/api/assign-tasks', assignTasksRoutes);
 console.log('✅ API routes registered successfully');
 
 // Serve static files from frontend build
-app.use(express.static(path.join(__dirname, '../frontend/build')));
+const frontendBuildPath = path.resolve(__dirname, '../frontend/build');
+app.use(express.static(frontendBuildPath));
 
 // Catch all handler: send back React's index.html file for any non-API routes
 app.get('*', (req, res) => {
-  const indexPath = path.join(__dirname, '../frontend/build/index.html');
+  const indexPath = path.resolve(__dirname, '../frontend/build/index.html');
 
   // Check if index.html exists
   if (!fs.existsSync(indexPath)) {
     console.log('⚠️ Frontend build not found, serving fallback');
+    console.log('📁 Looking for build at:', indexPath);
+    console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
     return res.status(503).json({
       error: 'Frontend build not available',
       message: 'Please wait for the frontend to build or run: cd frontend && npm run build'
