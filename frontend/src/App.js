@@ -1,15 +1,17 @@
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Navbar from './components/Navbar';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
-import ForgotPassword from './pages/ForgotPassword';
-import VerifyEmail from './pages/VerifyEmail';
 import CreateTask from './pages/CreateTask';
 import Availability from './pages/Availability';
 import GroupMembers from './pages/GroupMembers';
 import JoinGroup from './pages/JoinGroup';
+import ForgotPassword from './pages/ForgotPassword';
+import VerifyEmail from './pages/VerifyEmail';
+import Navbar from './components/Navbar';
+import './index.css';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -24,9 +26,16 @@ function App() {
     setLoading(false);
   }, []);
 
+  // Function to handle logout
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setIsAuthenticated(false);
+  };
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-broboard-background flex items-center justify-center">
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>
       </div>
     );
@@ -34,11 +43,12 @@ function App() {
 
   return (
     <Router>
-      <div className="min-h-screen bg-broboard-background text-white">
+      <div className="min-h-screen bg-gray-900 text-white">
         {isAuthenticated && (
           <Navbar 
             isAuthenticated={isAuthenticated} 
-            setIsAuthenticated={setIsAuthenticated} 
+            setIsAuthenticated={setIsAuthenticated}
+            onLogout={handleLogout}
           />
         )}
 

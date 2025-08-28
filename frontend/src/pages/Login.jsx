@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../api/api';
 
-function Login() {
+function Login({ setIsAuthenticated }) {
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -33,10 +33,10 @@ function Login() {
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.user));
 
-        // Assuming setIsAuthenticated is a global state or context setter
-        // If not, this line might need to be adjusted or removed based on the
-        // overall application structure. For now, it's kept as per the change.
-        // setIsAuthenticated(true); 
+        // Update authentication state
+        if (typeof setIsAuthenticated === 'function') {
+          setIsAuthenticated(true);
+        }
 
         console.log('Login successful, redirecting to dashboard');
         navigate('/dashboard');

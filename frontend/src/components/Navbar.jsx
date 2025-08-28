@@ -2,36 +2,49 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-const Navbar = () => {
+const Navbar = ({ isAuthenticated, setIsAuthenticated, onLogout }) => {
   const navigate = useNavigate();
-  const isAuthenticated = !!localStorage.getItem('token');
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setIsAuthenticated(false);
     navigate('/login');
   };
 
   return (
-    <nav className="bg-[#111827] px-6 py-4 shadow-md text-white flex justify-between items-center">
+    <nav className="bg-gray-800 px-6 py-4 shadow-md text-white flex justify-between items-center">
       <div className="text-xl font-bold">
         <Link to="/" className="hover:text-blue-400 transition">
           BroBoard
         </Link>
       </div>
-
+      
       <div className="flex items-center space-x-4">
         {isAuthenticated ? (
           <>
-            <Link to="/dashboard" className="hover:text-blue-400 transition px-3 py-2 rounded">
+            <Link 
+              to="/dashboard" 
+              className="hover:text-blue-400 transition px-3 py-2 rounded"
+            >
               Dashboard
             </Link>
-            <Link to="/availability" className="hover:text-blue-400 transition px-3 py-2 rounded">
-              Availability
-            </Link>
-            <Link to="/create-task" className="hover:text-blue-400 transition px-3 py-2 rounded">
+            <Link 
+              to="/create-task" 
+              className="hover:text-blue-400 transition px-3 py-2 rounded"
+            >
               Create Task
             </Link>
-            <Link to="/group" className="hover:text-blue-400 transition px-3 py-2 rounded">
+            <Link 
+              to="/availability" 
+              className="hover:text-blue-400 transition px-3 py-2 rounded"
+            >
+              Availability
+            </Link>
+            <Link 
+              to="/group-members" 
+              className="hover:text-blue-400 transition px-3 py-2 rounded"
+            >
               Group
             </Link>
             <button
@@ -43,10 +56,16 @@ const Navbar = () => {
           </>
         ) : (
           <>
-            <Link to="/login" className="hover:text-blue-400 transition px-3 py-2 rounded">
+            <Link 
+              to="/login" 
+              className="hover:text-blue-400 transition px-3 py-2 rounded"
+            >
               Login
             </Link>
-            <Link to="/register" className="hover:text-blue-400 transition px-3 py-2 rounded">
+            <Link 
+              to="/register" 
+              className="hover:text-blue-400 transition px-3 py-2 rounded"
+            >
               Register
             </Link>
           </>
