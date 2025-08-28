@@ -339,7 +339,7 @@ router.post('/cleanup', async (req, res) => {
   }
 });
 
-// @desc    Delete specific user (development only)
+// @desc    Delete specific user (development only)  
 // @route   DELETE /api/auth/user/:email
 router.delete('/user/:email', async (req, res) => {
   try {

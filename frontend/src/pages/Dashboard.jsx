@@ -19,12 +19,12 @@ function Dashboard() {
   // ]);
   // const [draggingWidget, setDraggingWidget] = useState(null);
   // const [showQuickTaskForm, setShowQuickTaskForm] = useState(false);
-  const [quickTask, setQuickTask] = useState({ title: '', priority: 'medium' });
+  // const [quickTask, setQuickTask] = useState({ title: '', priority: 'medium' });
 
-  const [getStatusColor, setStatusColor] = useState({});
+  // const [getStatusColor, setStatusColor] = useState({});
 
   // Get current user
-  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  // const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
 
   const updateWidgetData = useCallback(() => {
     // Widget functionality temporarily disabled
