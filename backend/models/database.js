@@ -19,6 +19,9 @@ const pool = new Pool({
 async function initializeDatabase() {
   try {
     console.log('🔧 Initializing database tables...');
+    
+    // Test connection first
+    await testConnectionWithRetry();
 
     // Create users table
     await pool.query(`
@@ -178,9 +181,6 @@ global.pool = pool;
         }
       }
     };
-
-    // Test connection during initialization
-    await testConnectionWithRetry();
 
     module.exports = {
   pool,
