@@ -28,10 +28,12 @@ if (!process.env.JWT_SECRET) {
 }
 
 // Middlewares
-app.use(cors());
+app.use(cors({
+  origin: true,
+  credentials: true
+}));
 app.use(express.json());
 app.use(morgan('dev'));
-app.use('/api/group', groupRoutes);
 
 // Root Route (optional homepage/test route)
 app.get('/', (req, res) => {
