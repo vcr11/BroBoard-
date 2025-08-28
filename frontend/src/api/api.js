@@ -1,9 +1,9 @@
-
 import axios from 'axios';
 
 // Create API instance with proper configuration for Replit
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api';
 const API = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
@@ -17,7 +17,7 @@ API.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
-    
+
     console.log('API Request:', config.method?.toUpperCase(), config.url, config.data);
     return config;
   },
@@ -35,13 +35,13 @@ API.interceptors.response.use(
   },
   (error) => {
     console.error('API Error:', error.response?.status, error.response?.data || error.message);
-    
+
     if (error.response?.status === 401) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';
     }
-    
+
     return Promise.reject(error);
   }
 );
