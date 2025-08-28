@@ -54,13 +54,9 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Hash password
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
-
-    // Create new user
-    const user = await User.create({ name, email, password: hashedPassword, groupCode });
-    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET);
+    // Create new user (password will be hashed inside User.create)
+    const user = await User.create({ name, email, password, groupCode });
+    const token = generateToken(user.id || user._id);
 
     console.log('✅ User registered successfully:', user._id);
 
@@ -69,10 +65,10 @@ router.post('/register', async (req, res) => {
       message: 'User registered successfully',
       token,
       user: {
-        _id: user._id,
+        id: user.id || user._id,
         name: user.name,
         email: user.email,
-        groupCode: user.groupCode
+        groupCode: user.group_code
       }
     });
 
@@ -126,17 +122,17 @@ router.post('/login', async (req, res) => {
     console.log('User logged in successfully:', user.email);
 
     // Generate token
-    const token = generateToken(user._id);
+    const token = generateToken(user.id || user._id);
 
     res.json({
       success: true,
       message: 'Login successful',
       token,
       user: {
-        id: user._id,
+        id: user.id || user._id,
         name: user.name,
         email: user.email,
-        groupCode: user.groupCode
+        groupCode: user.group_code
       }
     });
 
@@ -159,10 +155,10 @@ router.get('/me', protect, async (req, res) => {
     res.json({
       success: true,
       user: {
-        id: user._id,
+        id: user.id || user._id,
         name: user.name,
         email: user.email,
-        groupCode: user.groupCode
+        groupCode: user.group_code
       }
     });
   } catch (error) {

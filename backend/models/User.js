@@ -17,7 +17,14 @@ class User {
     try {
       const query = 'SELECT * FROM users WHERE id = $1';
       const result = await global.pool.query(query, [id]);
-      return result.rows[0] || null;
+      const user = result.rows[0] || null;
+      
+      // Add _id field for compatibility with auth routes
+      if (user && user.id) {
+        user._id = user.id;
+      }
+      
+      return user;
     } catch (error) {
       console.error('Error in findById:', error);
       throw error;
@@ -36,7 +43,14 @@ class User {
       `;
       
       const result = await global.pool.query(query, [name, email, hashedPassword, groupCode]);
-      return result.rows[0];
+      const user = result.rows[0];
+      
+      // Add _id field for compatibility with auth routes
+      if (user && user.id) {
+        user._id = user.id;
+      }
+      
+      return user;
     } catch (error) {
       console.error('Error in create:', error);
       throw error;
@@ -56,7 +70,14 @@ class User {
       const query = `SELECT * FROM users WHERE ${whereClause}`;
       
       const result = await global.pool.query(query, values);
-      return result.rows[0] || null;
+      const user = result.rows[0] || null;
+      
+      // Add _id field for compatibility with auth routes
+      if (user && user.id) {
+        user._id = user.id;
+      }
+      
+      return user;
     } catch (error) {
       console.error('Error in findOne:', error);
       throw error;

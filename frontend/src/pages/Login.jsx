@@ -54,8 +54,10 @@ function Login() {
         setError('Unable to connect to server. Please check if the backend is running.');
       } else if (error.response?.status === 404) {
         setError('API endpoint not found. Please check server configuration.');
+      } else if (error.response?.status === 401) {
+        setError('Invalid email or password. Please check your credentials.');
       } else {
-        setError('Login failed. Please check your credentials and try again.');
+        setError('Login failed. Please try again.');
       }
     } finally {
       setLoading(false);
