@@ -147,6 +147,10 @@ class Availability {
         throw new Error('Database pool not initialized');
       }
 
+      // Generate a default week key (current week) 
+      const getCurrentWeek = require('../utils/weekKey');
+      const defaultWeekKey = getCurrentWeek();
+
       // Check if user already has availability data
       const existingQuery = 'SELECT * FROM availability WHERE user_id = $1';
       const existingResult = await global.pool.query(existingQuery, [userId]);
@@ -156,22 +160,22 @@ class Availability {
         console.log('🔄 Updating existing availability record');
         const updateQuery = `
           UPDATE availability 
-          SET availability_data = $1, updated_at = NOW()
-          WHERE user_id = $2
+          SET availability_data = $1, week_key = $2, updated_at = NOW()
+          WHERE user_id = $3
           RETURNING *
         `;
-        const result = await global.pool.query(updateQuery, [JSON.stringify(availabilityData), userId]);
+        const result = await global.pool.query(updateQuery, [JSON.stringify(availabilityData), defaultWeekKey, userId]);
         console.log('✅ Availability updated successfully');
         return result.rows[0];
       } else {
         // Create new record
         console.log('➕ Creating new availability record');
         const insertQuery = `
-          INSERT INTO availability (user_id, availability_data, created_at, updated_at)
-          VALUES ($1, $2, NOW(), NOW())
+          INSERT INTO availability (user_id, availability_data, week_key, created_at, updated_at)
+          VALUES ($1, $2, $3, NOW(), NOW())
           RETURNING *
         `;
-        const result = await global.pool.query(insertQuery, [userId, JSON.stringify(availabilityData)]);
+        const result = await global.pool.query(insertQuery, [userId, JSON.stringify(availabilityData), defaultWeekKey]);
         console.log('✅ Availability created successfully');
         return result.rows[0];
       }

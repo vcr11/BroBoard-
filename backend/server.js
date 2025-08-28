@@ -103,34 +103,24 @@ app.use('/api/group', groupRoutes);
 app.use('/api/assign-tasks', assignTasksRoutes);
 console.log('✅ API routes registered successfully');
 
-// 🏠 Serve React frontend (static files) - AFTER API routes
+// Serve static files from frontend build
 app.use(express.static(path.join(__dirname, '../frontend/build')));
 
-// API routes take precedence, then serve React app for all other routes
+// Catch all handler: send back React's index.html file for any non-API routes
 app.get('*', (req, res) => {
-  // Check if it's an API route that doesn't exist
-  if (req.path.startsWith('/api/')) {
-    return res.status(404).json({ error: 'API route not found' });
-  }
+  const indexPath = path.join(__dirname, '../frontend/build/index.html');
 
-  // Check if index.html exists before serving
-  const indexPath = path.join(__dirname, '../frontend/build', 'index.html');
-  const fs = require('fs');
-
-  if (fs.existsSync(indexPath)) {
-    res.sendFile(indexPath);
-  } else {
+  // Check if index.html exists
+  if (!fs.existsSync(indexPath)) {
     console.log('⚠️ Frontend build not found, serving fallback');
-    res.status(503).send(`
-      <html>
-        <body>
-          <h1>BroBoard</h1>
-          <p>Frontend is building... Please wait and refresh in a moment.</p>
-          <script>setTimeout(() => location.reload(), 5000);</script>
-        </body>
-      </html>
-    `);
+    return res.status(503).json({
+      error: 'Frontend build not available',
+      message: 'Please wait for the frontend to build or run: cd frontend && npm run build'
+    });
   }
+
+  console.log('📡 API Request: GET', req.path);
+  res.sendFile(indexPath);
 });
 
 // Error handling middleware
