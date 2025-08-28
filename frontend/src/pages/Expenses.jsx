@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { expenseAPI } from '../api/api';
-import MessageChat from '../components/MessageChat';
 
 function Expenses() {
   const [expenses, setExpenses] = useState([]);
@@ -20,7 +19,7 @@ function Expenses() {
     notes: ''
   });
   const [error, setError] = useState('');
-  const [selectedExpenseForChat, setSelectedExpenseForChat] = useState(null);
+  
 
   useEffect(() => {
     fetchData();
@@ -996,23 +995,7 @@ function Expenses() {
           </div>
         )}
 
-        {/* Expense Chat Modal */}
-        {selectedExpenseForChat && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-gray-800 rounded-lg p-6 w-full max-w-2xl max-h-3/4 overflow-y-auto border border-gray-700">
-              <div className="flex justify-between items-center mb-4">
-                <h2 className="text-xl font-bold text-white">Expense Discussion</h2>
-                <button
-                  onClick={() => setSelectedExpenseForChat(null)}
-                  className="text-gray-400 hover:text-white transition-colors"
-                >
-                  ✕
-                </button>
-              </div>
-              <MessageChat
-                relatedType="expense"
-                relatedId={selectedExpenseForChat.id}
-                title={selectedExpenseForChat.description}
+        at.description}
               />
             </div>
           </div>
