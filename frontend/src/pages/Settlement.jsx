@@ -17,7 +17,7 @@ function Settlement() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const calculateOptimalSettlements = (balances) => {
     const creditors = [];
