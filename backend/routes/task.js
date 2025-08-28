@@ -17,14 +17,8 @@ router.post('/', protect, async (req, res) => {
     console.log('📋 Task data:', req.body);
 
     const { title, description, priority, dueDate } = req.body;
-    const userId = req.user._id || req.user.id;
-
-    if (!userId) {
-      return res.status(401).json({
-        success: false,
-        error: 'User not authenticated'
-      });
-    }
+    const userId = req.user.id;
+    const userGroupCode = req.user.groupCode;
 
     if (!title || !description) {
       return res.status(400).json({
@@ -33,66 +27,37 @@ router.post('/', protect, async (req, res) => {
       });
     }
 
-    // Get user's group code
-    console.log('🔍 Finding user with ID:', userId);
-    const user = await User.findById(userId);
-    console.log('👤 Found user:', user);
+    const query = `
+      INSERT INTO tasks (title, description, assigned_to, created_by, priority, due_date, group_code, status)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')
+      RETURNING *
+    `;
 
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        error: 'User not found'
-      });
-    }
-
-    const taskData = {
+    const values = [
       title,
       description,
-      priority: priority || 'medium',
-      dueDate,
-      createdBy: userId,
-      groupCode: user.group_code
-    };
+      userId, // initially assigned to creator
+      userId,
+      priority || 'medium',
+      dueDate || null,
+      userGroupCode
+    ];
 
-    console.log('🎯 Creating task with data:', taskData);
-    const task = await Task.create(taskData);
-
-    if (!task) {
-      return res.status(500).json({
-        success: false,
-        error: 'Failed to create task - no task returned'
-      });
-    }
-
-    console.log('✅ Task created successfully:', task.id);
-
-    // Invalidate relevant caches
-    // Removed cache invalidation logic as caching is removed.
-
-    // Create notification for task assignment
-    if (task.assigned_to && task.assigned_to !== req.user.id) {
-      await Notification.create({
-        userId: task.assigned_to,
-        title: 'New Task Assigned',
-        message: `You have been assigned: "${task.title}"`,
-        type: 'task_assigned',
-        relatedId: task.id,
-        relatedType: 'task'
-      });
-    }
+    const result = await pool.query(query, values);
 
     res.status(201).json({
       success: true,
       message: 'Task created successfully',
-      task
+      task: result.rows[0],
+      data: {
+        task: result.rows[0]
+      }
     });
   } catch (error) {
-    console.error('❌ Create task error:', error);
-    console.error('Stack trace:', error.stack);
+    console.error('Create task error:', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to create task',
-      details: error.message
+      error: 'Failed to create task'
     });
   }
 });

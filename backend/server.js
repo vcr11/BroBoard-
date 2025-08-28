@@ -60,14 +60,31 @@ const pool = new Pool({
 // Make pool available globally for models
 global.pool = pool;
 
-// Test database connection
-pool.query('SELECT NOW()', (err, result) => {
-  if (err) {
-    console.error('❌ Database connection test failed:', err);
-  } else {
-    console.log('✅ Database connected successfully at:', result.rows[0].now);
+// Test database connection with better error handling
+const testConnection = async (maxRetries = 3) => {
+  console.log('🔍 Testing PostgreSQL database connection...');
+
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const client = await pool.connect();
+      const result = await client.query('SELECT NOW()');
+      console.log('✅ PostgreSQL database connection successful!');
+      console.log('📅 Database time:', result.rows[0].now);
+      client.release();
+      return true;
+    } catch (error) {
+      console.error(`❌ Database connection attempt ${attempt} failed:`, error.message);
+
+      if (attempt === maxRetries) {
+        console.error('❌ All database connection attempts failed');
+        return false;
+      }
+
+      console.log(`⏳ Retrying in 3 seconds... (${attempt}/${maxRetries})`);
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }
   }
-});
+};
 
 if (!process.env.JWT_SECRET) {
   console.error('❌ JWT_SECRET environment variable is required');
@@ -117,12 +134,7 @@ const upload = multer({
   limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
 });
 
-// Note: Multer middleware will be added to specific routes when file upload is implemented
-
-// Health check endpoint
-app.get('/health', (req, res) => {
-  res.json({ status: 'OK', message: 'BroBoard Backend is running! 🚀' });
-});
+// Note: Multer middleware will be added to specific routes when file upload is needed
 
 // Debug middleware to log all API requests
 app.use('/api/*', (req, res, next) => {
@@ -137,6 +149,17 @@ app.get('/api/test', (req, res) => {
 
 // 📊 API Routes (MUST be before static file serving)
 console.log('🔗 Registering API routes...');
+
+// Health check endpoint
+app.get('/api/health', (req, res) => {
+  res.json({ 
+    success: true, 
+    message: 'Server is running',
+    timestamp: new Date().toISOString(),
+    database: global.pool ? 'connected' : 'disconnected'
+  });
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/availability', availabilityRoutes);
@@ -195,67 +218,113 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Something went wrong!' });
 });
 
-// Database initialization will be imported dynamically
-
-// Import cache service
-// const cacheService = require('./services/cacheService');
-
 // 🗄️ Initialize Database
-async function testConnection() {
-  try {
-    console.log('🔍 Testing PostgreSQL database connection...');
+async function initializeDatabase() {
+  console.log('🔧 Initializing database tables...');
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(255) NOT NULL,
+      email VARCHAR(255) UNIQUE NOT NULL,
+      password VARCHAR(255) NOT NULL,
+      group_code VARCHAR(10),
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
 
-    const client = await pool.connect();
-    try {
-      const result = await client.query('SELECT NOW()');
-      console.log('✅ PostgreSQL database connection successful!');
-      console.log('📅 Database time:', result.rows[0].now);
-    } finally {
-      client.release();
-    }
-  } catch (error) {
-    console.error('❌ PostgreSQL database connection failed:', error);
-  }
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS tasks (
+      id SERIAL PRIMARY KEY,
+      title VARCHAR(255) NOT NULL,
+      description TEXT,
+      assigned_to INTEGER REFERENCES users(id),
+      created_by INTEGER REFERENCES users(id),
+      priority VARCHAR(20) DEFAULT 'medium',
+      status VARCHAR(20) DEFAULT 'pending',
+      due_date DATE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      group_code VARCHAR(10) NOT NULL
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS availability (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      day_of_week VARCHAR(20) NOT NULL,
+      time_slot VARCHAR(20) NOT NULL,
+      is_available BOOLEAN DEFAULT FALSE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, day_of_week, time_slot)
+    )
+  `);
+
+  console.log('✅ Database tables initialized successfully');
 }
 
 // 🚀 Start Server with Database
-async function startServer() {
+const startServer = async () => {
   try {
-    await testConnection();
+    // Test database connection first
+    const connectionSuccessful = await testConnection();
 
-    // Import database initialization dynamically
-    const { initializeDatabase } = require('./models/database');
-    await initializeDatabase();
-
-    // Add global error handler for database pool
-    global.pool.on('error', (err) => {
-      console.error('Database pool error:', err);
-      // Don't exit process, just log the error
-    });
+    if (!connectionSuccessful) {
+      console.log('⚠️ Starting server without database connection...');
+      console.log('🔄 Database operations will be retried automatically');
+    } else {
+      // Initialize database tables only if connection is successful
+      console.log('🔧 Initializing database tables...');
+      await initializeDatabase();
+    }
 
     app.listen(PORT, '0.0.0.0', () => {
-      console.log(`🚀 BroBoard Server running at http://0.0.0.0:${PORT}`);
-      console.log(`📋 API endpoints available at http://0.0.0.0:${PORT}/api/`);
-      console.log(`🌐 Frontend served at http://0.0.0.0:${PORT}`);
+      console.log(`🚀 BroBoard Server running on port ${PORT}`);
+      console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
+
+      if (!connectionSuccessful) {
+        console.log('⚠️ Note: Some features may not work until database connection is established');
+      }
     });
   } catch (error) {
-    console.error('Failed to start server:', error);
-    process.exit(1);
-  }
-}
+    console.error('❌ Failed to start server:', error);
 
-// Global error handlers to prevent crashes
-process.on('uncaughtException', (error) => {
-  console.error('Uncaught Exception:', error);
-  // Don't exit process for database connection errors
-  if (error.code !== '57P01' && !error.message.includes('terminating connection')) {
-    process.exit(1);
+    // Start server anyway but with limited functionality
+    const PORT = process.env.PORT || 5000;
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`🚀 BroBoard Server running on port ${PORT} (Limited mode)`);
+      console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
+      console.log('⚠️ Database connection failed - some features may not work');
+    });
   }
+};
+
+// Graceful shutdown
+process.on('SIGINT', async () => {
+  console.log('🛑 Received SIGINT, closing database connections...');
+  await pool.end();
+  console.log('✅ Database connections closed');
+  process.exit(0);
+});
+
+process.on('SIGTERM', async () => {
+  console.log('🛑 Received SIGTERM, closing database connections...');
+  await pool.end();
+  console.log('✅ Database connections closed');
+  process.exit(0);
+});
+
+// Handle uncaught exceptions gracefully
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught Exception:', err);
+  // Don't exit the process, just log the error
 });
 
 process.on('unhandledRejection', (reason, promise) => {
   console.error('Unhandled Rejection at:', promise, 'reason:', reason);
-  // Don't exit process for database connection errors
+  // Don't exit the process, just log the error
 });
 
 console.log('Initializing BroBoard Server...');

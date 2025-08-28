@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 
 import SmartNotifications from './SmartNotifications';
+import { checkConnection } from '../api/api';
 
 function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
+  const [user, setUser] = useState(null);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [connectionStatus, setConnectionStatus] = useState('checking');
   const navigate = useNavigate();
+  const menuRef = useRef(null);
 
   const handleLogout = () => {
     if (onLogout) {
@@ -12,6 +17,43 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
     }
     navigate('/login');
   };
+
+  useEffect(() => {
+    // Get user from localStorage
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
+    }
+
+    // Check connection status
+    const checkConnectionStatus = async () => {
+      try {
+        const result = await checkConnection();
+        setConnectionStatus(result.connected ? 'connected' : 'disconnected');
+      } catch (error) {
+        setConnectionStatus('disconnected');
+      }
+    };
+
+    checkConnectionStatus();
+
+    // Check connection every 30 seconds
+    const intervalId = setInterval(checkConnectionStatus, 30000);
+
+    // Close menu when clicking outside
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setShowUserMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      clearInterval(intervalId);
+    };
+  }, []);
+
 
   if (!isAuthenticated) {
     return null;
@@ -75,6 +117,24 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
           </div>
 
           <div className="flex items-center gap-4">
+            {/* Connection Status */}
+            <div className="flex items-center space-x-2">
+              <div className={`w-2 h-2 rounded-full ${
+                connectionStatus === 'connected' ? 'bg-green-400 animate-pulse' :
+                connectionStatus === 'disconnected' ? 'bg-red-400' :
+                'bg-yellow-400 animate-pulse'
+              }`}></div>
+              <span className={`text-xs hidden sm:block ${
+                connectionStatus === 'connected' ? 'text-green-400' :
+                connectionStatus === 'disconnected' ? 'text-red-400' :
+                'text-yellow-400'
+              }`}>
+                {connectionStatus === 'connected' ? 'Connected' :
+                 connectionStatus === 'disconnected' ? 'Disconnected' :
+                 'Connecting...'}
+              </span>
+            </div>
+
             <SmartNotifications />
             <button
               onClick={handleLogout}

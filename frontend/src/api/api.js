@@ -1,7 +1,11 @@
 import axios from 'axios';
 
 // Base API configuration
-const API_BASE_URL = process.env.REACT_APP_API_URL || '/api';
+const API_BASE_URL = process.env.REACT_APP_API_URL || (
+  window.location.hostname === 'localhost' 
+    ? 'http://localhost:5000/api' 
+    : `${window.location.protocol}//${window.location.hostname}:5000/api`
+);
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -53,6 +57,17 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+// Add connection status check
+export const checkConnection = async () => {
+  try {
+    const response = await api.get('/health');
+    return { connected: true, data: response.data };
+  } catch (error) {
+    console.error('Connection check failed:', error);
+    return { connected: false, error: error.message };
+  }
+};
 
 // Group API functions
 const groupAPI = {
