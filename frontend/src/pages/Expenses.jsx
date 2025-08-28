@@ -19,7 +19,7 @@ function Expenses() {
     notes: ''
   });
   const [error, setError] = useState('');
-  
+
 
   useEffect(() => {
     fetchData();
@@ -271,7 +271,6 @@ function Expenses() {
 
   const calculateEqualSplit = () => {
     const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-    const currentUserId = currentUser.id;
 
     // Ensure splitWith includes the current user if they are paying and splitType is 'equal'
     const participants = [currentUser.id, ...newExpense.splitWith];

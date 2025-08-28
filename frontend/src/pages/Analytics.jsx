@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { expenseAPI, taskAPI } from '../api/api';
 
 function Analytics() {
@@ -8,11 +8,7 @@ function Analytics() {
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('7days');
 
-  useEffect(() => {
-    fetchAnalytics();
-  }, [timeRange]);
-
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -32,7 +28,11 @@ function Analytics() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [timeRange]); // Added timeRange as a dependency
+
+  useEffect(() => {
+    fetchAnalytics();
+  }, [fetchAnalytics]);
 
   const calculateProductivityMetrics = (expenseData, taskData) => {
     const metrics = {

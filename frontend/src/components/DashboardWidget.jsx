@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 
 const DashboardWidget = ({ widget, onMove, onResize, isDragging, onDragStart, onDragEnd }) => {
-  const [isResizing, setIsResizing] = useState(false);
+  const [isResizing] = useState(false);
 
   const handleDragStart = (e) => {
     if (isResizing) return;

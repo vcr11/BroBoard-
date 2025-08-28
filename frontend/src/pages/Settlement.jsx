@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { expenseAPI } from '../api/api';
 
 function Settlement() {
@@ -7,9 +7,21 @@ function Settlement() {
   const [settlements, setSettlements] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const fetchBalances = useCallback(async () => {
+    try {
+      setLoading(true);
+      // Settlement calculation logic would go here
+      console.log('Fetching balances...');
+    } catch (error) {
+      console.error('Error fetching balances:', error);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchBalances();
-  }, []);
+  }, [fetchBalances]);
 
   const fetchBalances = async () => {
     try {

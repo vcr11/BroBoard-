@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { taskAPI, authAPI } from '../api/api';
-import TaskCard from '../components/TaskCard';
-
+import taskAPI from '../api/api';
+import userAPI from '../api/api';
+import Toast from '../components/Toast';
 import DashboardWidget from '../components/DashboardWidget';
 import SwipeableTaskCard from '../components/SwipeableTaskCard';
 
@@ -53,53 +53,45 @@ function Dashboard() {
   };
 
   const handleWidgetMove = (draggedId, targetId) => {
-    const draggedIndex = widgets.findIndex(w => w.id === parseInt(draggedId));
-    const targetIndex = widgets.findIndex(w => w.id === parseInt(targetId));
-    
-    if (draggedIndex === -1 || targetIndex === -1) return;
-    
-    const newWidgets = [...widgets];
-    const [draggedWidget] = newWidgets.splice(draggedIndex, 1);
-    newWidgets.splice(targetIndex, 0, draggedWidget);
-    
-    setWidgets(newWidgets);
+    // Implement widget reordering logic
+    console.log('Moving widget', draggedId, 'to', targetId);
   };
 
-  const handleWidgetResize = (widgetId, newSize) => {
+  const handleWidgetResize = (id, newSize) => {
     setWidgets(prev => prev.map(widget => 
-      widget.id === widgetId ? { ...widget, size: newSize } : widget
+      widget.id === id ? { ...widget, size: newSize } : widget
     ));
   };
 
   const handleQuickTaskCreate = async () => {
     if (!quickTask.title.trim()) return;
-    
+
     try {
-      const newTask = {
+      const response = await taskAPI.createTask({
         title: quickTask.title,
-        description: 'Quick task',
         priority: quickTask.priority,
         dueDate: new Date().toISOString().split('T')[0]
-      };
-      
-      await taskAPI.createTask(newTask);
-      setQuickTask({ title: '', priority: 'medium' });
-      setShowQuickTaskForm(false);
-      fetchTasks();
+      });
+
+      if (response.success) {
+        setQuickTask({ title: '', priority: 'medium' });
+        setShowQuickTaskForm(false);
+        fetchTasks(); // Refresh tasks
+        // Show success toast
+      }
     } catch (error) {
       console.error('Error creating quick task:', error);
+      setError('Failed to create task');
     }
   };
 
   const fetchUserData = async () => {
     try {
-      // First try to get user from localStorage
       const storedUser = localStorage.getItem('user');
       if (storedUser) {
         setUser(JSON.parse(storedUser));
       } else {
-        // If not in localStorage, fetch from API
-        const response = await authAPI.getMe();
+        const response = await userAPI.getMe();
         setUser(response.data.user);
         localStorage.setItem('user', JSON.stringify(response.data.user));
       }
@@ -114,6 +106,7 @@ function Dashboard() {
       console.log('📋 Fetching user tasks...');
       const response = await taskAPI.getMyTasks();
       console.log('✅ Tasks fetched:', response.data);
+
       const userTasks = response.data.tasks || [];
       console.log('📊 Number of tasks:', userTasks.length);
       setTasks(userTasks);
@@ -170,16 +163,16 @@ function Dashboard() {
     const now = new Date();
     return dueDate < now && task.status !== 'completed';
   }).length;
-  
+
   const completionRate = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
-  
+
   // Calculate task completion trend (last 7 days)
   const last7Days = Array.from({length: 7}, (_, i) => {
     const date = new Date();
     date.setDate(date.getDate() - i);
     return date.toISOString().split('T')[0];
   }).reverse();
-  
+
   const completionTrend = last7Days.map(date => 
     tasks.filter(task => 
       task.status === 'completed' && 

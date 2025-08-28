@@ -319,11 +319,26 @@ process.on('SIGTERM', async () => {
 // Handle uncaught exceptions gracefully
 process.on('uncaughtException', (err) => {
   console.error('Uncaught Exception:', err);
+  
+  // If it's a database connection error, try to reconnect
+  if (err.code === '57P01' || err.message.includes('terminating connection')) {
+    console.log('🔄 Database connection interrupted, attempting to reconnect...');
+    // The pool will automatically handle reconnection on next query
+    return;
+  }
+  
   // Don't exit the process, just log the error
 });
 
 process.on('unhandledRejection', (reason, promise) => {
   console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  
+  // If it's a database connection error, log it but don't crash
+  if (reason && (reason.code === '57P01' || reason.message?.includes('terminating connection'))) {
+    console.log('🔄 Database connection promise rejected, pool will reconnect automatically');
+    return;
+  }
+  
   // Don't exit the process, just log the error
 });
 

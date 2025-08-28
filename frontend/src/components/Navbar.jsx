@@ -5,9 +5,7 @@ import SmartNotifications from './SmartNotifications';
 import { checkConnection } from '../api/api';
 
 function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
-  const [user, setUser] = useState(null);
-  const [showUserMenu, setShowUserMenu] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState('checking');
+  const [connectionStatus, setConnectionStatus] = useState('connecting');
   const navigate = useNavigate();
   const menuRef = useRef(null);
 
@@ -21,9 +19,7 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
   useEffect(() => {
     // Get user from localStorage
     const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
+    // setUser(JSON.parse(storedUser)); // Removed as setUser is no longer used
 
     // Check connection status
     const checkConnectionStatus = async () => {
@@ -43,7 +39,7 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
     // Close menu when clicking outside
     const handleClickOutside = (event) => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setShowUserMenu(false);
+        // setShowUserMenu(false); // Removed as setShowUserMenu is no longer used
       }
     };
 

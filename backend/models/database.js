@@ -1,6 +1,6 @@
 const { Pool } = require('pg');
 
-// Initialize PostgreSQL connection
+// Initialize PostgreSQL connection with better error handling
 const pool = new Pool({
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
@@ -8,14 +8,19 @@ const pool = new Pool({
       port: process.env.DB_PORT,
       database: process.env.DB_NAME,
       ssl: {
-        rejectUnauthorized: false // Required for cloud PostgreSQL instances like Render
+        rejectUnauthorized: false // Required for cloud PostgreSQL instances like Neon
       },
-      max: 20,
-      idleTimeoutMillis: 30000,
+      max: 10, // Reduced for better connection management
+      min: 0, // Allow pool to scale down to 0
+      idleTimeoutMillis: 10000, // Reduced idle timeout for Neon's compute lifecycle
       connectionTimeoutMillis: 10000,
+      acquireTimeoutMillis: 30000,
       // Add connection retry and error handling
       keepAlive: true,
-      keepAliveInitialDelayMillis: 10000,
+      keepAliveInitialDelayMillis: 5000,
+      // Handle connection interruptions gracefully
+      statement_timeout: 30000,
+      query_timeout: 30000
     });
 
 async function initializeDatabase() {
@@ -166,7 +171,20 @@ global.pool = pool;
 
     // Add error event handler to prevent crashes
     pool.on('error', (err) => {
-      console.error('Unexpected error on idle client:', err);
+      if (err.code === '57P01' || err.message.includes('terminating connection')) {
+        console.log('🔄 Database connection terminated (Neon compute sleep), will reconnect on next query');
+      } else {
+        console.error('Unexpected error on idle client:', err);
+      }
+    });
+
+    // Handle connection events
+    pool.on('connect', (client) => {
+      console.log('✅ New database client connected');
+    });
+
+    pool.on('remove', (client) => {
+      console.log('🔌 Database client removed from pool');
     });
 
     // Test the connection with retry logic
