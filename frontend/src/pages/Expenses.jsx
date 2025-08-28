@@ -48,19 +48,18 @@ function Expenses() {
   const handleAddExpense = async (e) => {
     e.preventDefault();
     try {
-      const formData = new FormData();
-      formData.append('description', newExpense.description);
-      formData.append('amount', newExpense.amount);
-      formData.append('category', newExpense.category);
-      formData.append('splitType', newExpense.splitType);
-      formData.append('splitWith', JSON.stringify(newExpense.splitWith));
-      formData.append('customSplits', JSON.stringify(newExpense.customSplits));
-      formData.append('notes', newExpense.notes);
-      if (newExpense.receipt) {
-        formData.append('receipt', newExpense.receipt);
-      }
+      const expenseData = {
+        description: newExpense.description,
+        amount: newExpense.amount,
+        category: newExpense.category,
+        splitType: newExpense.splitType,
+        splitWith: newExpense.splitWith,
+        customSplits: newExpense.customSplits,
+        notes: newExpense.notes
+      };
 
-      await expenseAPI.createExpense(formData);
+      console.log('Sending expense data:', expenseData);
+      await expenseAPI.createExpense(expenseData);
       setShowAddExpense(false);
       setNewExpense({
         description: '',
@@ -98,19 +97,17 @@ function Expenses() {
   const handleUpdateExpense = async (e) => {
     e.preventDefault();
     try {
-      const formData = new FormData();
-      formData.append('description', newExpense.description);
-      formData.append('amount', newExpense.amount);
-      formData.append('category', newExpense.category);
-      formData.append('splitType', newExpense.splitType);
-      formData.append('splitWith', JSON.stringify(newExpense.splitWith));
-      formData.append('customSplits', JSON.stringify(newExpense.customSplits));
-      formData.append('notes', newExpense.notes);
-      if (newExpense.receipt) {
-        formData.append('receipt', newExpense.receipt);
-      }
+      const expenseData = {
+        description: newExpense.description,
+        amount: newExpense.amount,
+        category: newExpense.category,
+        splitType: newExpense.splitType,
+        splitWith: newExpense.splitWith,
+        customSplits: newExpense.customSplits,
+        notes: newExpense.notes
+      };
 
-      await expenseAPI.updateExpense(editingExpense.id, formData);
+      await expenseAPI.updateExpense(editingExpense.id, expenseData);
       setShowEditExpense(false);
       setEditingExpense(null);
       setNewExpense({
