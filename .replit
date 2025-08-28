@@ -26,6 +26,10 @@ mode = "parallel"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
+args = "cd frontend && npm install && npm run build"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
 args = "cd backend && npm install && node server.js"
 
 [[ports]]
