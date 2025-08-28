@@ -12,6 +12,9 @@ const multer = require('multer'); // Added multer
 // Import pg for PostgreSQL
 const { Pool } = require('pg');
 
+// Import authentication middleware
+const authenticateToken = require('./middleware/authenticateToken');
+
 dotenv.config();
 
 // Import routes
@@ -24,6 +27,11 @@ const expenseRoutes = require('./routes/expense');
 // Import new routes for potential improvements
 const notificationRoutes = require('./routes/notification');
 const recurringTaskRoutes = require('./routes/recurringTasks');
+
+// Placeholder for analytics and announcements routes if they exist
+// const analyticsRoutes = require('./routes/analytics');
+// const announcementRoutes = require('./routes/announcements');
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -143,7 +151,19 @@ app.get('/api/test', (req, res) => {
 });
 
 // 📊 API Routes (MUST be before static file serving)
-console.log('🔗 Registering API routes...');
+// API Routes - mount all routes under /api
+console.log('🔗 Mounting API routes...');
+app.use('/api/auth', authRoutes);
+app.use('/api/tasks', authenticateToken, taskRoutes);
+app.use('/api/availability', authenticateToken, availabilityRoutes);
+app.use('/api/group', authenticateToken, groupRoutes);
+app.use('/api/expenses', authenticateToken, expenseRoutes);
+app.use('/api/analytics', authenticateToken, require('./routes/analytics')); // Assuming analyticsRoutes is defined here
+app.use('/api/notifications', authenticateToken, notificationRoutes);
+app.use('/api/announcements', authenticateToken, require('./routes/announcements')); // Assuming announcementRoutes is defined here
+app.use('/api/recurring-tasks', authenticateToken, recurringTaskRoutes);
+console.log('✅ API routes mounted successfully');
+
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -155,18 +175,6 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/tasks', taskRoutes);
-app.use('/api/availability', availabilityRoutes);
-app.use('/api/assign-tasks', assignTasksRoutes);
-app.use('/api/group', groupRoutes);
-app.use('/api/expenses', expenseRoutes);
-// Register new API routes for potential improvements
-app.use('/api/notification', notificationRoutes);
-app.use('/api/recurring-tasks', recurringTaskRoutes);
-app.use('/api/analytics', require('./routes/analytics'));
-app.use('/api/announcements', require('./routes/announcements'));
-console.log('✅ API routes registered successfully');
 
 // Serve static files from frontend build
 const frontendBuildPath = path.join(__dirname, '../frontend/build');

@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
 
-// Wait for DOM to be fully loaded
-document.addEventListener('DOMContentLoaded', function() {
+// Initialize the React app
+function initializeApp() {
   const container = document.getElementById('root');
   
   if (!container) {
@@ -13,9 +13,6 @@ document.addEventListener('DOMContentLoaded', function() {
     return;
   }
 
-  // Clear any existing content
-  container.innerHTML = '';
-  
   try {
     const root = createRoot(container);
     root.render(
@@ -23,32 +20,47 @@ document.addEventListener('DOMContentLoaded', function() {
         <App />
       </React.StrictMode>
     );
-    console.log('React app initialized successfully');
+    console.log('✅ React app initialized successfully');
   } catch (error) {
-    console.error('Failed to initialize React app:', error);
-    container.innerHTML = '<div style="color: white; padding: 20px; text-align: center;">Failed to load application. Please refresh the page.</div>';
+    console.error('❌ Failed to initialize React app:', error);
+    container.innerHTML = `
+      <div style="
+        color: white; 
+        padding: 20px; 
+        text-align: center; 
+        background: #1f2937; 
+        min-height: 100vh; 
+        display: flex; 
+        align-items: center; 
+        justify-content: center;
+        flex-direction: column;
+      ">
+        <h1 style="font-size: 24px; margin-bottom: 16px;">⚠️ Application Error</h1>
+        <p>Failed to load BroBoard. Please refresh the page.</p>
+        <button 
+          onclick="window.location.reload()" 
+          style="
+            margin-top: 16px; 
+            padding: 8px 16px; 
+            background: #059669; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer;
+          "
+        >
+          Refresh Page
+        </button>
+      </div>
+    `;
   }
-});
+}
 
-// Fallback if DOMContentLoaded already fired
+// Wait for DOM to be ready
 if (document.readyState === 'loading') {
-  // DOMContentLoaded has not fired yet
+  document.addEventListener('DOMContentLoaded', initializeApp);
 } else {
-  // DOMContentLoaded has already fired
-  const container = document.getElementById('root');
-  if (container && !container.hasChildNodes()) {
-    try {
-      const root = createRoot(container);
-      root.render(
-        <React.StrictMode>
-          <App />
-        </React.StrictMode>
-      );
-      console.log('React app initialized successfully (fallback)');
-    } catch (error) {
-      console.error('Failed to initialize React app (fallback):', error);
-    }
-  }
+  initializeApp();
 }
 
 // Register service worker for PWA
@@ -56,10 +68,10 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js')
       .then((registration) => {
-        console.log('SW registered: ', registration);
+        console.log('✅ Service Worker registered:', registration);
       })
       .catch((registrationError) => {
-        console.log('SW registration failed: ', registrationError);
+        console.log('❌ Service Worker registration failed:', registrationError);
       });
   });
 }

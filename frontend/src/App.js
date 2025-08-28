@@ -35,6 +35,8 @@ function App() {
       const token = localStorage.getItem('token');
       const user = localStorage.getItem('user');
 
+      console.log('🔍 Validating session..., token exists:', !!token, 'user exists:', !!user);
+
       if (token && user) {
         try {
           // Validate token by making a request to /me endpoint
@@ -45,41 +47,50 @@ function App() {
             }
           });
 
+          console.log('🔍 Session validation response status:', response.status);
+
           if (response.ok) {
             const data = await response.json();
             if (data.success && data.user) {
               // Update user data in case anything changed
               localStorage.setItem('user', JSON.stringify(data.user));
               setIsAuthenticated(true);
+              console.log('✅ Session validated successfully');
             } else {
               throw new Error('Invalid user data');
             }
           } else if (response.status === 401) {
+            console.log('🔄 Token invalid, attempting refresh...');
             // Token expired or invalid, try to refresh
-            const userData = JSON.parse(user);
-            const refreshResponse = await fetch('/api/auth/refresh', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({ userId: userData.id })
-            });
+            try {
+              const userData = JSON.parse(user);
+              const refreshResponse = await fetch('/api/auth/refresh', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ userId: userData.id })
+              });
 
-            if (refreshResponse.ok) {
-              const refreshData = await refreshResponse.json();
-              if (refreshData.success && refreshData.token) {
-                localStorage.setItem('token', refreshData.token);
-                localStorage.setItem('user', JSON.stringify(refreshData.user));
-                setIsAuthenticated(true);
-                console.log('✅ Session restored with refreshed token');
+              if (refreshResponse.ok) {
+                const refreshData = await refreshResponse.json();
+                if (refreshData.success && refreshData.token) {
+                  localStorage.setItem('token', refreshData.token);
+                  localStorage.setItem('user', JSON.stringify(refreshData.user));
+                  setIsAuthenticated(true);
+                  console.log('✅ Session restored with refreshed token');
+                } else {
+                  throw new Error('Token refresh failed');
+                }
               } else {
                 throw new Error('Token refresh failed');
               }
-            } else {
-              throw new Error('Token refresh failed');
+            } catch (refreshError) {
+              console.log('❌ Token refresh failed:', refreshError.message);
+              throw refreshError;
             }
           } else {
-            throw new Error('Session validation failed');
+            throw new Error(`Session validation failed: ${response.status}`);
           }
         } catch (error) {
           console.log('❌ Session validation failed:', error.message);
@@ -88,6 +99,7 @@ function App() {
           setIsAuthenticated(false);
         }
       } else {
+        console.log('ℹ️ No stored session found');
         setIsAuthenticated(false);
       }
       setLoading(false);

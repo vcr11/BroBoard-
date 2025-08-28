@@ -1,11 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import taskAPI from '../api/api';
-import userAPI from '../api/api';
-import Toast from '../components/Toast';
+import { taskAPI, userAPI } from '../api/api';
 import TaskCard from '../components/TaskCard';
-// import DashboardWidget from '../components/DashboardWidget';
-// import SwipeableTaskCard from '../components/SwipeableTaskCard';
 
 function Dashboard() {
   const navigate = useNavigate();

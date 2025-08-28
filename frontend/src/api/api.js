@@ -10,44 +10,77 @@ const api = axios.create({
   },
 });
 
-// Request interceptor to add auth token
+// Request interceptor to add token
 api.interceptors.request.use(
   (config) => {
-    console.log('API Request:', config.method?.toUpperCase(), config.url, config.data);
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
+    // Log the request
+    console.log('API Request:', config.method?.toUpperCase(), config.url, config.data || null);
+
     return config;
   },
   (error) => {
-    console.error('Request Error:', error);
+    console.error('API Request Error:', error);
     return Promise.reject(error);
   }
 );
 
-// Response interceptor for error handling
+// Response interceptor to handle token expiration
 api.interceptors.response.use(
   (response) => {
     console.log('API Response:', response.status, response.data);
     return response;
   },
-  (error) => {
-    console.error('API Error:', error.response?.status, error.response?.data);
+  async (error) => {
+    console.error('API Response Error:', error.response?.status, error.response?.data);
 
-    // Handle authentication errors
     if (error.response?.status === 401) {
-      const errorMessage = error.response?.data?.message;
-      if (errorMessage === 'Token expired' || errorMessage === 'Invalid token' || errorMessage === 'Authentication failed') {
+      const originalRequest = error.config;
+
+      // Don't retry if this is already a retry or if it's a login request
+      if (originalRequest._retry || originalRequest.url?.includes('/auth/login')) {
         console.log('Authentication failed, clearing session...');
         localStorage.removeItem('token');
         localStorage.removeItem('user');
-
-        // Only redirect if not already on login page
-        if (window.location.pathname !== '/' && window.location.pathname !== '/login') {
-          window.location.href = '/';
-        }
+        window.location.href = '/login';
+        return Promise.reject(error);
       }
+
+      // Try to refresh token
+      try {
+        const user = localStorage.getItem('user');
+        if (user) {
+          const userData = JSON.parse(user);
+          const refreshResponse = await fetch('/api/auth/refresh', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ userId: userData.id })
+          });
+
+          if (refreshResponse.ok) {
+            const refreshData = await refreshResponse.json();
+            if (refreshData.success && refreshData.token) {
+              localStorage.setItem('token', refreshData.token);
+              originalRequest.headers.Authorization = `Bearer ${refreshData.token}`;
+              originalRequest._retry = true;
+              return api(originalRequest);
+            }
+          }
+        }
+      } catch (refreshError) {
+        console.error('Token refresh failed:', refreshError);
+      }
+
+      console.log('Authentication failed, clearing session...');
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
     }
 
     return Promise.reject(error);

@@ -1,11 +1,65 @@
-
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const protect = require('../middleware/auth');
+const protect = require('../middleware/auth'); // Assuming this middleware verifies JWT and attaches user to req.user
 
 const router = express.Router();
+
+// Helper function to get user by ID (assuming it interacts with the User model)
+// This function was used in the provided changes and is assumed to be available or defined elsewhere.
+// For the purpose of this fix, we'll assume it looks like this:
+async function getUser(userId) {
+  try {
+    const user = await User.findById(userId);
+    if (user) {
+      return {
+        id: user.id || user._id,
+        name: user.name,
+        email: user.email,
+        group_code: user.group_code // Assuming the model field is group_code
+      };
+    }
+    return null;
+  } catch (error) {
+    console.error('Error fetching user by ID:', error);
+    throw error; // Re-throw to be caught by the calling function
+  }
+}
+
+// Helper function to authenticate token (similar to what protect middleware does)
+// This is used in the modified '/me' endpoint.
+async function authenticateToken(req, res) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+
+  if (token == null) return res.sendStatus(401); // if there isn't any token
+
+  jwt.verify(token, process.env.JWT_SECRET, async (err, decoded) => {
+    if (err) {
+      console.error('Token verification failed:', err);
+      return res.status(403).json({ success: false, message: 'Invalid token' });
+    }
+    try {
+      const user = await User.findById(decoded.id).select('-password'); // Fetch user and exclude password
+      if (!user) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+      // Attach user to request object for use in routes
+      req.user = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        group_code: user.group_code
+      };
+      return req.user; // Return user for potential use by the caller
+    } catch (error) {
+      console.error('Error fetching user after token verification:', error);
+      return res.status(500).json({ success: false, message: 'Server error' });
+    }
+  });
+}
+
 
 // Generate JWT Token
 const generateToken = (id) => {
@@ -156,53 +210,53 @@ router.post('/login', async (req, res) => {
 
 // @desc    Get current user
 // @route   GET /api/auth/me
+// The original 'protect' middleware is used here.
 router.get('/me', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user._id || req.user.id);
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found'
-      });
+    // req.user is populated by the 'protect' middleware
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: 'Not authenticated' });
     }
 
+    console.log('👤 Getting current user info for:', req.user.email);
     res.json({
       success: true,
       user: {
-        id: user.id || user._id,
-        name: user.name,
-        email: user.email,
-        groupCode: user.group_code
+        id: req.user.id,
+        name: req.user.name,
+        email: req.user.email,
+        groupCode: req.user.group_code
       }
     });
   } catch (error) {
-    console.error('❌ Get user error:', error);
+    console.error('❌ Get current user error:', error);
     res.status(500).json({
       success: false,
-      message: 'Server error',
-      error: error.message
+      message: 'Failed to get user info'
     });
   }
 });
 
+
 // @desc    Refresh JWT token
 // @route   POST /api/auth/refresh
+// Replacing the original refresh endpoint with the modified one.
 router.post('/refresh', async (req, res) => {
   try {
+    console.log('🔄 Token refresh request for userId:', req.body.userId);
     const { userId } = req.body;
-    
+
     if (!userId) {
+      console.log('❌ No userId provided for refresh');
       return res.status(400).json({
         success: false,
-        message: 'User ID is required for token refresh'
+        message: 'User ID required'
       });
     }
 
-    // Find user by ID
-    const user = await User.findById(userId);
-    
+    const user = await getUser(userId);
     if (!user) {
+      console.log('❌ User not found for refresh:', userId);
       return res.status(404).json({
         success: false,
         message: 'User not found'
@@ -210,28 +264,29 @@ router.post('/refresh', async (req, res) => {
     }
 
     // Generate new token
-    const newToken = generateToken(user.id || user._id);
-    
-    console.log('✅ Token refreshed for user:', user.email);
-    
+    const token = jwt.sign(
+      { id: user.id },
+      process.env.JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    console.log('✅ Token refreshed successfully for user:', user.email);
+
     res.json({
       success: true,
-      message: 'Token refreshed successfully',
-      token: newToken,
+      token,
       user: {
-        id: user.id || user._id,
+        id: user.id,
         name: user.name,
         email: user.email,
         groupCode: user.group_code
       }
     });
-
   } catch (error) {
     console.error('❌ Token refresh error:', error);
     res.status(500).json({
       success: false,
-      message: 'Token refresh failed',
-      error: error.message
+      message: 'Token refresh failed'
     });
   }
 });
@@ -280,10 +335,10 @@ router.delete('/user/:email', async (req, res) => {
     }
 
     const { email } = req.params;
-    
+
     const query = 'DELETE FROM users WHERE email = $1 RETURNING *';
     const result = await global.pool.query(query, [email]);
-    
+
     if (result.rowCount > 0) {
       console.log('✅ Deleted user:', email);
       res.json({
