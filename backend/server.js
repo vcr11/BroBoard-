@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
+const fs = require('fs');
 const morgan = require('morgan'); // Imported morgan for logging
 // const Database = require('@replit/database'); // Imported Database - Replaced with pg
 
