@@ -17,6 +17,7 @@ const availabilityRoutes = require('./routes/availability');
 const taskRoutes = require('./routes/task');
 const groupRoutes = require('./routes/group');
 const assignTasksRoutes = require('./routes/assignTasks');
+const expenseRoutes = require('./routes/expense');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -98,10 +99,11 @@ app.get('/api/test', (req, res) => {
 // 📊 API Routes (MUST be before static file serving)
 console.log('🔗 Registering API routes...');
 app.use('/api/auth', authRoutes);
-app.use('/api/availability', availabilityRoutes);
 app.use('/api/tasks', taskRoutes);
-app.use('/api/group', groupRoutes);
+app.use('/api/availability', availabilityRoutes);
 app.use('/api/assign-tasks', assignTasksRoutes);
+app.use('/api/group', groupRoutes);
+app.use('/api/expenses', expenseRoutes);
 console.log('✅ API routes registered successfully');
 
 // Serve static files from frontend build

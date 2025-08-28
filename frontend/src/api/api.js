@@ -97,9 +97,9 @@ export const availabilityAPI = {
 export const expenseAPI = {
   createExpense: (data) => API.post('/expenses', data),
   getGroupExpenses: () => API.get('/expenses'),
-  updateExpense: (id, data) => API.patch(`/expenses/${id}`, data),
-  deleteExpense: (id) => API.delete(`/expenses/${id}`),
-  settleExpense: (id) => API.post(`/expenses/${id}/settle`)
+  getGroupBalances: () => API.get('/expenses/balances'),
+  updateExpense: (id, data) => API.put(`/expenses/${id}`, data),
+  deleteExpense: (id) => API.delete(`/expenses/${id}`)
 };
 
 export const analyticsAPI = {
