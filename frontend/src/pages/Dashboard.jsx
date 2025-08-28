@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { taskAPI } from '../api/api';
+import { taskAPI, authAPI } from '../api/api';
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -11,15 +11,36 @@ function Dashboard() {
   const [updatingStatus, setUpdatingStatus] = useState(null);
 
   useEffect(() => {
+    fetchUserData();
     fetchTasks();
   }, []);
+
+  const fetchUserData = async () => {
+    try {
+      // First try to get user from localStorage
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        setUser(JSON.parse(storedUser));
+      } else {
+        // If not in localStorage, fetch from API
+        const response = await authAPI.getMe();
+        setUser(response.data.user);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+      }
+    } catch (error) {
+      console.error('❌ Error fetching user data:', error);
+      setError('Failed to fetch user data');
+    }
+  };
 
   const fetchTasks = async () => {
     try {
       console.log('📋 Fetching user tasks...');
       const response = await taskAPI.getMyTasks();
       console.log('✅ Tasks fetched:', response.data);
-      setTasks(response.data.tasks || []);
+      const userTasks = response.data.tasks || [];
+      console.log('📊 Number of tasks:', userTasks.length);
+      setTasks(userTasks);
     } catch (error) {
       console.error('❌ Error fetching tasks:', error);
       setError('Failed to fetch tasks');
@@ -69,9 +90,9 @@ function Dashboard() {
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-white mb-2">
-            Welcome back, {user.name}!
+            Welcome back, {user?.name || 'User'}!
           </h1>
-          <p className="text-gray-400">Group: {user.groupCode}</p>
+          <p className="text-gray-400">Group: {user?.groupCode || user?.group_code || 'N/A'}</p>
         </div>
 
         {error && (
@@ -173,15 +194,21 @@ function Dashboard() {
             <div className="space-y-3">
               <div className="flex justify-between text-gray-300">
                 <span>Tasks Completed:</span>
-                <span className="text-green-400">0</span>
+                <span className="text-green-400">
+                  {tasks.filter(task => task.status === 'completed').length}
+                </span>
+              </div>
+              <div className="flex justify-between text-gray-300">
+                <span>Tasks In Progress:</span>
+                <span className="text-yellow-400">
+                  {tasks.filter(task => task.status === 'in_progress').length}
+                </span>
               </div>
               <div className="flex justify-between text-gray-300">
                 <span>Tasks Pending:</span>
-                <span className="text-yellow-400">{tasks.length}</span>
-              </div>
-              <div className="flex justify-between text-gray-300">
-                <span>Group Members:</span>
-                <span className="text-blue-400">-</span>
+                <span className="text-gray-400">
+                  {tasks.filter(task => task.status === 'pending' || !task.status).length}
+                </span>
               </div>
             </div>
           </div>
