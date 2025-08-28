@@ -21,7 +21,7 @@ const pool = new Pool({
 async function initializeDatabase() {
   try {
     console.log('🔧 Initializing database tables...');
-    
+
     // Test connection first
     await testConnectionWithRetry();
 

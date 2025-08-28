@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
-import NotificationBell from './NotificationBell';
+
 import SmartNotifications from './SmartNotifications';
 
 function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {

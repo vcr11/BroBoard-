@@ -147,7 +147,6 @@ app.use('/api/expenses', expenseRoutes);
 app.use('/api/notification', notificationRoutes);
 app.use('/api/recurring-tasks', recurringTaskRoutes);
 app.use('/api/analytics', require('./routes/analytics'));
-app.use('/api/messages', require('./routes/messages'));
 app.use('/api/announcements', require('./routes/announcements'));
 console.log('✅ API routes registered successfully');
 
@@ -223,7 +222,7 @@ async function testConnection() {
 async function startServer() {
   try {
     await testConnection();
-    
+
     // Import database initialization dynamically
     const { initializeDatabase } = require('./models/database');
     await initializeDatabase();
