@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { expenseAPI } from '../api/api';
 
 function Settlement() {
@@ -22,7 +21,7 @@ function Settlement() {
   const calculateOptimalSettlements = (balances) => {
     const creditors = [];
     const debtors = [];
-    
+
     Object.entries(balances).forEach(([userId, balance]) => {
       if (balance > 0.01) {
         creditors.push({ userId, amount: balance });
@@ -37,9 +36,9 @@ function Settlement() {
     while (i < creditors.length && j < debtors.length) {
       const creditor = creditors[i];
       const debtor = debtors[j];
-      
+
       const settleAmount = Math.min(creditor.amount, debtor.amount);
-      
+
       settlements.push({
         from: debtor.userId,
         to: creditor.userId,
@@ -75,7 +74,7 @@ function Settlement() {
     <div className="min-h-screen bg-gray-900 py-8">
       <div className="container mx-auto px-4">
         <h1 className="text-3xl font-bold text-white mb-8">Settle Up</h1>
-        
+
         {/* Current Balances */}
         <div className="bg-gray-800 rounded-lg p-6 mb-8">
           <h2 className="text-xl font-semibold text-white mb-4">Current Balances</h2>

@@ -29,12 +29,12 @@ function Dashboard() {
   // Update widgets when tasks change
   useEffect(() => {
     updateWidgetData();
-  }, [tasks]);
+  }, [updateWidgetData]);
 
   const updateWidgetData = useCallback(() => {
     // Widget functionality temporarily disabled
     console.log('Widget data update called');
-  }, [tasks]);
+  }, []);
 
   // Temporarily disabled widget functions
   // const handleWidgetMove = (draggedId, targetId) => {
@@ -114,19 +114,6 @@ function Dashboard() {
     }
   };
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'completed':
-        return 'text-green-400 bg-green-900/30';
-      case 'in_progress':
-        return 'text-yellow-400 bg-yellow-900/30';
-      case 'pending':
-        return 'text-gray-400 bg-gray-700/30';
-      default:
-        return 'text-gray-400 bg-gray-700/30';
-    }
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -138,7 +125,7 @@ function Dashboard() {
   const completedTasks = tasks.filter(task => task.status === 'completed').length;
   const inProgressTasks = tasks.filter(task => task.status === 'in_progress').length;
   const pendingTasks = tasks.filter(task => task.status === 'pending' || !task.status).length;
-  
+
   const completionRate = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
 
   // Temporarily disabled analytics

@@ -18,7 +18,6 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
 
   useEffect(() => {
     // Get user from localStorage
-    const storedUser = localStorage.getItem('user');
     // setUser(JSON.parse(storedUser)); // Removed as setUser is no longer used
 
     // Check connection status
