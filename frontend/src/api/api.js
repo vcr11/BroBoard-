@@ -1,23 +1,15 @@
-
 import axios from 'axios';
 
-// Create API instance with proper configuration for Replit
-const getBaseURL = () => {
-  if (process.env.NODE_ENV === 'production') {
-    return '/api';
-  }
-  
-  // In development, use the current hostname with backend port (3000)
-  const hostname = window.location.hostname;
-  return `https://${hostname.replace(':3001', '')}:3000/api`;
-};
-
+// Create axios instance with base configuration
 const API = axios.create({
-  baseURL: getBaseURL(),
-  timeout: 10000,
+  baseURL: process.env.NODE_ENV === 'production' 
+    ? '/api'  // In production, proxy handles this
+    : '/api', // Use relative path to work with proxy
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 10000,
+  allowAbsoluteUrls: true
 });
 
 // Add request interceptor to include auth token
