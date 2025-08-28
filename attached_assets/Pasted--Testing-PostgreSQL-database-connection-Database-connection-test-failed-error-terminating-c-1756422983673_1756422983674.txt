@@ -1,0 +1,143 @@
+🔍 Testing PostgreSQL database connection...
+❌ Database connection test failed: error: terminating connection due to administrator command
+    at Parser.parseErrorMessage (/home/runner/workspace/backend/node_modules/pg-protocol/dist/parser.js:285:98)
+    at Parser.handlePacket (/home/runner/workspace/backend/node_modules/pg-protocol/dist/parser.js:122:29)
+    at Parser.parse (/home/runner/workspace/backend/node_modules/pg-protocol/dist/parser.js:35:38)
+    at TLSSocket.<anonymous> (/home/runner/workspace/backend/node_modules/pg-protocol/dist/index.js:11:42)
+    at TLSSocket.emit (node:events:524:28)
+    at addChunk (node:internal/streams/readable:561:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)
+    at Readable.push (node:internal/streams/readable:392:5)
+    at TLSWrap.onStreamRead (node:internal/stream_base_commons:191:23) {
+  length: 116,
+  severity: 'FATAL',
+  code: '57P01',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'postgres.c',
+  line: '3289',
+  routine: 'ProcessInterrupts'
+}
+❌ PostgreSQL database connection failed: error: terminating connection due to administrator command
+    at /home/runner/workspace/backend/node_modules/pg/lib/client.js:545:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async testConnection (/home/runner/workspace/backend/server.js:210:22)
+    at async startServer (/home/runner/workspace/backend/server.js:224:5) {
+  length: 116,
+  severity: 'FATAL',
+  code: '57P01',
+  detail: undefined,
+  hint: undefined,
+  position: undefined,
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'postgres.c',
+  line: '3289',
+  routine: 'ProcessInterrupts'
+}
+🔧 Initializing database tables...
+Uncaught Exception: Error: Connection terminated unexpectedly
+    at Connection.<anonymous> (/home/runner/workspace/backend/node_modules/pg/lib/client.js:136:73)
+    at Object.onceWrapper (node:events:638:28)
+    at Connection.emit (node:events:524:28)
+    at Socket.<anonymous> (/home/runner/workspace/backend/node_modules/pg/lib/connection.js:62:12)
+    at Socket.emit (node:events:536:35)
+    at TCP.<anonymous> (node:net:343:12) {
+  client: Client {
+    _events: [Object: null prototype] { error: [Function (anonymous)] },
+    _eventsCount: 1,
+    _maxListeners: undefined,
+    connectionParameters: ConnectionParameters {
+      user: 'neondb_owner',
+      database: 'neondb',
+      port: 5432,
+      host: 'ep-broad-dust-aezzg74c.c-2.us-east-2.aws.neon.tech',
+      binary: false,
+      options: undefined,
+      ssl: [Object],
+      client_encoding: '',
+      replication: undefined,
+      isDomainSocket: false,
+      application_name: undefined,
+      fallback_application_name: undefined,
+      statement_timeout: false,
+      lock_timeout: false,
+      idle_in_transaction_session_timeout: false,
+      query_timeout: false,
+      connect_timeout: 10
+    },
+    user: 'neondb_owner',
+    database: 'neondb',
+    port: 5432,
+    host: 'ep-broad-dust-aezzg74c.c-2.us-east-2.aws.neon.tech',
+    replication: undefined,
+    _Promise: [Function: Promise],
+    _types: TypeOverrides { _types: [Object], text: {}, binary: {} },
+    _ending: true,
+    _ended: true,
+    _connecting: false,
+    _connected: true,
+    _connectionError: false,
+    _queryable: false,
+    enableChannelBinding: false,
+    connection: Connection {
+      _events: [Object: null prototype],
+      _eventsCount: 23,
+      _maxListeners: undefined,
+      stream: [TLSSocket],
+      _keepAlive: false,
+      _keepAliveInitialDelayMillis: 0,
+      lastBuffer: false,
+      parsedStatements: {},
+      ssl: [Object],
+      _ending: false,
+      _emitMessage: false,
+      _connecting: true,
+      [Symbol(shapeMode)]: false,
+      [Symbol(kCapture)]: false
+    },
+    queryQueue: [],
+    binary: false,
+    processID: 1600712444,
+    secretKey: -1762136741,
+    ssl: { rejectUnauthorized: false },
+    _connectionTimeoutMillis: 10000,
+    _connectionCallback: null,
+    connectionTimeoutHandle: Timeout {
+      _idleTimeout: -1,
+      _idlePrev: null,
+      _idleNext: null,
+      _idleStart: 183,
+      _onTimeout: null,
+      _timerArgs: undefined,
+      _repeat: null,
+      _destroyed: true,
+      [Symbol(refed)]: false,
+      [Symbol(kHasPrimitive)]: false,
+      [Symbol(asyncId)]: 13,
+      [Symbol(triggerId)]: 1
+    },
+    saslSession: null,
+    release: [Function (anonymous)],
+    activeQuery: null,
+    readyForQuery: false,
+    hasExecuted: true,
+    _poolUseCount: 1,
+    [Symbol(shapeMode)]: false,
+    [Symbol(kCapture)]: false
+  }
