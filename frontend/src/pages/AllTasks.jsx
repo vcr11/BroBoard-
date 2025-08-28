@@ -208,12 +208,7 @@ function AllTasks() {
                         >
                           Mark as {getNextStatus(task.status).replace('_', ' ')}
                         </button>
-                        <button
-                          onClick={() => setSelectedTaskForChat(task)}
-                          className="px-3 py-1 bg-blue-500 text-white rounded text-sm hover:bg-blue-600"
-                        >
-                          💬 Chat
-                        </button>
+                        
                       </td>
                     </tr>
                   ))}

@@ -442,12 +442,6 @@ function Expenses() {
                               Delete
                             </button>
                           )}
-                          <button
-                            onClick={() => setSelectedExpenseForChat(expense)}
-                            className="px-2 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700"
-                          >
-                            💬 Chat
-                          </button>
                         </div>
                       </div>
                     </div>
@@ -995,12 +989,7 @@ function Expenses() {
           </div>
         )}
 
-        at.description}
-              />
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
     </div>
   );
 }
