@@ -145,7 +145,18 @@ export {
   expenseAPI,
   analyticsAPI,
   notificationAPI,
-  recurringTaskAPI
+  recurringTaskAPI,
+  messageAPI: {
+    send: (messageData) => API.post('/messages', messageData),
+    getByGroup: () => API.get('/messages/group'),
+    getByRelated: (relatedType, relatedId) => API.get(`/messages/${relatedType}/${relatedId}`),
+    markAsRead: (messageId) => API.put(`/messages/${messageId}/read`)
+  },
+  announcementAPI: {
+    create: (announcementData) => API.post('/announcements', announcementData),
+    getAll: () => API.get('/announcements'),
+    delete: (id) => API.delete(`/announcements/${id}`)
+  }
 };
 
 export default API;

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { taskAPI } from '../api/api';
+import MessageChat from './MessageChat'; // Assuming MessageChat component is in the same directory or a known path
 
 function AllTasks() {
   const [tasks, setTasks] = useState([]);
@@ -7,6 +8,7 @@ function AllTasks() {
   const [error, setError] = useState('');
   const [assigning, setAssigning] = useState(false);
   const [assignmentMessage, setAssignmentMessage] = useState('');
+  const [selectedTaskForChat, setSelectedTaskForChat] = useState(null); // State to manage which task is selected for chat
 
   useEffect(() => {
     fetchAllTasks();
@@ -80,6 +82,25 @@ function AllTasks() {
     }
   };
 
+  // Dummy function for getNextStatus, replace with actual logic if needed elsewhere
+  const getNextStatus = (currentStatus) => {
+    switch (currentStatus) {
+      case 'pending': return 'in_progress';
+      case 'in_progress': return 'completed';
+      case 'completed': return 'pending';
+      default: return 'pending';
+    }
+  };
+
+  // Dummy function for updateTaskStatus, replace with actual API call if needed elsewhere
+  const updateTaskStatus = async (taskId, newStatus) => {
+    console.log(`Updating task ${taskId} to status ${newStatus}`);
+    // In a real app, you'd make an API call here:
+    // await taskAPI.updateStatus(taskId, newStatus);
+    // then refresh the tasks list:
+    // await fetchAllTasks();
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -146,6 +167,9 @@ function AllTasks() {
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
                       Created
                     </th>
+                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-300 uppercase tracking-wider">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-700">
@@ -178,6 +202,20 @@ function AllTasks() {
                       <td className="px-6 py-4 text-gray-400 text-sm">
                         {new Date(task.created_at).toLocaleDateString()}
                       </td>
+                      <td className="px-6 py-4 flex items-center space-x-2">
+                        <button
+                          onClick={() => updateTaskStatus(task.id, getNextStatus(task.status))}
+                          className={`px-3 py-1 rounded text-sm ${getStatusColor(getNextStatus(task.status))}`}
+                        >
+                          Mark as {getNextStatus(task.status).replace('_', ' ')}
+                        </button>
+                        <button
+                          onClick={() => setSelectedTaskForChat(task)}
+                          className="px-3 py-1 bg-blue-500 text-white rounded text-sm hover:bg-blue-600"
+                        >
+                          💬 Chat
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -185,6 +223,28 @@ function AllTasks() {
             </div>
           )}
         </div>
+
+        {/* Task Chat Modal */}
+        {selectedTaskForChat && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg p-6 w-full max-w-2xl max-h-3/4 overflow-y-auto">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold">Task Discussion: {selectedTaskForChat.title}</h2>
+                <button
+                  onClick={() => setSelectedTaskForChat(null)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  ✕
+                </button>
+              </div>
+              <MessageChat
+                relatedType="task"
+                relatedId={selectedTaskForChat.id}
+                title={selectedTaskForChat.title}
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

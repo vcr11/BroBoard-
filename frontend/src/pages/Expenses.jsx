@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { expenseAPI } from '../api/api';
+import MessageChat from './MessageChat'; // Assuming MessageChat component is in the same directory
 
 function Expenses() {
   const [expenses, setExpenses] = useState([]);
@@ -19,6 +20,7 @@ function Expenses() {
     notes: ''
   });
   const [error, setError] = useState('');
+  const [selectedExpenseForChat, setSelectedExpenseForChat] = useState(null);
 
   useEffect(() => {
     fetchData();
@@ -424,22 +426,30 @@ function Expenses() {
                         <div className="text-xs text-gray-500">
                           {new Date(expense.created_at).toLocaleDateString()}
                         </div>
-                        {canEdit && (
-                          <div className="flex gap-2 mt-2">
+                        <div className="flex gap-2 mt-2">
+                          {canEdit && (
                             <button
                               onClick={() => handleEditExpense(expense)}
                               className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded transition-colors"
                             >
                               Edit
                             </button>
+                          )}
+                          {canEdit && (
                             <button
                               onClick={() => handleDeleteExpense(expense.id)}
-                              className="text-xs bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded transition-colors"
+                              className="px-2 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700"
                             >
                               Delete
                             </button>
-                          </div>
-                        )}
+                          )}
+                          <button
+                            onClick={() => setSelectedExpenseForChat(expense)}
+                            className="px-2 py-1 bg-blue-600 text-white rounded text-xs hover:bg-blue-700"
+                          >
+                            💬 Chat
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -982,6 +992,28 @@ function Expenses() {
                   </button>
                 </div>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* Expense Chat Modal */}
+        {selectedExpenseForChat && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-gray-800 rounded-lg p-6 w-full max-w-2xl max-h-3/4 overflow-y-auto border border-gray-700">
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-bold text-white">Expense Discussion</h2>
+                <button
+                  onClick={() => setSelectedExpenseForChat(null)}
+                  className="text-gray-400 hover:text-white transition-colors"
+                >
+                  ✕
+                </button>
+              </div>
+              <MessageChat
+                relatedType="expense"
+                relatedId={selectedExpenseForChat.id}
+                title={selectedExpenseForChat.description}
+              />
             </div>
           </div>
         )}
