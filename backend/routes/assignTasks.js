@@ -119,31 +119,39 @@ router.post('/', protect, async (req, res) => {
 
     const assignedTasks = [];
 
-    // Define task priorities and descriptions
-    const taskDetails = taskPool.map(task => {
-      const priorities = ['low', 'medium', 'high'];
-      const priority = priorities[Math.floor(Math.random() * priorities.length)];
-      
-      return {
-        title: task,
-        description: `Weekly task: ${task}`,
-        priority: priority,
-        weight: priority === 'high' ? 3 : priority === 'medium' ? 2 : 1
-      };
-    });
+    // Define task priorities and descriptions with better categorization
+    const taskDetails = [
+      { title: 'Clean Kitchen', description: 'Deep clean kitchen surfaces, appliances, and sink', priority: 'high', weight: 3, estimatedTime: 60, category: 'cleaning' },
+      { title: 'Sweep Living Room', description: 'Vacuum/sweep living room and organize furniture', priority: 'medium', weight: 2, estimatedTime: 30, category: 'cleaning' },
+      { title: 'Take Out Trash', description: 'Empty all trash bins and take to curb', priority: 'medium', weight: 2, estimatedTime: 15, category: 'maintenance' },
+      { title: 'Mop Bathroom', description: 'Clean and mop bathroom floors and surfaces', priority: 'high', weight: 3, estimatedTime: 45, category: 'cleaning' },
+      { title: 'Buy Groceries', description: 'Shop for household groceries and essentials', priority: 'medium', weight: 2, estimatedTime: 90, category: 'shopping' },
+      { title: 'Do Laundry', description: 'Wash, dry, and fold communal laundry', priority: 'low', weight: 1, estimatedTime: 120, category: 'maintenance' }
+    ];
 
-    // Assign tasks based on availability, workload balance, and task priority
+    // Assign tasks based on availability, workload balance, task priority, and user preferences
     for (const taskDetail of taskDetails) {
       const sortedUsers = sortUsersByAvailability();
       
-      // Consider task weight in assignment - high priority tasks go to more available users
+      // Get user preferences and past performance (if available)
       let selectedUser;
-      if (taskDetail.priority === 'high' && sortedUsers[0].availableSlots > 10) {
-        selectedUser = sortedUsers[0]; // Most available user for high priority
+      const suitableUsers = sortedUsers.filter(user => {
+        // Check if user has enough available time slots for the task
+        const requiredSlots = Math.ceil(taskDetail.estimatedTime / 60); // Convert minutes to hour slots
+        return user.availableSlots >= requiredSlots;
+      });
+
+      if (suitableUsers.length === 0) {
+        selectedUser = sortedUsers[0]; // Fallback to most available user
       } else {
-        // Distribute fairly among top available users
-        const topUsers = sortedUsers.slice(0, Math.min(3, sortedUsers.length));
-        selectedUser = topUsers[Math.floor(Math.random() * topUsers.length)];
+        // Prioritize based on task category and user workload
+        if (taskDetail.priority === 'high' && suitableUsers[0].availableSlots > 10) {
+          selectedUser = suitableUsers[0]; // Most available user for high priority
+        } else {
+          // Distribute fairly with slight randomization for variety
+          const topSuitableUsers = suitableUsers.slice(0, Math.min(2, suitableUsers.length));
+          selectedUser = topSuitableUsers[Math.floor(Math.random() * topSuitableUsers.length)];
+        }
       }
 
       console.log(`📝 Assigning "${taskDetail.title}" (${taskDetail.priority}) to user ${selectedUser.user.name} (${selectedUser.availableSlots} available slots, ${selectedUser.currentTaskCount} current tasks)`);

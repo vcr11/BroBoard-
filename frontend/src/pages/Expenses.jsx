@@ -494,16 +494,23 @@ function Expenses() {
                     onChange={(e) => setNewExpense({...newExpense, category: e.target.value})}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                   >
-                    <option value="household">🏠 Household</option>
+                    <option value="rent">🏡 Rent & Housing</option>
+                    <option value="utilities">⚡ Utilities (Electric, Gas, Water)</option>
+                    <option value="internet">📡 Internet & Phone</option>
                     <option value="groceries">🛒 Groceries</option>
-                    <option value="utilities">⚡ Utilities</option>
-                    <option value="entertainment">🎬 Entertainment</option>
-                    <option value="transport">🚗 Transport</option>
+                    <option value="household">🧽 Household Supplies</option>
                     <option value="food">🍕 Food & Dining</option>
-                    <option value="shopping">🛍️ Shopping</option>
-                    <option value="medical">🏥 Medical</option>
-                    <option value="travel">✈️ Travel</option>
-                    <option value="rent">🏡 Rent</option>
+                    <option value="transportation">🚗 Transportation</option>
+                    <option value="parking">🅿️ Parking & Tolls</option>
+                    <option value="entertainment">🎬 Entertainment</option>
+                    <option value="subscriptions">📺 Subscriptions (Netflix, etc.)</option>
+                    <option value="shopping">🛍️ Personal Shopping</option>
+                    <option value="medical">🏥 Medical & Health</option>
+                    <option value="cleaning">🧹 Cleaning Services</option>
+                    <option value="maintenance">🔧 Home Maintenance</option>
+                    <option value="pet">🐕 Pet Expenses</option>
+                    <option value="travel">✈️ Travel & Vacation</option>
+                    <option value="gifts">🎁 Gifts & Special Occasions</option>
                     <option value="insurance">🛡️ Insurance</option>
                     <option value="other">📝 Other</option>
                   </select>
@@ -755,16 +762,23 @@ function Expenses() {
                     onChange={(e) => setNewExpense({...newExpense, category: e.target.value})}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                   >
-                    <option value="household">🏠 Household</option>
+                    <option value="rent">🏡 Rent & Housing</option>
+                    <option value="utilities">⚡ Utilities (Electric, Gas, Water)</option>
+                    <option value="internet">📡 Internet & Phone</option>
                     <option value="groceries">🛒 Groceries</option>
-                    <option value="utilities">⚡ Utilities</option>
-                    <option value="entertainment">🎬 Entertainment</option>
-                    <option value="transport">🚗 Transport</option>
+                    <option value="household">🧽 Household Supplies</option>
                     <option value="food">🍕 Food & Dining</option>
-                    <option value="shopping">🛍️ Shopping</option>
-                    <option value="medical">🏥 Medical</option>
-                    <option value="travel">✈️ Travel</option>
-                    <option value="rent">🏡 Rent</option>
+                    <option value="transportation">🚗 Transportation</option>
+                    <option value="parking">🅿️ Parking & Tolls</option>
+                    <option value="entertainment">🎬 Entertainment</option>
+                    <option value="subscriptions">📺 Subscriptions (Netflix, etc.)</option>
+                    <option value="shopping">🛍️ Personal Shopping</option>
+                    <option value="medical">🏥 Medical & Health</option>
+                    <option value="cleaning">🧹 Cleaning Services</option>
+                    <option value="maintenance">🔧 Home Maintenance</option>
+                    <option value="pet">🐕 Pet Expenses</option>
+                    <option value="travel">✈️ Travel & Vacation</option>
+                    <option value="gifts">🎁 Gifts & Special Occasions</option>
                     <option value="insurance">🛡️ Insurance</option>
                     <option value="other">📝 Other</option>
                   </select>

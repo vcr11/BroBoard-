@@ -89,7 +89,29 @@ function Dashboard() {
   const completedTasks = tasks.filter(task => task.status === 'completed').length;
   const inProgressTasks = tasks.filter(task => task.status === 'in_progress').length;
   const pendingTasks = tasks.filter(task => task.status === 'pending' || !task.status).length;
+  const overdueTasks = tasks.filter(task => {
+    if (!task.due_date) return false;
+    const dueDate = new Date(task.due_date);
+    const now = new Date();
+    return dueDate < now && task.status !== 'completed';
+  }).length;
+  
   const completionRate = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
+  
+  // Calculate task completion trend (last 7 days)
+  const last7Days = Array.from({length: 7}, (_, i) => {
+    const date = new Date();
+    date.setDate(date.getDate() - i);
+    return date.toISOString().split('T')[0];
+  }).reverse();
+  
+  const completionTrend = last7Days.map(date => 
+    tasks.filter(task => 
+      task.status === 'completed' && 
+      task.updated_at && 
+      task.updated_at.split('T')[0] === date
+    ).length
+  );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-850 to-gray-900">
