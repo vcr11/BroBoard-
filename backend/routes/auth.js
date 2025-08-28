@@ -255,6 +255,8 @@ router.get('/me', protect, async (req, res) => {
   }
 });
 
+module.exports = router;
+
 
 // @desc    Refresh JWT token
 // @route   POST /api/auth/refresh
