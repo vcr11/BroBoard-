@@ -112,6 +112,46 @@ router.post('/login', async (req, res) => {
     console.log('Password check result:', isValidPassword);
 
     if (!isValidPassword) {
+      console.log('Invalid password for user:', email);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid credentials'
+      });
+    }
+
+    // Generate JWT token
+    const token = jwt.sign(
+      { id: user.id || user._id },
+      process.env.JWT_SECRET || 'your-secret-key',
+      { expiresIn: '30d' }
+    );
+
+    console.log('User logged in successfully:', email);
+
+    res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      token,
+      user: {
+        id: user.id || user._id,
+        name: user.name,
+        email: user.email,
+        groupCode: user.group_code
+      }
+    });
+
+  } catch (error) {
+    console.error('❌ Login error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Login failed. Please try again.'
+    });
+  }
+});
+
+module.exports = router;sword);
+
+    if (!isValidPassword) {
       console.log('Invalid password for:', email);
       return res.status(401).json({
         success: false,

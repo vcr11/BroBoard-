@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { authAPI } from '../api/api';
@@ -16,7 +17,7 @@ function Login({ setIsAuthenticated }) {
       ...formData,
       [e.target.name]: e.target.value
     });
-    setError(''); // Clear error when user types
+    setError('');
   };
 
   const handleSubmit = async (e) => {
@@ -27,12 +28,15 @@ function Login({ setIsAuthenticated }) {
     try {
       console.log('Attempting login with:', formData.email);
 
-      const response = await authAPI.login(formData);
+      const response = await authAPI.login({
+        email: formData.email,
+        password: formData.password
+      });
 
       if (response.data && response.data.token) {
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.user));
-
+        
         // Update authentication state
         if (typeof setIsAuthenticated === 'function') {
           setIsAuthenticated(true);
@@ -45,17 +49,13 @@ function Login({ setIsAuthenticated }) {
       }
     } catch (error) {
       console.error('Login Error:', error);
-
-      if (error.response?.data?.error) {
-        setError(error.response.data.error);
-      } else if (error.response?.data?.message) {
+      
+      if (error.response?.data?.message) {
         setError(error.response.data.message);
       } else if (error.code === 'ERR_NETWORK') {
         setError('Unable to connect to server. Please check if the backend is running.');
-      } else if (error.response?.status === 404) {
-        setError('API endpoint not found. Please check server configuration.');
       } else if (error.response?.status === 401) {
-        setError('Invalid email or password. Please check your credentials.');
+        setError('Invalid email or password.');
       } else {
         setError('Login failed. Please try again.');
       }
@@ -69,7 +69,7 @@ function Login({ setIsAuthenticated }) {
       <div className="bg-gray-800 p-8 rounded-lg shadow-md w-full max-w-md">
         <div className="text-center mb-8">
           <h1 className="text-3xl font-bold text-white">BroBoard</h1>
-          <p className="text-gray-400 mt-2">Welcome back! Please sign in.</p>
+          <p className="text-gray-400 mt-2">Sign in to your account</p>
         </div>
 
         {error && (
@@ -114,7 +114,7 @@ function Login({ setIsAuthenticated }) {
             disabled={loading}
             className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white py-3 rounded-lg font-semibold transition duration-200"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
 

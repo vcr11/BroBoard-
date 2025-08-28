@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import API from '../api/api';
@@ -142,4 +141,4 @@ const VerifyEmail = () => {
   );
 };
 
-export default VerifyEmail;t VerifyEmail;
+export default VerifyEmail;
