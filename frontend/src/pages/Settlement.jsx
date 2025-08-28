@@ -9,22 +9,6 @@ function Settlement() {
 
   const fetchBalances = useCallback(async () => {
     try {
-      setLoading(true);
-      // Settlement calculation logic would go here
-      console.log('Fetching balances...');
-    } catch (error) {
-      console.error('Error fetching balances:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchBalances();
-  }, [fetchBalances]);
-
-  const fetchBalances = async () => {
-    try {
       const response = await expenseAPI.getGroupBalances();
       setBalances(response.data.balances);
       calculateOptimalSettlements(response.data.balances);

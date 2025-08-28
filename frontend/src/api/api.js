@@ -1,11 +1,7 @@
 import axios from 'axios';
 
 // Base API configuration
-const API_BASE_URL = process.env.REACT_APP_API_URL || (
-  window.location.hostname === 'localhost' 
-    ? 'http://localhost:5000/api' 
-    : `${window.location.protocol}//${window.location.hostname}:5000/api`
-);
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://3000-broboard.replit.dev/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

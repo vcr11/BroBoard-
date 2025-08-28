@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import taskAPI from '../api/api';
 import userAPI from '../api/api';
 import Toast from '../components/Toast';
-import DashboardWidget from '../components/DashboardWidget';
-import SwipeableTaskCard from '../components/SwipeableTaskCard';
+import TaskCard from '../components/TaskCard';
+// import DashboardWidget from '../components/DashboardWidget';
+// import SwipeableTaskCard from '../components/SwipeableTaskCard';
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -13,14 +14,15 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(null);
-  const [widgets, setWidgets] = useState([
-    { id: 1, type: 'tasks', size: 'large', data: [] },
-    { id: 2, type: 'stats', size: 'small', data: {} },
-    { id: 3, type: 'quick-actions', size: 'small', data: {} },
-    { id: 4, type: 'expenses', size: 'large', data: [] }
-  ]);
-  const [draggingWidget, setDraggingWidget] = useState(null);
-  const [showQuickTaskForm, setShowQuickTaskForm] = useState(false);
+  // Widget functionality temporarily disabled
+  // const [widgets, setWidgets] = useState([
+  //   { id: 1, type: 'tasks', size: 'large', data: [] },
+  //   { id: 2, type: 'stats', size: 'small', data: {} },
+  //   { id: 3, type: 'quick-actions', size: 'small', data: {} },
+  //   { id: 4, type: 'expenses', size: 'large', data: [] }
+  // ]);
+  // const [draggingWidget, setDraggingWidget] = useState(null);
+  // const [showQuickTaskForm, setShowQuickTaskForm] = useState(false);
   const [quickTask, setQuickTask] = useState({ title: '', priority: 'medium' });
 
   useEffect(() => {
@@ -33,57 +35,40 @@ function Dashboard() {
     updateWidgetData();
   }, [tasks]);
 
-  const updateWidgetData = () => {
-    const stats = {
-      completed: tasks.filter(task => task.status === 'completed').length,
-      pending: tasks.filter(task => task.status === 'pending' || !task.status).length,
-      inProgress: tasks.filter(task => task.status === 'in_progress').length
-    };
+  const updateWidgetData = useCallback(() => {
+    // Widget functionality temporarily disabled
+    console.log('Widget data update called');
+  }, [tasks]);
 
-    setWidgets(prev => prev.map(widget => {
-      switch (widget.type) {
-        case 'tasks':
-          return { ...widget, data: tasks };
-        case 'stats':
-          return { ...widget, data: stats };
-        default:
-          return widget;
-      }
-    }));
-  };
+  // Temporarily disabled widget functions
+  // const handleWidgetMove = (draggedId, targetId) => {
+  //   console.log('Moving widget', draggedId, 'to', targetId);
+  // };
 
-  const handleWidgetMove = (draggedId, targetId) => {
-    // Implement widget reordering logic
-    console.log('Moving widget', draggedId, 'to', targetId);
-  };
+  // const handleWidgetResize = (id, newSize) => {
+  //   setWidgets(prev => prev.map(widget => 
+  //     widget.id === id ? { ...widget, size: newSize } : widget
+  //   ));
+  // };
 
-  const handleWidgetResize = (id, newSize) => {
-    setWidgets(prev => prev.map(widget => 
-      widget.id === id ? { ...widget, size: newSize } : widget
-    ));
-  };
-
-  const handleQuickTaskCreate = async () => {
-    if (!quickTask.title.trim()) return;
-
-    try {
-      const response = await taskAPI.createTask({
-        title: quickTask.title,
-        priority: quickTask.priority,
-        dueDate: new Date().toISOString().split('T')[0]
-      });
-
-      if (response.success) {
-        setQuickTask({ title: '', priority: 'medium' });
-        setShowQuickTaskForm(false);
-        fetchTasks(); // Refresh tasks
-        // Show success toast
-      }
-    } catch (error) {
-      console.error('Error creating quick task:', error);
-      setError('Failed to create task');
-    }
-  };
+  // const handleQuickTaskCreate = async () => {
+  //   if (!quickTask.title.trim()) return;
+  //   try {
+  //     const response = await taskAPI.createTask({
+  //       title: quickTask.title,
+  //       priority: quickTask.priority,
+  //       dueDate: new Date().toISOString().split('T')[0]
+  //     });
+  //     if (response.success) {
+  //       setQuickTask({ title: '', priority: 'medium' });
+  //       setShowQuickTaskForm(false);
+  //       fetchTasks();
+  //     }
+  //   } catch (error) {
+  //     console.error('Error creating quick task:', error);
+  //     setError('Failed to create task');
+  //   }
+  // };
 
   const fetchUserData = async () => {
     try {
@@ -157,29 +142,30 @@ function Dashboard() {
   const completedTasks = tasks.filter(task => task.status === 'completed').length;
   const inProgressTasks = tasks.filter(task => task.status === 'in_progress').length;
   const pendingTasks = tasks.filter(task => task.status === 'pending' || !task.status).length;
-  const overdueTasks = tasks.filter(task => {
-    if (!task.due_date) return false;
-    const dueDate = new Date(task.due_date);
-    const now = new Date();
-    return dueDate < now && task.status !== 'completed';
-  }).length;
-
+  
   const completionRate = tasks.length > 0 ? Math.round((completedTasks / tasks.length) * 100) : 0;
 
-  // Calculate task completion trend (last 7 days)
-  const last7Days = Array.from({length: 7}, (_, i) => {
-    const date = new Date();
-    date.setDate(date.getDate() - i);
-    return date.toISOString().split('T')[0];
-  }).reverse();
+  // Temporarily disabled analytics
+  // const overdueTasks = tasks.filter(task => {
+  //   if (!task.due_date) return false;
+  //   const dueDate = new Date(task.due_date);
+  //   const now = new Date();
+  //   return dueDate < now && task.status !== 'completed';
+  // }).length;
 
-  const completionTrend = last7Days.map(date => 
-    tasks.filter(task => 
-      task.status === 'completed' && 
-      task.updated_at && 
-      task.updated_at.split('T')[0] === date
-    ).length
-  );
+  // const last7Days = Array.from({length: 7}, (_, i) => {
+  //   const date = new Date();
+  //   date.setDate(date.getDate() - i);
+  //   return date.toISOString().split('T')[0];
+  // }).reverse();
+
+  // const completionTrend = last7Days.map(date => 
+  //   tasks.filter(task => 
+  //     task.status === 'completed' && 
+  //     task.updated_at && 
+  //     task.updated_at.split('T')[0] === date
+  //   ).length
+  // );
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-850 to-gray-900">

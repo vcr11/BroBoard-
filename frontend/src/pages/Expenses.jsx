@@ -270,10 +270,10 @@ function Expenses() {
   };
 
   const calculateEqualSplit = () => {
-    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+    // const currentUserId = JSON.parse(localStorage.getItem('user') || '{}');
 
     // Ensure splitWith includes the current user if they are paying and splitType is 'equal'
-    const participants = [currentUser.id, ...newExpense.splitWith];
+    const participants = [JSON.parse(localStorage.getItem('user') || '{}').id, ...newExpense.splitWith];
     const uniqueParticipants = [...new Set(participants)];
 
     if (newExpense.amount) {

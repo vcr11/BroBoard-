@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { expenseAPI, taskAPI } from '../api/api';
 
 function Analytics() {
-  const [analytics, setAnalytics] = useState(null);
   const [taskAnalytics, setTaskAnalytics] = useState(null);
   const [productivityMetrics, setProductivityMetrics] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -14,7 +13,6 @@ function Analytics() {
 
       // Fetch expense analytics
       const expenseResponse = await expenseAPI.getAnalytics(timeRange);
-      setAnalytics(expenseResponse.data);
 
       // Fetch task analytics
       const taskResponse = await taskAPI.getTaskAnalytics(timeRange);
