@@ -1,8 +1,8 @@
-import express from 'express';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
-import protect from '../middleware/auth.js';
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User.js');
+const protect = require('../middleware/auth.js');
 
 const router = express.Router();
 
@@ -202,4 +202,4 @@ router.post('/cleanup', async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;

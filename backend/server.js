@@ -1,17 +1,17 @@
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import morgan from 'morgan'; // Imported morgan for logging
-import Database from '@replit/database'; // Imported Database
+const express = require('express');
+const cors = require('cors');
+const dotenv = require('dotenv');
+const path = require('path');
+const { fileURLToPath } = require('url');
+const morgan = require('morgan'); // Imported morgan for logging
+const Database = require('@replit/database'); // Imported Database
 
 // Import routes
-import authRoutes from './routes/auth.js';
-import availabilityRoutes from './routes/availability.js';
-import taskRoutes from './routes/task.js';
-import groupRoutes from './routes/group.js';
-import assignTasksRoutes from './routes/assignTasks.js';
+const authRoutes = require('./routes/auth.js');
+const availabilityRoutes = require('./routes/availability.js');
+const taskRoutes = require('./routes/task.js');
+const groupRoutes = require('./routes/group.js');
+const assignTasksRoutes = require('./routes/assignTasks.js');
 
 // Import database
 // import { userDB } from './models/database.js'; // This line seems to be from a different context, keeping original imports
@@ -22,8 +22,11 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Get __dirname equivalent in ES modules
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// In CommonJS, __dirname is already available.
+// If this code were to be run in an ES module context, the following would be needed:
+// const __filename = fileURLToPath(import.meta.url);
+// const __dirname = path.dirname(__filename);
+// However, since we are converting to CommonJS, we will use the existing __dirname.
 
 // Initialize Replit Database
 const db = new Database();
