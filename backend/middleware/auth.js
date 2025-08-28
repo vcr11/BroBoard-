@@ -1,46 +1,24 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
-const authenticateToken = async (req, res, next) => {
+// Helper function to get user by ID
+async function getUser(userId) {
   try {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
-
-    if (!token) {
-      return res.status(401).json({
-        success: false,
-        message: 'Access token required'
-      });
+    const user = await User.findById(userId);
+    if (user) {
+      return {
+        id: user.id || user._id,
+        name: user.name,
+        email: user.email,
+        group_code: user.group_code
+      };
     }
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.id);
-    
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid token'
-      });
-    }
-
-    req.user = {
-      id: user.id || user._id,
-      name: user.name,
-      email: user.email,
-      group_code: user.group_code
-    };
-    
-    next();
+    return null;
   } catch (error) {
-    console.error('Auth middleware error:', error);
-    return res.status(401).json({
-      success: false,
-      message: 'Invalid token'
-    });
+    console.error('Error fetching user by ID:', error);
+    throw error;
   }
-};
-
-module.exports = authenticateToken;
+}
 
 const authenticateToken = async (req, res, next) => {
   try {
@@ -114,4 +92,4 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
-module.exports = { authenticateToken };
+module.exports = authenticateToken;
