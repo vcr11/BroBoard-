@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { taskAPI, authAPI } from '../api/api';
 import TaskCard from '../components/TaskCard';
 
+import DashboardWidget from '../components/DashboardWidget';
+import SwipeableTaskCard from '../components/SwipeableTaskCard';
+
 function Dashboard() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
@@ -10,11 +13,83 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingStatus, setUpdatingStatus] = useState(null);
+  const [widgets, setWidgets] = useState([
+    { id: 1, type: 'tasks', size: 'large', data: [] },
+    { id: 2, type: 'stats', size: 'small', data: {} },
+    { id: 3, type: 'quick-actions', size: 'small', data: {} },
+    { id: 4, type: 'expenses', size: 'large', data: [] }
+  ]);
+  const [draggingWidget, setDraggingWidget] = useState(null);
+  const [showQuickTaskForm, setShowQuickTaskForm] = useState(false);
+  const [quickTask, setQuickTask] = useState({ title: '', priority: 'medium' });
 
   useEffect(() => {
     fetchUserData();
     fetchTasks();
   }, []);
+
+  // Update widgets when tasks change
+  useEffect(() => {
+    updateWidgetData();
+  }, [tasks]);
+
+  const updateWidgetData = () => {
+    const stats = {
+      completed: tasks.filter(task => task.status === 'completed').length,
+      pending: tasks.filter(task => task.status === 'pending' || !task.status).length,
+      inProgress: tasks.filter(task => task.status === 'in_progress').length
+    };
+
+    setWidgets(prev => prev.map(widget => {
+      switch (widget.type) {
+        case 'tasks':
+          return { ...widget, data: tasks };
+        case 'stats':
+          return { ...widget, data: stats };
+        default:
+          return widget;
+      }
+    }));
+  };
+
+  const handleWidgetMove = (draggedId, targetId) => {
+    const draggedIndex = widgets.findIndex(w => w.id === parseInt(draggedId));
+    const targetIndex = widgets.findIndex(w => w.id === parseInt(targetId));
+    
+    if (draggedIndex === -1 || targetIndex === -1) return;
+    
+    const newWidgets = [...widgets];
+    const [draggedWidget] = newWidgets.splice(draggedIndex, 1);
+    newWidgets.splice(targetIndex, 0, draggedWidget);
+    
+    setWidgets(newWidgets);
+  };
+
+  const handleWidgetResize = (widgetId, newSize) => {
+    setWidgets(prev => prev.map(widget => 
+      widget.id === widgetId ? { ...widget, size: newSize } : widget
+    ));
+  };
+
+  const handleQuickTaskCreate = async () => {
+    if (!quickTask.title.trim()) return;
+    
+    try {
+      const newTask = {
+        title: quickTask.title,
+        description: 'Quick task',
+        priority: quickTask.priority,
+        dueDate: new Date().toISOString().split('T')[0]
+      };
+      
+      await taskAPI.createTask(newTask);
+      setQuickTask({ title: '', priority: 'medium' });
+      setShowQuickTaskForm(false);
+      fetchTasks();
+    } catch (error) {
+      console.error('Error creating quick task:', error);
+    }
+  };
 
   const fetchUserData = async () => {
     try {
