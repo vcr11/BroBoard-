@@ -1,5 +1,5 @@
-import Database from '@replit/database';
-import bcrypt from 'bcryptjs';
+const Database = require('@replit/database');
+const bcrypt = require('bcryptjs');
 
 const db = new Database();
 global.db = db;

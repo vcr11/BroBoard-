@@ -1,6 +1,6 @@
 // backend/utils/weekKey.js
 
-export default function getCurrentWeek() {
+function getCurrentWeek() {
   const now = new Date();
 
   const year = now.getUTCFullYear();
@@ -18,3 +18,5 @@ export default function getCurrentWeek() {
 
   return `${year}-W${week.toString().padStart(2, '0')}`;
 }
+
+module.exports = getCurrentWeek;

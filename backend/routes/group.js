@@ -44,4 +44,4 @@ router.get('/users', protect, async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;

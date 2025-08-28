@@ -20,4 +20,4 @@ const AvailabilitySchema = new mongoose.Schema({
   timestamps: true
 });
 
-export default mongoose.model('Availability', AvailabilitySchema);
+module.exports = mongoose.model('Availability', AvailabilitySchema);

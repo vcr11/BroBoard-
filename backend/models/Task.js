@@ -34,4 +34,4 @@ const TaskSchema = new mongoose.Schema({
   },
 });
 
-export default mongoose.model('Task', TaskSchema);
+module.exports = mongoose.model('Task', TaskSchema);

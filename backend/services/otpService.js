@@ -1,6 +1,6 @@
 
-import nodemailer from 'nodemailer';
-import crypto from 'crypto';
+const nodemailer = require('nodemailer');
+const crypto = require('crypto');
 
 class OTPService {
   constructor() {
