@@ -78,7 +78,14 @@ export const taskAPI = {
   getMyTasks: () => API.get('/tasks/my'),
   update: (id, taskData) => API.put(`/tasks/${id}`, taskData),
   delete: (id) => API.delete(`/tasks/${id}`),
-  assignExistingTasks: () => API.post('/assign-tasks/existing'),
+  // Get user's tasks
+  getUserTasks: () => API.get('/tasks/my'),
+
+  // Update task status
+  updateTaskStatus: (taskId, status) => API.patch(`/tasks/${taskId}/status`, { status }),
+
+  // Assign existing tasks
+  assignExistingTasks: () => API.post('/assign-tasks/existing')
 };
 
 // Availability API functions

@@ -174,6 +174,58 @@ router.put('/:id', protect, async (req, res) => {
   }
 });
 
+// @desc    Update task status
+// @route   PATCH /api/tasks/:id/status
+router.patch('/:id/status', protect, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+    const userId = req.user._id || req.user.id;
+
+    // Validate status
+    const validStatuses = ['pending', 'in_progress', 'completed'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid status. Must be pending, in_progress, or completed'
+      });
+    }
+
+    // Find the task first
+    const task = await Task.findById(id);
+
+    if (!task) {
+      return res.status(404).json({
+        success: false,
+        error: 'Task not found'
+      });
+    }
+
+    // Check if user has permission to update status (creator or assigned user)
+    if (task.created_by !== userId && task.assigned_to !== userId) {
+      return res.status(403).json({
+        success: false,
+        error: 'Not authorized to update this task status'
+      });
+    }
+
+    const updatedTask = await Task.updateStatus(id, status);
+
+    res.json({
+      success: true,
+      message: 'Task status updated successfully',
+      task: updatedTask
+    });
+
+  } catch (error) {
+    console.error('❌ Update task status error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update task status'
+    });
+  }
+});
+
 // @desc    Delete a task
 // @route   DELETE /api/tasks/:id
 router.delete('/:id', protect, async (req, res) => {

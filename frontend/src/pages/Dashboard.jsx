@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { taskAPI } from '../api/api';
 
 function Dashboard() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const [updatingStatus, setUpdatingStatus] = useState(null);
 
   useEffect(() => {
     fetchTasks();
@@ -15,13 +16,43 @@ function Dashboard() {
 
   const fetchTasks = async () => {
     try {
+      console.log('📋 Fetching user tasks...');
       const response = await taskAPI.getMyTasks();
+      console.log('✅ Tasks fetched:', response.data);
       setTasks(response.data.tasks || []);
     } catch (error) {
-      console.error('Error fetching tasks:', error);
+      console.error('❌ Error fetching tasks:', error);
       setError('Failed to fetch tasks');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const updateTaskStatus = async (taskId, newStatus) => {
+    setUpdatingStatus(taskId);
+    try {
+      await taskAPI.updateTaskStatus(taskId, newStatus);
+      // Refresh tasks after status update
+      await fetchTasks();
+      setError('');
+    } catch (error) {
+      console.error('❌ Error updating task status:', error);
+      setError('Failed to update task status');
+    } finally {
+      setUpdatingStatus(null);
+    }
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'completed':
+        return 'text-green-400 bg-green-900/30';
+      case 'in_progress':
+        return 'text-yellow-400 bg-yellow-900/30';
+      case 'pending':
+        return 'text-gray-400 bg-gray-700/30';
+      default:
+        return 'text-gray-400 bg-gray-700/30';
     }
   };
 
@@ -80,16 +111,57 @@ function Dashboard() {
             </div>
           </div>
 
-          <div className="bg-gray-800 p-6 rounded-lg">
-            <h3 className="text-xl font-semibold text-white mb-4">My Tasks</h3>
+          {/* My Tasks Section */}
+          <div className="bg-gray-800 rounded-xl p-6 shadow-lg">
+            <h2 className="text-2xl font-bold text-white mb-4">My Tasks</h2>
             {tasks.length === 0 ? (
-              <p className="text-gray-400">No tasks assigned yet.</p>
+              <p className="text-gray-400">No tasks assigned yet</p>
             ) : (
-              <div className="space-y-2">
-                {tasks.slice(0, 3).map((task, index) => (
-                  <div key={index} className="bg-gray-700 p-3 rounded">
-                    <p className="text-white font-medium">{task.title}</p>
-                    <p className="text-gray-400 text-sm">{task.description}</p>
+              <div className="space-y-3">
+                {tasks.map((task) => (
+                  <div key={task.id} className="bg-gray-700 rounded-lg p-4">
+                    <div className="flex justify-between items-start mb-2">
+                      <h3 className="text-lg font-semibold text-white">{task.title}</h3>
+                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(task.status)}`}>
+                        {task.status?.replace('_', ' ').toUpperCase() || 'PENDING'}
+                      </span>
+                    </div>
+                    <p className="text-gray-300 text-sm mb-3">{task.description}</p>
+
+                    {/* Status Update Buttons */}
+                    <div className="flex gap-2 flex-wrap">
+                      {task.status !== 'pending' && (
+                        <button
+                          onClick={() => updateTaskStatus(task.id, 'pending')}
+                          disabled={updatingStatus === task.id}
+                          className="px-3 py-1 bg-gray-600 hover:bg-gray-500 text-white text-xs rounded disabled:opacity-50"
+                        >
+                          Mark Pending
+                        </button>
+                      )}
+                      {task.status !== 'in_progress' && (
+                        <button
+                          onClick={() => updateTaskStatus(task.id, 'in_progress')}
+                          disabled={updatingStatus === task.id}
+                          className="px-3 py-1 bg-yellow-600 hover:bg-yellow-500 text-white text-xs rounded disabled:opacity-50"
+                        >
+                          Mark In Progress
+                        </button>
+                      )}
+                      {task.status !== 'completed' && (
+                        <button
+                          onClick={() => updateTaskStatus(task.id, 'completed')}
+                          disabled={updatingStatus === task.id}
+                          className="px-3 py-1 bg-green-600 hover:bg-green-500 text-white text-xs rounded disabled:opacity-50"
+                        >
+                          Mark Completed
+                        </button>
+                      )}
+                    </div>
+
+                    {updatingStatus === task.id && (
+                      <p className="text-blue-400 text-xs mt-2">Updating status...</p>
+                    )}
                   </div>
                 ))}
               </div>
