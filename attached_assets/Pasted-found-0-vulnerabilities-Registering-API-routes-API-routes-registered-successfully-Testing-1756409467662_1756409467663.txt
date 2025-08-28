@@ -1,0 +1,242 @@
+found 0 vulnerabilities
+🔗 Registering API routes...
+✅ API routes registered successfully
+🔍 Testing PostgreSQL database connection...
+✅ PostgreSQL database connection successful!
+📅 Database time: 2025-08-28T19:29:55.358Z
+🔧 Initializing database tables...
+✅ Database connected successfully at: 2025-08-28T19:29:55.357Z
+✅ Users table created or already exists
+✅ Availability table created or already exists
+✅ Tasks table created or already exists
+🎉 Database initialization complete!
+🚀 BroBoard Server running at http://0.0.0.0:3000
+📋 API endpoints available at http://0.0.0.0:3000/api/
+🌐 Frontend served at http://0.0.0.0:3000
+GET / 200 5.842 ms - 473
+GET / 200 1.204 ms - 473
+GET / 304 0.578 ms - -
+GET / 304 0.353 ms - -
+GET / 304 0.631 ms - -
+GET /static/js/main.a9ec1112.js 200 1.031 ms - 236283
+GET /static/css/main.e22c7766.css 200 2.258 ms - 15120
+GET / 304 0.382 ms - -
+GET /static/css/main.e22c7766.css 200 0.911 ms - 15120
+GET /static/css/main.e22c7766.css 304 1.359 ms - -
+GET /static/js/main.a9ec1112.js 200 1.831 ms - 236283
+GET /static/css/main.e22c7766.css 304 0.404 ms - -
+GET /static/js/main.a9ec1112.js 304 0.484 ms - -
+📡 API Request: GET /
+🔐 Verifying token for request: GET /api/tasks/my
+✅ Token decoded successfully for user ID: 1
+🔍 Looking for user with ID: 1
+GET /static/js/main.a9ec1112.js 304 0.585 ms - -
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ User authenticated: vchandrashekarreddy2001@gmail.com
+📋 Fetching tasks for user: 1
+✅ Found 0 tasks for user: 1
+GET /api/tasks/my 304 160.154 ms - -
+📡 API Request: GET /
+🔐 Verifying token for request: GET /api/tasks/my
+✅ Token decoded successfully for user ID: 1
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ User authenticated: vchandrashekarreddy2001@gmail.com
+📋 Fetching tasks for user: 1
+✅ Found 0 tasks for user: 1
+GET /api/tasks/my 304 119.531 ms - -
+📡 API Request: GET /
+🔐 Verifying token for request: GET /api/tasks/my
+✅ Token decoded successfully for user ID: 1
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ User authenticated: vchandrashekarreddy2001@gmail.com
+📋 Fetching tasks for user: 1
+✅ Found 0 tasks for user: 1
+GET /api/tasks/my 304 118.837 ms - -
+📡 API Request: GET /
+🔐 Verifying token for request: GET /api/tasks/my
+✅ Token decoded successfully for user ID: 1
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ User authenticated: vchandrashekarreddy2001@gmail.com
+📋 Fetching tasks for user: 1
+✅ Found 0 tasks for user: 1
+GET /api/tasks/my 304 114.785 ms - -
+📡 API Request: GET /
+🔐 Verifying token for request: GET /api/availability
+✅ Token decoded successfully for user ID: 1
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ User authenticated: vchandrashekarreddy2001@gmail.com
+🔍 Getting availability for user: 1
+GET /api/availability 200 118.140 ms - 36
+📡 API Request: POST /
+🔐 Verifying token for request: POST /api/availability
+✅ Token decoded successfully for user ID: 1
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ User authenticated: vchandrashekarreddy2001@gmail.com
+📝 Updating availability for user: 1
+📋 Availability data: {
+  availability: {
+    monday: { morning: true, afternoon: false, evening: false },
+    tuesday: { morning: false, afternoon: false, evening: false },
+    wednesday: { morning: false, afternoon: false, evening: false },
+    thursday: { morning: false, afternoon: false, evening: false },
+    friday: { morning: false, afternoon: false, evening: false },
+    saturday: { morning: false, afternoon: false, evening: false },
+    sunday: { morning: false, afternoon: false, evening: false }
+  }
+}
+📅 Creating/updating availability for user: 1
+📋 Availability data: {
+  monday: { morning: true, afternoon: false, evening: false },
+  tuesday: { morning: false, afternoon: false, evening: false },
+  wednesday: { morning: false, afternoon: false, evening: false },
+  thursday: { morning: false, afternoon: false, evening: false },
+  friday: { morning: false, afternoon: false, evening: false },
+  saturday: { morning: false, afternoon: false, evening: false },
+  sunday: { morning: false, afternoon: false, evening: false }
+}
+➕ Creating new availability record
+❌ Create or update availability error: error: column "availability_data" of relation "availability" does not exist
+    at /home/runner/workspace/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Availability.createOrUpdate (/home/runner/workspace/backend/models/Availability.js:169:24)
+    at async /home/runner/workspace/backend/routes/availability.js:64:20 {
+  length: 142,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1066',
+  routine: 'checkInsertTargets'
+}
+Stack trace: error: column "availability_data" of relation "availability" does not exist
+    at /home/runner/workspace/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Availability.createOrUpdate (/home/runner/workspace/backend/models/Availability.js:169:24)
+    at async /home/runner/workspace/backend/routes/availability.js:64:20
+❌ Update availability error: error: column "availability_data" of relation "availability" does not exist
+    at /home/runner/workspace/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Availability.createOrUpdate (/home/runner/workspace/backend/models/Availability.js:169:24)
+    at async /home/runner/workspace/backend/routes/availability.js:64:20 {
+  length: 142,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1066',
+  routine: 'checkInsertTargets'
+}
+POST /api/availability 500 189.081 ms - 57
+📡 API Request: POST /
+🔐 Verifying token for request: POST /api/availability
+✅ Token decoded successfully for user ID: 1
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ User authenticated: vchandrashekarreddy2001@gmail.com
+📝 Updating availability for user: 1
+📋 Availability data: {
+  availability: {
+    monday: { morning: true, afternoon: false, evening: false },
+    tuesday: { morning: true, afternoon: false, evening: false },
+    wednesday: { morning: true, afternoon: false, evening: false },
+    thursday: { morning: false, afternoon: false, evening: false },
+    friday: { morning: false, afternoon: false, evening: false },
+    saturday: { morning: false, afternoon: false, evening: false },
+    sunday: { morning: false, afternoon: false, evening: false }
+  }
+}
+📅 Creating/updating availability for user: 1
+📋 Availability data: {
+  monday: { morning: true, afternoon: false, evening: false },
+  tuesday: { morning: true, afternoon: false, evening: false },
+  wednesday: { morning: true, afternoon: false, evening: false },
+  thursday: { morning: false, afternoon: false, evening: false },
+  friday: { morning: false, afternoon: false, evening: false },
+  saturday: { morning: false, afternoon: false, evening: false },
+  sunday: { morning: false, afternoon: false, evening: false }
+}
+➕ Creating new availability record
+❌ Create or update availability error: error: column "availability_data" of relation "availability" does not exist
+    at /home/runner/workspace/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Availability.createOrUpdate (/home/runner/workspace/backend/models/Availability.js:169:24)
+    at async /home/runner/workspace/backend/routes/availability.js:64:20 {
+  length: 142,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1066',
+  routine: 'checkInsertTargets'
+}
+Stack trace: error: column "availability_data" of relation "availability" does not exist
+    at /home/runner/workspace/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Availability.createOrUpdate (/home/runner/workspace/backend/models/Availability.js:169:24)
+    at async /home/runner/workspace/backend/routes/availability.js:64:20
+❌ Update availability error: error: column "availability_data" of relation "availability" does not exist
+    at /home/runner/workspace/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Availability.createOrUpdate (/home/runner/workspace/backend/models/Availability.js:169:24)
+    at async /home/runner/workspace/backend/routes/availability.js:64:20 {
+  length: 142,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1066',
+  routine: 'checkInsertTargets'
+}
+POST /api/availability 500 2554.745 ms - 57
