@@ -7,9 +7,9 @@ const getBaseURL = () => {
     return '/api';
   }
   
-  // In development, use the current hostname with port 3000
+  // In development, use the current hostname with backend port (3000)
   const hostname = window.location.hostname;
-  return `https://${hostname}:3000/api`;
+  return `https://${hostname.replace(':3001', '')}:3000/api`;
 };
 
 const API = axios.create({

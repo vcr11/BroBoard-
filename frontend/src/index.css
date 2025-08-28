@@ -1,23 +1,52 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Optional custom styles */
+/* Base styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
 body {
-  @apply bg-[#0b1220] text-white;
-  font-family: 'Inter', sans-serif;
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #0b1220;
+  color: white;
 }
 
-input, button, select, textarea {
-  @apply focus:outline-none focus:ring-2 focus:ring-green-500;
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
+/* Custom utilities */
+.min-h-screen {
+  min-height: 100vh;
 }
 
-::-webkit-scrollbar-thumb {
-  background-color: #1f2937; /* gray-800 */
-  border-radius: 4px;
+.bg-gray-900 {
+  background-color: rgb(17 24 39);
+}
+
+.bg-gray-800 {
+  background-color: rgb(31 41 55);
+}
+
+.text-white {
+  color: rgb(255 255 255);
+}
+
+.text-gray-400 {
+  color: rgb(156 163 175);
+}
+
+.text-green-400 {
+  color: rgb(74 222 128);
 }
