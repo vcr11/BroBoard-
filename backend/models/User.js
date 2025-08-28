@@ -1,65 +1,109 @@
-// backend/models/User.js
 
-import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
+class User {
+  constructor(data) {
+    this._id = data._id || this.generateId();
+    this.name = data.name;
+    this.email = data.email;
+    this.password = data.password;
+    this.groupCode = data.groupCode;
+    this.createdAt = data.createdAt || new Date();
+  }
 
-const UserSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-    trim: true,
-  },
+  generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2);
+  }
 
-  email: {
-    type: String,
-    required: true,
-    unique: true,
-    lowercase: true,
-  },
+  // Save user to database
+  async save() {
+    try {
+      const userData = {
+        _id: this._id,
+        name: this.name,
+        email: this.email,
+        password: this.password,
+        groupCode: this.groupCode,
+        createdAt: this.createdAt
+      };
 
-  password: {
-    type: String,
-    required: true,
-    minlength: 6,
-  },
+      await global.db.set(`user:${this._id}`, userData);
+      await global.db.set(`user:email:${this.email}`, this._id);
+      
+      console.log('User saved to database:', this.email);
+      return this;
+    } catch (error) {
+      console.error('Error saving user:', error);
+      throw error;
+    }
+  }
 
-  groupCode: {
-    type: String, // Used to group roommates together
-    required: true,
-  },
+  // Static methods
+  static async create(userData) {
+    const user = new User(userData);
+    return await user.save();
+  }
 
-  isEmailVerified: {
-    type: Boolean,
-    default: false,
-  },
+  static async findOne(query) {
+    try {
+      if (query.email) {
+        const userId = await global.db.get(`user:email:${query.email}`);
+        if (!userId) return null;
+        
+        const userData = await global.db.get(`user:${userId}`);
+        return userData ? new User(userData) : null;
+      }
+      
+      if (query._id) {
+        const userData = await global.db.get(`user:${query._id}`);
+        return userData ? new User(userData) : null;
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Error finding user:', error);
+      return null;
+    }
+  }
 
-  emailVerificationToken: {
-    type: String,
-  },
+  static async findById(id) {
+    try {
+      const userData = await global.db.get(`user:${id}`);
+      return userData ? new User(userData) : null;
+    } catch (error) {
+      console.error('Error finding user by ID:', error);
+      return null;
+    }
+  }
 
-  passwordResetToken: {
-    type: String,
-  },
+  static async find(query = {}) {
+    try {
+      const keys = await global.db.list('user:');
+      const users = [];
+      
+      for (const key of keys) {
+        if (key.startsWith('user:') && !key.includes('email:')) {
+          const userData = await global.db.get(key);
+          if (userData) {
+            const user = new User(userData);
+            
+            // Apply query filters
+            let matches = true;
+            if (query.groupCode && user.groupCode !== query.groupCode) {
+              matches = false;
+            }
+            
+            if (matches) {
+              users.push(user);
+            }
+          }
+        }
+      }
+      
+      return users;
+    } catch (error) {
+      console.error('Error finding users:', error);
+      return [];
+    }
+  }
+}
 
-  passwordResetExpires: {
-    type: Date,
-  },
-}, {
-  timestamps: true,
-});
-
-// 🔐 Hash password before saving
-UserSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) return next();
-
-  const salt = await bcrypt.genSalt(10);
-  this.password = await bcrypt.hash(this.password, salt);
-  next();
-});
-
-// ✅ Compare password for login
-UserSchema.methods.matchPassword = async function (enteredPassword) {
-  return await bcrypt.compare(enteredPassword, this.password);
-};
-
-export default mongoose.model('User', UserSchema);
+export default User;
