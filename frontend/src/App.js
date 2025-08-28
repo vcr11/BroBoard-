@@ -14,9 +14,17 @@ import AllTasks from './pages/AllTasks'; // Import the new AllTasks page
 import Expenses from './pages/Expenses'; // Import the new Expenses page
 import Settlement from './pages/Settlement'; // Import the Settlement page
 import Analytics from './pages/Analytics'; // Import the new Analytics page
+import Budget from './pages/Budget';
+import RecurringTasks from './pages/RecurringTasks';
 import './index.css';
 import { ToastContainer } from 'react-toastify'; // Import ToastContainer
 import 'react-toastify/dist/ReactToastify.css'; // Import Toastify CSS
+
+// Helper component for protected routes
+const ProtectedRoute = ({ element }) => {
+  const token = localStorage.getItem('token');
+  return token ? element : <Navigate to="/login" replace />;
+};
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -82,70 +90,60 @@ function App() {
           <Route
             path="/dashboard"
             element={
-              isAuthenticated ?
-                <Dashboard /> :
-                <Navigate to="/login" replace />
+              <ProtectedRoute element={<Dashboard />} />
             }
           />
           <Route
             path="/create-task"
             element={
-              isAuthenticated ?
-                <CreateTask /> :
-                <Navigate to="/login" replace />
+              <ProtectedRoute element={<CreateTask />} />
             }
           />
           <Route
             path="/availability"
             element={
-              isAuthenticated ?
-                <Availability /> :
-                <Navigate to="/login" replace />
+              <ProtectedRoute element={<Availability />} />
             }
           />
           <Route
             path="/group-members"
             element={
-              isAuthenticated ?
-                <GroupMembers /> :
-                <Navigate to="/login" replace />
+              <ProtectedRoute element={<GroupMembers />} />
             }
           />
           <Route
             path="/join-group"
             element={
-              isAuthenticated ?
-                <JoinGroup /> :
-                <Navigate to="/login" replace />
+              <ProtectedRoute element={<JoinGroup />} />
             }
           />
           <Route
             path="/all-tasks"
             element={
-              isAuthenticated ?
-                <AllTasks /> :
-                <Navigate to="/login" replace />
+              <ProtectedRoute element={<AllTasks />} />
             }
           />
           <Route
             path="/expenses"
             element={
-              isAuthenticated ?
-                <Expenses /> :
-                <Navigate to="/login" replace />
+              <ProtectedRoute element={<Expenses />} />
             }
           />
           <Route
             path="/settlement"
-            element={isAuthenticated ? <Settlement /> : <Navigate to="/login" replace />}
+            element={<ProtectedRoute element={<Settlement />} />}
           />
           <Route
             path="/analytics"
-            element={
-              isAuthenticated ?
-                <Analytics /> :
-                <Navigate to="/login" replace />
-            }
+            element={<ProtectedRoute element={<Analytics />} />}
+          />
+          <Route
+            path="/budget"
+            element={<ProtectedRoute element={<Budget />} />}
+          />
+          <Route
+            path="/recurring-tasks"
+            element={<ProtectedRoute element={<RecurringTasks />} />}
           />
 
           {/* Default redirect */}

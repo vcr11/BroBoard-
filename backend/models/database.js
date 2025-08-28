@@ -96,6 +96,56 @@ async function initializeDatabase() {
     `);
     console.log('✅ Tasks table created or already exists');
 
+    // Create expenses table
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS expenses (
+        id SERIAL PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        description TEXT,
+        amount DECIMAL(10, 2) NOT NULL,
+        category VARCHAR(100),
+        receipt_url VARCHAR(500),
+        split_type VARCHAR(50) DEFAULT 'equal',
+        custom_splits JSONB DEFAULT '{}',
+        created_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        group_code VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+
+    // Create notifications table
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS notifications (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        title VARCHAR(255) NOT NULL,
+        message TEXT NOT NULL,
+        type VARCHAR(50) NOT NULL,
+        related_id INTEGER,
+        related_type VARCHAR(50),
+        is_read BOOLEAN DEFAULT FALSE,
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+
+    // Create recurring tasks table
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS recurring_tasks (
+        id SERIAL PRIMARY KEY,
+        title VARCHAR(255) NOT NULL,
+        description TEXT,
+        priority VARCHAR(20) DEFAULT 'medium',
+        recurrence_type VARCHAR(20) NOT NULL,
+        recurrence_interval INTEGER DEFAULT 1,
+        created_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        group_code VARCHAR(255) NOT NULL,
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+
     console.log('🎉 Database initialization complete!');
   } catch (error) {
     console.error('❌ Database initialization failed:', error);

@@ -19,6 +19,9 @@ const taskRoutes = require('./routes/task');
 const groupRoutes = require('./routes/group');
 const assignTasksRoutes = require('./routes/assignTasks');
 const expenseRoutes = require('./routes/expense');
+// Import new routes for potential improvements
+const notificationRoutes = require('./routes/notification');
+const recurringTaskRoutes = require('./routes/recurringTask');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -113,6 +116,9 @@ app.use('/api/availability', availabilityRoutes);
 app.use('/api/assign-tasks', assignTasksRoutes);
 app.use('/api/group', groupRoutes);
 app.use('/api/expenses', expenseRoutes);
+// Register new API routes for potential improvements
+app.use('/api/notification', notificationRoutes);
+app.use('/api/recurring-tasks', recurringTaskRoutes);
 console.log('✅ API routes registered successfully');
 
 // Serve static files from frontend build

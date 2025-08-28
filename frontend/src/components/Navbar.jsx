@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import NotificationBell from './NotificationBell';
 
 function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
   const navigate = useNavigate();
@@ -29,44 +30,54 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
             <div className="ml-10 flex items-baseline space-x-4">
               <Link
                 to="/dashboard"
-                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200"
+                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors"
               >
                 Dashboard
               </Link>
               <Link
                 to="/create-task"
-                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200"
+                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors"
               >
                 Create Task
               </Link>
               <Link
-                to="/availability"
-                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200"
-              >
-                Availability
-              </Link>
-              <Link
                 to="/all-tasks"
-                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200"
+                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors"
               >
                 All Tasks
               </Link>
-              <Link to="/expenses" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+              <Link
+                to="/recurring-tasks"
+                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors"
+              >
+                Recurring
+              </Link>
+              <Link
+                to="/availability"
+                className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors"
+              >
+                Availability
+              </Link>
+              <Link to="/expenses" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                     Expenses
                   </Link>
-                  <Link to="/analytics" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+                  <Link to="/settlement" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
+                    Settlement
+                  </Link>
+                  <Link to="/analytics" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                     Analytics
                   </Link>
-              <Link to="/group-members" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+              <Link to="/group-members" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                 Group
               </Link>
             </div>
           </div>
 
-          <div className="flex items-center">
+          <div className="flex items-center gap-4">
+            <NotificationBell />
             <button
               onClick={handleLogout}
-              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition duration-200"
+              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
             >
               Logout
             </button>
@@ -79,43 +90,55 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
         <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
           <Link
             to="/dashboard"
-            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition-colors"
           >
             Dashboard
           </Link>
           <Link
             to="/create-task"
-            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition-colors"
           >
             Create Task
           </Link>
           <Link
-            to="/availability"
-            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
-          >
-            Availability
-          </Link>
-          <Link
             to="/all-tasks"
-            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition-colors"
           >
             All Tasks
           </Link>
           <Link
+            to="/recurring-tasks"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition-colors"
+          >
+            Recurring
+          </Link>
+          <Link
+            to="/availability"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition-colors"
+          >
+            Availability
+          </Link>
+          <Link
             to="/expenses"
-            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition-colors"
           >
             Expenses
           </Link>
           <Link
+            to="/settlement"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition-colors"
+          >
+            Settlement
+          </Link>
+          <Link
             to="/analytics"
-            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition-colors"
           >
             Analytics
           </Link>
           <Link
             to="/group-members"
-            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition duration-200"
+            className="text-gray-300 hover:text-white block px-3 py-2 rounded-md text-base font-medium transition-colors"
           >
             Group
           </Link>

@@ -1,5 +1,6 @@
 const express = require('express');
 const Task = require('../models/Task');
+const Notification = require('../models/Notification');
 const Availability = require('../models/Availability');
 const User = require('../models/User');
 const getCurrentWeek = require('../utils/weekKey');
@@ -63,6 +64,18 @@ router.post('/', protect, async (req, res) => {
     }
 
     console.log('✅ Task created successfully:', task.id);
+
+    // Create notification for task assignment
+    if (task.assigned_to && task.assigned_to !== req.user.id) {
+      await Notification.create({
+        userId: task.assigned_to,
+        title: 'New Task Assigned',
+        message: `You have been assigned: "${task.title}"`,
+        type: 'task_assigned',
+        relatedId: task.id,
+        relatedType: 'task'
+      });
+    }
 
     res.status(201).json({
       success: true,
@@ -159,6 +172,18 @@ router.put('/:id', protect, async (req, res) => {
 
     const updatedTask = await Task.updateById(id, updates);
 
+    // Send notification if task is assigned to someone else
+    if (updates.assigned_to && updates.assigned_to !== task.assigned_to && updates.assigned_to !== userId) {
+      await Notification.create({
+        userId: updates.assigned_to,
+        title: 'New Task Assigned',
+        message: `You have been assigned: "${task.title}"`,
+        type: 'task_assigned',
+        relatedId: task.id,
+        relatedType: 'task'
+      });
+    }
+
     res.json({
       success: true,
       message: 'Task updated successfully',
@@ -211,6 +236,18 @@ router.patch('/:id/status', protect, async (req, res) => {
 
     const updatedTask = await Task.updateStatus(id, status);
 
+    // Send notification if task status changes to 'completed' by someone other than the assignee
+    if (status === 'completed' && task.assigned_to && task.assigned_to !== userId) {
+      await Notification.create({
+        userId: task.assigned_to,
+        title: 'Task Completed',
+        message: `Task "${task.title}" has been completed.`,
+        type: 'task_completed',
+        relatedId: task.id,
+        relatedType: 'task'
+      });
+    }
+
     res.json({
       success: true,
       message: 'Task status updated successfully',
@@ -252,6 +289,18 @@ router.delete('/:id', protect, async (req, res) => {
     }
 
     await Task.deleteById(id);
+
+    // Optionally, create a notification for users assigned to the deleted task
+    if (task.assigned_to) {
+      await Notification.create({
+        userId: task.assigned_to,
+        title: 'Task Deleted',
+        message: `Task "${task.title}" has been deleted.`,
+        type: 'task_deleted',
+        relatedId: task.id,
+        relatedType: 'task'
+      });
+    }
 
     res.json({
       success: true,

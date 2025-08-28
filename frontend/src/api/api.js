@@ -85,7 +85,10 @@ export const taskAPI = {
   updateTaskStatus: (taskId, status) => API.patch(`/tasks/${taskId}/status`, { status }),
 
   // Assign existing tasks
-  assignExistingTasks: () => API.post('/assign-tasks/existing')
+  assignExistingTasks: () => API.post('/assign-tasks/existing'),
+
+  // Enhanced Task API with analytics
+  getTaskAnalytics: (timeRange) => API.get(`/tasks/analytics/${timeRange}`)
 };
 
 // Availability API functions
@@ -95,7 +98,7 @@ export const availabilityAPI = {
 };
 
 export const expenseAPI = {
-  createExpense: (expenseData) => 
+  createExpense: (expenseData) =>
     API.post('/expenses', expenseData),
   getGroupExpenses: () => API.get('/expenses'),
   getGroupBalances: () => API.get('/expenses/balances'),
@@ -109,6 +112,34 @@ export const analyticsAPI = {
   getGroupAnalytics: (timeRange = 'week') => API.get(`/analytics?range=${timeRange}`),
   getUserStats: () => API.get('/analytics/user'),
   getTaskInsights: () => API.get('/analytics/tasks')
+};
+
+// Notification API
+const notificationAPI = {
+  getNotifications: () => API.get('/notification'),
+  getUnreadCount: () => API.get('/notification/unread-count'),
+  markAsRead: (id) => API.patch(`/notification/${id}/read`),
+  markAllAsRead: () => API.patch('/notification/read-all')
+};
+
+// Recurring Task API
+const recurringTaskAPI = {
+  getRecurringTasks: () => API.get('/recurring-tasks'),
+  createRecurringTask: (data) => API.post('/recurring-tasks', data),
+  toggleRecurringTask: (id) => API.patch(`/recurring-tasks/${id}/toggle`),
+  generateTasks: (id, data) => API.post(`/recurring-tasks/${id}/generate`, data)
+};
+
+
+// Export all APIs
+export {
+  authAPI,
+  taskAPI,
+  availabilityAPI,
+  groupAPI,
+  expenseAPI,
+  notificationAPI,
+  recurringTaskAPI
 };
 
 export default API;
