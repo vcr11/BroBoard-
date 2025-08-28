@@ -20,15 +20,29 @@ export const userDB = {
   async findByEmail(email) {
     try {
       const keys = await db.list();
+      console.log('🔍 db.list() returned:', typeof keys, keys);
+      
       // Handle different response types from db.list()
       let keyArray = [];
       if (typeof keys === 'string') {
         keyArray = keys.split('\n').filter(k => k.trim());
       } else if (Array.isArray(keys)) {
         keyArray = keys;
-      } else if (keys) {
+      } else if (keys && typeof keys === 'object') {
         keyArray = Object.keys(keys);
+      } else {
+        // If keys is null, undefined, or some other type, start with empty array
+        keyArray = [];
+        console.log('⚠️ db.list() returned unexpected type, using empty array');
       }
+      
+      console.log('🔑 keyArray:', keyArray);
+      
+      if (!Array.isArray(keyArray)) {
+        console.error('❌ keyArray is not an array:', typeof keyArray, keyArray);
+        return null;
+      }
+      
       const userKeys = keyArray.filter(key => key.startsWith('user:'));
       
       for (const key of userKeys) {
