@@ -16,7 +16,6 @@ import Settlement from './pages/Settlement'; // Import the Settlement page
 import Analytics from './pages/Analytics'; // Import the new Analytics page
 import Budget from './pages/Budget';
 import RecurringTasks from './pages/RecurringTasks';
-import Communication from './pages/Communication';
 import './index.css';
 import { ToastContainer } from 'react-toastify'; // Import ToastContainer
 import 'react-toastify/dist/ReactToastify.css'; // Import Toastify CSS
@@ -203,7 +202,6 @@ function App() {
             path="/recurring-tasks"
             element={<ProtectedRoute element={<RecurringTasks />} />}
           />
-          <Route path="/communication" element={<Communication />} />
 
           {/* Default redirect */}
           <Route

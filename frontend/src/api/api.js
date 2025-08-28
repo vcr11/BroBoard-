@@ -138,7 +138,6 @@ const announcementAPI = {
 
 // Export all APIs
 export {
-  authAPI,
   taskAPI,
   expenseAPI,
   availabilityAPI,
