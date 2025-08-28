@@ -136,12 +136,29 @@ const announcementAPI = {
   delete: (id) => api.delete(`/announcements/${id}`)
 };
 
+// Auth API functions
+const authAPI = {
+  login: (credentials) => api.post('/auth/login', credentials),
+  register: (userData) => api.post('/auth/register', userData),
+  logout: () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    return Promise.resolve();
+  },
+  verifyToken: () => api.get('/auth/verify'),
+  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (token, password) => api.post('/auth/reset-password', { token, password }),
+  verifyEmail: (token) => api.post('/auth/verify-email', { token })
+};
+
 // Export all APIs
 export {
+  authAPI,
   taskAPI,
   expenseAPI,
   availabilityAPI,
   groupAPI,
+  analyticsAPI,
   notificationAPI,
   recurringTaskAPI,
   announcementAPI
