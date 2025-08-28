@@ -121,8 +121,13 @@ class Availability {
       const result = await global.pool.query(query, [userId]);
 
       return result.rows.map(row => {
-        if (row.availability_data && typeof row.availability_data === 'string') {
-          row.availability_data = JSON.parse(row.availability_data);
+        // Handle both availability_data (JSONB) and availability (text) columns
+        if (row.availability_data) {
+          if (typeof row.availability_data === 'string') {
+            row.availability_data = JSON.parse(row.availability_data);
+          }
+        } else if (row.availability && typeof row.availability === 'string') {
+          row.availability_data = JSON.parse(row.availability);
         }
         return row;
       });

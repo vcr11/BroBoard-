@@ -48,6 +48,18 @@ async function initializeDatabase() {
         updated_at TIMESTAMP DEFAULT NOW()
       )
     `);
+    
+    // Check if availability_data column exists, if not add it
+    await pool.query(`
+      DO $$ 
+      BEGIN 
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns 
+                      WHERE table_name='availability' AND column_name='availability_data') THEN
+          ALTER TABLE availability ADD COLUMN availability_data JSONB;
+        END IF;
+      END $$;
+    `);
+    
     console.log('✅ Availability table created or already exists');
 
     // Create tasks table

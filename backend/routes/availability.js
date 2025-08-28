@@ -24,9 +24,18 @@ router.get('/', protect, async (req, res) => {
       ? availabilityRecords[0] 
       : null;
 
+    let availabilityData = null;
+    if (latestAvailability) {
+      if (latestAvailability.availability_data) {
+        availabilityData = typeof latestAvailability.availability_data === 'string' 
+          ? JSON.parse(latestAvailability.availability_data)
+          : latestAvailability.availability_data;
+      }
+    }
+
     res.json({
       success: true,
-      availability: latestAvailability ? JSON.parse(latestAvailability.availability_data || '{}') : null
+      availability: availabilityData
     });
   } catch (error) {
     console.error('❌ Get availability error:', error);
@@ -68,7 +77,9 @@ router.post('/', protect, async (req, res) => {
     res.json({
       success: true,
       message: 'Availability updated successfully',
-      availability: result.availability_data
+      availability: typeof result.availability_data === 'string' 
+        ? JSON.parse(result.availability_data)
+        : result.availability_data
     });
   } catch (error) {
     console.error('❌ Update availability error:', error);
