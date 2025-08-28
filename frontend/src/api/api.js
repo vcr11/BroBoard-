@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // Create API instance with proper configuration for Replit
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api';
+const API_BASE_URL = process.env.REACT_APP_API_URL || '/api';
 const API = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
