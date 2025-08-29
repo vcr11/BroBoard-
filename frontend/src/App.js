@@ -1,4 +1,5 @@
 
+
 import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -54,40 +55,6 @@ const PublicRoute = ({ children }) => {
   return !isAuthenticated ? children : <Navigate to="/dashboard" replace />;
 };
 
-// App Routes Component
-const AppRoutes = () => (
-  <Suspense fallback={<LoadingSpinner />}>
-    <Routes>
-      {/* Public Routes */}
-      <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
-      <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
-      <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
-      <Route path="/verify-email" element={<PublicRoute><VerifyEmail /></PublicRoute>} />
-      <Route path="/join-group" element={<PublicRoute><JoinGroup /></PublicRoute>} />
-
-      {/* Protected Routes */}
-      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-      <Route path="/tasks" element={<ProtectedRoute><AllTasks /></ProtectedRoute>} />
-      <Route path="/create-task" element={<ProtectedRoute><CreateTask /></ProtectedRoute>} />
-      <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
-      <Route path="/expenses" element={<ProtectedRoute><Expenses /></ProtectedRoute>} />
-      <Route path="/group" element={<ProtectedRoute><GroupMembers /></ProtectedRoute>} />
-      <Route path="/budget" element={<ProtectedRoute><Budget /></ProtectedRoute>} />
-      <Route path="/availability" element={<ProtectedRoute><Availability /></ProtectedRoute>} />
-      <Route path="/communication" element={<ProtectedRoute><Communication /></ProtectedRoute>} />
-      <Route path="/settlement" element={<ProtectedRoute><Settlement /></ProtectedRoute>} />
-      <Route path="/recurring-tasks" element={<ProtectedRoute><RecurringTasks /></ProtectedRoute>} />
-      <Route path="/smart-automation" element={<ProtectedRoute><SmartAutomation /></ProtectedRoute>} />
-      <Route path="/ai-insights" element={<ProtectedRoute><AIInsights /></ProtectedRoute>} />
-      <Route path="/business-intelligence" element={<ProtectedRoute><BusinessIntelligence /></ProtectedRoute>} />
-
-      {/* Default redirects */}
-      <Route path="/" element={<Navigate to="/dashboard" replace />} />
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
-    </Routes>
-  </Suspense>
-);
-
 // Main App component
 function App() {
   return (
@@ -95,7 +62,36 @@ function App() {
       <AuthProvider>
         <Router>
           <div className="App">
-            <AppRoutes />
+            <Suspense fallback={<LoadingSpinner />}>
+              <Routes>
+                {/* Public Routes */}
+                <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
+                <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
+                <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
+                <Route path="/verify-email" element={<PublicRoute><VerifyEmail /></PublicRoute>} />
+                <Route path="/join-group" element={<PublicRoute><JoinGroup /></PublicRoute>} />
+
+                {/* Protected Routes */}
+                <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+                <Route path="/tasks" element={<ProtectedRoute><AllTasks /></ProtectedRoute>} />
+                <Route path="/create-task" element={<ProtectedRoute><CreateTask /></ProtectedRoute>} />
+                <Route path="/analytics" element={<ProtectedRoute><Analytics /></ProtectedRoute>} />
+                <Route path="/expenses" element={<ProtectedRoute><Expenses /></ProtectedRoute>} />
+                <Route path="/group" element={<ProtectedRoute><GroupMembers /></ProtectedRoute>} />
+                <Route path="/budget" element={<ProtectedRoute><Budget /></ProtectedRoute>} />
+                <Route path="/availability" element={<ProtectedRoute><Availability /></ProtectedRoute>} />
+                <Route path="/communication" element={<ProtectedRoute><Communication /></ProtectedRoute>} />
+                <Route path="/settlement" element={<ProtectedRoute><Settlement /></ProtectedRoute>} />
+                <Route path="/recurring-tasks" element={<ProtectedRoute><RecurringTasks /></ProtectedRoute>} />
+                <Route path="/smart-automation" element={<ProtectedRoute><SmartAutomation /></ProtectedRoute>} />
+                <Route path="/ai-insights" element={<ProtectedRoute><AIInsights /></ProtectedRoute>} />
+                <Route path="/business-intelligence" element={<ProtectedRoute><BusinessIntelligence /></ProtectedRoute>} />
+
+                {/* Default redirects */}
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Routes>
+            </Suspense>
           </div>
         </Router>
       </AuthProvider>
