@@ -29,10 +29,16 @@ export const AuthProvider = ({ children }) => {
   const checkAuthStatus = async () => {
     try {
       // First, cleanup any invalid tokens
-      cleanupInvalidTokens();
+      const cleanupPerformed = cleanupInvalidTokens();
+      if (cleanupPerformed) {
+        console.log('Invalid token was cleaned up');
+      }
       
       const savedToken = localStorage.getItem('token');
+      console.log('Checking token:', savedToken ? 'Token exists' : 'No token found');
+      
       if (!savedToken || !validateToken(savedToken)) {
+        console.log('No valid token found, staying logged out');
         setLoading(false);
         return;
       }
@@ -59,6 +65,18 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     checkAuthStatus();
+    
+    // Listen for token cleanup events from the API interceptor
+    const handleTokenCleared = () => {
+      console.log('Token cleared event received, updating auth state');
+      clearAuthData();
+    };
+    
+    window.addEventListener('tokenCleared', handleTokenCleared);
+    
+    return () => {
+      window.removeEventListener('tokenCleared', handleTokenCleared);
+    };
   }, []);
 
   const login = async (email, password) => {

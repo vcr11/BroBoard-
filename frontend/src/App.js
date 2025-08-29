@@ -2,6 +2,7 @@ import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './contexts/AuthContext';
+import { cleanupInvalidTokens, forceAuthReset } from './utils/authUtils';
 
 // Loading component
 const LoadingSpinner = () => (
@@ -34,6 +35,11 @@ const JoinGroup = React.lazy(() => import('./pages/JoinGroup'));
 
 // Main App component
 function App() {
+  // Force clear all authentication data on app startup to prevent malformed token issues
+  React.useEffect(() => {
+    forceAuthReset();
+  }, []);
+
   return (
     <ErrorBoundary>
         <Router>

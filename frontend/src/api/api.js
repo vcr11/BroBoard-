@@ -26,10 +26,15 @@ api.interceptors.request.use(
       const tokenParts = token.split('.');
       if (tokenParts.length === 3) {
         config.headers.Authorization = `Bearer ${token}`;
+        console.log('Adding valid token to request:', config.url);
       } else {
-        console.warn('Invalid token format detected, removing from storage');
+        console.warn('Invalid token format detected, removing from storage. Token parts:', tokenParts.length);
         localStorage.removeItem('token');
+        // Also clear from the context
+        window.dispatchEvent(new CustomEvent('tokenCleared'));
       }
+    } else {
+      console.log('No token available for request:', config.url);
     }
     return config;
   },
