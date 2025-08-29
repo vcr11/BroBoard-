@@ -93,7 +93,7 @@ function GroupMembers() {
               </div>
             )}
 
-            {members.length === 0 && !error ? ( // Only show "No group members found" if there's no error and no members
+            {members.length === 0 && !error ? (
               <div className="text-center py-8">
                 <div className="text-gray-400 text-lg mb-4">
                   No group members found
@@ -105,9 +105,7 @@ function GroupMembers() {
                   Join a Group
                 </button>
               </div>
-            ) : members.length === 0 && error && ( // If there's an error and no members, render the error message only (already handled above)
-              <></> // This case is implicitly handled by the error div above
-            ) : ( // If there are members, render the member list
+            ) : members.length > 0 ? (
               <>
                 <div className="mb-6">
                   <div className="text-white text-lg">
@@ -144,7 +142,7 @@ function GroupMembers() {
                   ))}
                 </div>
               </>
-            )}
+            ) : null}
 
             <div className="flex gap-4 mt-8">
               <button
