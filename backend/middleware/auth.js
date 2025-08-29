@@ -15,16 +15,11 @@ const authenticateToken = (req, res, next) => {
     console.log('Token verified for user:', decoded.id);
 
     // Add _id field for compatibility with auth routes
-      if (user && user.id) {
-        user._id = user.id;
-      }
+    if (decoded && decoded.id) {
+      decoded._id = decoded.id;
+    }
 
-      // Ensure group_code is properly set for compatibility
-      if (user && user.group_code) {
-        user.groupCode = user.group_code; // Add camelCase version
-      }
-
-      req.user = user;
+    req.user = decoded;
 
     next();
   } catch (err) {
