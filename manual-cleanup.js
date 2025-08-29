@@ -44,3 +44,23 @@ console.log('🔄 Reloading page in 2 seconds...');
 setTimeout(() => {
     window.location.reload(true); // Force reload from server
 }, 2000);
+// Manual cleanup script - paste this into browser console if needed
+function forceCleanAllTokens() {
+  console.log('🚨 FORCE CLEANING ALL TOKENS');
+  
+  // Clear all storage
+  localStorage.clear();
+  sessionStorage.clear();
+  
+  // Clear cookies (if any)
+  document.cookie.split(";").forEach(function(c) { 
+    document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
+  });
+  
+  console.log('✅ All data cleared');
+  console.log('🔄 Reloading page...');
+  window.location.reload();
+}
+
+// Run it
+forceCleanAllTokens();

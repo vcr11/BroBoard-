@@ -6,6 +6,12 @@ import './index.css';
 // IMMEDIATE demo token cleanup - runs before anything else
 console.log('🚨 EMERGENCY: Clearing all demo tokens before app starts');
 const clearAllDemoTokens = () => {
+  // Force clear specific token keys first
+  localStorage.removeItem('token');
+  sessionStorage.removeItem('token');
+  localStorage.removeItem('authToken');
+  sessionStorage.removeItem('authToken');
+  
   // Clear localStorage
   Object.keys(localStorage).forEach(key => {
     const value = localStorage.getItem(key);
@@ -15,7 +21,9 @@ const clearAllDemoTokens = () => {
       value.includes('demo') ||
       value.includes('test') ||
       value.startsWith('demo-') ||
-      value.startsWith('test-')
+      value.startsWith('test-') ||
+      key.includes('demo') ||
+      key.includes('test')
     )) {
       console.log('🧹 Removing demo data:', key, '=', value);
       localStorage.removeItem(key);
@@ -31,15 +39,18 @@ const clearAllDemoTokens = () => {
       value.includes('demo') ||
       value.includes('test') ||
       value.startsWith('demo-') ||
-      value.startsWith('test-')
+      value.startsWith('test-') ||
+      key.includes('demo') ||
+      key.includes('test')
     )) {
       console.log('🧹 Removing session demo data:', key, '=', value);
       sessionStorage.removeItem(key);
     }
   });
   
-  // Nuclear option - clear everything if any demo token found
-  if (localStorage.getItem('token') === 'demo-token' || sessionStorage.getItem('token') === 'demo-token') {
+  // Double-check and nuclear option
+  const tokenCheck = localStorage.getItem('token') || sessionStorage.getItem('token');
+  if (tokenCheck && (tokenCheck === 'demo-token' || tokenCheck.includes('demo') || tokenCheck.includes('test'))) {
     console.log('🧹 NUCLEAR CLEANUP: Clearing ALL storage due to demo token');
     localStorage.clear();
     sessionStorage.clear();
