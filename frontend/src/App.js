@@ -35,14 +35,35 @@ const JoinGroup = React.lazy(() => import('./pages/JoinGroup'));
 
 // Main App component
 function App() {
-  // Immediate demo token cleanup
+  // Comprehensive demo token cleanup
   const clearDemoTokens = () => {
-    const token = localStorage.getItem('token');
-    if (token && (token === 'demo-token' || token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-'))) {
-      console.log('🧹 Clearing demo token on app startup:', token);
-      localStorage.removeItem('token');
-      localStorage.clear(); // Clear everything to be safe
+    console.log('🧹 Starting comprehensive demo token cleanup');
+    let foundDemoData = false;
+    
+    // Check all localStorage keys for demo/test data
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      const value = localStorage.getItem(key);
+      if (value && (
+        value === 'demo-token' || 
+        value === 'test-token' || 
+        value.startsWith('demo-') || 
+        value.startsWith('test-') ||
+        value.includes('demo') ||
+        value.includes('test')
+      )) {
+        console.log('🧹 Found demo data:', key, '=', value);
+        foundDemoData = true;
+      }
     }
+    
+    if (foundDemoData) {
+      console.log('🧹 Clearing ALL storage due to demo data');
+      localStorage.clear();
+      sessionStorage.clear();
+    }
+    
+    console.log('✅ Demo token cleanup completed');
   };
 
   // Force clear all authentication data on app startup to prevent malformed token issues

@@ -22,11 +22,21 @@ api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
     
-    // Immediately reject demo/test tokens
-    if (token && (token === 'demo-token' || token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-'))) {
-      console.warn('🚫 Demo token detected in request interceptor, clearing storage');
-      localStorage.removeItem('token');
+    // Comprehensive demo/test token detection
+    if (token && (
+      token === 'demo-token' || 
+      token === 'test-token' || 
+      token.startsWith('demo-') || 
+      token.startsWith('test-') ||
+      token.includes('demo') ||
+      token.includes('test') ||
+      token.length < 10 // Suspiciously short tokens
+    )) {
+      console.warn('🚫 Demo/test token detected in request interceptor, clearing all storage');
+      localStorage.clear();
+      sessionStorage.clear();
       window.dispatchEvent(new CustomEvent('tokenCleared'));
+      window.dispatchEvent(new CustomEvent('authReset'));
       return config; // Return config without auth header
     }
     
