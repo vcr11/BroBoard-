@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { useAuth } from '../contexts/AuthContext';
-import api from '../api/api';
 
 const PredictiveAnalytics = () => {
   const { token, isAuthenticated } = useAuth();
@@ -10,7 +9,7 @@ const PredictiveAnalytics = () => {
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('week');
 
-  const fetchPredictions = async () => {
+  const fetchPredictions = React.useCallback(async () => {
     try {
       setLoading(true);
       const response = await fetch(`/api/ai-analytics/predictions?range=${timeRange}`, {
@@ -25,7 +24,7 @@ const PredictiveAnalytics = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [timeRange, token]);
 
   useEffect(() => {
     if (isAuthenticated && token) {
@@ -33,7 +32,7 @@ const PredictiveAnalytics = () => {
     } else {
       setLoading(false);
     }
-  }, [fetchPredictions]);
+  }, [isAuthenticated, token, fetchPredictions]);
 
   if (loading) {
     return (

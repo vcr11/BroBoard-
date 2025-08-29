@@ -81,37 +81,6 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     ];
   }, []);
 
-  // Refactored fetch function to align with the new debouncedFetchSuggestions and generateTaskSuggestions
-  const fetchAISuggestions = useCallback(async (currentUserId) => {
-    if (loading || !currentUserId) return;
-
-    try {
-      setLoading(true);
-      setError('');
-      const token = localStorage.getItem('authToken');
-
-      const [predictionResponse, comprehensiveResponse] = await Promise.all([
-        mockApiGet(`${config.API_BASE_URL}/ai-analytics/predict/tasks/${currentUserId}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        mockApiGet(`${config.API_BASE_URL}/ai-analytics/comprehensive/month`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
-      ]);
-
-      const predictionData = predictionResponse.ok ? await predictionResponse.json() : null;
-      const comprehensiveData = comprehensiveResponse.ok ? await comprehensiveResponse.json() : null;
-
-      setSuggestions(generateTaskSuggestions(predictionData?.data, comprehensiveData?.data));
-    } catch (err) {
-      console.error('Error fetching AI task suggestions:', err);
-      setError('Failed to fetch suggestions. Please try again.');
-      setSuggestions(generateFallbackSuggestions());
-    } finally {
-      setLoading(false);
-    }
-  }, [loading, generateTaskSuggestions, generateFallbackSuggestions]); // Added dependencies
-
   const generateTaskSuggestions = useCallback((analyticsData) => {
     const currentDay = new Date().getDay();
     const isWeekend = currentDay === 0 || currentDay === 6;
@@ -334,7 +303,38 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     }
 
     return baseSuggestions;
-  }, []);
+  }, [searchInput, selectedCategory, searchQuery, category]);
+
+  // Refactored fetch function to align with the new debouncedFetchSuggestions and generateTaskSuggestions
+  const fetchAISuggestions = useCallback(async (currentUserId) => {
+    if (loading || !currentUserId) return;
+
+    try {
+      setLoading(true);
+      setError('');
+      const token = localStorage.getItem('authToken');
+
+      const [predictionResponse, comprehensiveResponse] = await Promise.all([
+        mockApiGet(`${config.API_BASE_URL}/ai-analytics/predict/tasks/${currentUserId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        mockApiGet(`${config.API_BASE_URL}/ai-analytics/comprehensive/month`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+      ]);
+
+      const predictionData = predictionResponse.ok ? await predictionResponse.json() : null;
+      const comprehensiveData = comprehensiveResponse.ok ? await comprehensiveResponse.json() : null;
+
+      setSuggestions(generateTaskSuggestions(predictionData?.data, comprehensiveData?.data));
+    } catch (err) {
+      console.error('Error fetching AI task suggestions:', err);
+      setError('Failed to fetch suggestions. Please try again.');
+      setSuggestions(generateFallbackSuggestions());
+    } finally {
+      setLoading(false);
+    }
+  }, [loading, generateTaskSuggestions, generateFallbackSuggestions]);
 
   // This debounced function will handle the actual fetching and setting of suggestions
   const debouncedFetchSuggestions = useCallback(
@@ -396,7 +396,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
       // For simplicity, we will filter directly in the render based on searchInput and selectedCategory.
       // If complex filtering logic or performance issues arise, introduce a 'filteredSuggestions' state.
     }, 300),
-    [suggestions, searchInput, selectedCategory, category, searchQuery] // Added dependencies
+    []
   );
 
   // Call debounced search when searchInput changes
@@ -409,7 +409,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     setSelectedCategory(categoryValue === 'all' ? '' : categoryValue);
     // No need to call fetchAISuggestions here if we are filtering the existing suggestions
     // debouncedFetchSuggestions(); // Removed this line to avoid re-fetching when only filtering
-  }, [fetchAISuggestions]); // Dependency added for completeness, though not strictly used for re-fetch
+  }, []);
 
 
   // Filter suggestions based on category and search in the render part for simplicity.
