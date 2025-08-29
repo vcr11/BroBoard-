@@ -401,8 +401,7 @@ const startServer = async () => {
   }
 
   // Test database connection
-  const testDatabaseConnection = require('./test-database');
-  await testDatabaseConnection();
+  const dbConnectionSuccessful = await testConnection();
 
   // Initialize Neural Network Service
   console.log('🧠 Initializing AI services...');
@@ -415,10 +414,7 @@ const startServer = async () => {
     console.log('📝 AI will fall back to rule-based systems');
   }
 
-  // Test database connection first
-  const connectionSuccessful = await testConnection();
-
-  if (!connectionSuccessful) {
+  if (!dbConnectionSuccessful) {
     console.log('⚠️ Starting server without database connection...');
     console.log('🔄 Database operations will be retried automatically');
   } else {
@@ -432,7 +428,7 @@ const startServer = async () => {
     console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
     console.log(`🔗 Access your app at: https://${PORT}-workspace.${process.env.REPL_OWNER || 'user'}.replit.dev`);
 
-    if (!connectionSuccessful) {
+    if (!dbConnectionSuccessful) {
       console.log('⚠️ Note: Some features may not work until database connection is established');
     }
   });
