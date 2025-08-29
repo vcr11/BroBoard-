@@ -297,6 +297,27 @@ args = "cd frontend && npm run build"
 task = "shell.exec"
 args = "cd backend && npm install && node server.js"
 
+[[workflows.workflow]]
+name = "Fix Frontend Build"
+author = 46978082
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && rm -rf build"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm install"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm run build"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend && node server.js"
+
 [[ports]]
 localPort = 3000
 externalPort = 80
