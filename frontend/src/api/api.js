@@ -36,8 +36,33 @@ api.interceptors.request.use(
       timestamp: new Date().toISOString()
     });
 
+    // AGGRESSIVE DEMO TOKEN BLOCKING
+    if (token === 'demo-token') {
+      console.error('🚨🚨🚨 CRITICAL: DEMO TOKEN DETECTED IN API INTERCEPTOR');
+      console.error('🧹 EMERGENCY CLEARING ALL STORAGE');
+      console.trace('Stack trace for demo token detection:');
+      
+      // Nuclear option - clear everything
+      localStorage.clear();
+      sessionStorage.clear();
+      
+      // Clear all cookies
+      document.cookie.split(";").forEach(function(c) { 
+        document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
+      });
+      
+      // Dispatch events
+      window.dispatchEvent(new CustomEvent('tokenCleared'));
+      window.dispatchEvent(new CustomEvent('authReset'));
+      
+      // Reload page to reset everything
+      setTimeout(() => window.location.reload(), 100);
+      
+      return Promise.reject(new Error('🚨 DEMO TOKEN EMERGENCY BLOCK'));
+    }
+
     // Block demo tokens at the source
-    if (token && (token === 'demo-token' || token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-'))) {
+    if (token && (token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-'))) {
       console.error('🚨 DEMO TOKEN DETECTED IN API INTERCEPTOR:', token);
       console.error('🧹 Clearing demo token immediately');
       localStorage.removeItem('token');
