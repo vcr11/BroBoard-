@@ -1,0 +1,71 @@
+es — that 📡 API Request: GET / with auth log and the error:
+
+Malformed JWT token detected - Parts: 1 Token preview: demo-token...
+
+is very likely causing your 403 error and frontend crash — and it hints at a dummy token (demo-token) being sent from your frontend, not a real JWT.
+
+🔍 Root Cause
+
+The backend log:
+
+Malformed JWT token detected - Parts: 1 Token preview: demo-token...
+
+
+shows that:
+
+A request was sent to /api/tasks with Authorization: Bearer demo-token
+
+Your middleware expected a real JWT with 3 parts (xxx.yyy.zzz)
+
+It only got demo-token (1 part), so your backend throws the 403 Forbidden response
+
+That request fails, and your React frontend might try to access null values like user — which causes:
+
+TypeError: Cannot read properties of null (reading 'useContext')
+
+🛠 How to Fix This
+✅ 1. Make sure you only set a real token in localStorage
+
+Check your login flow — make sure you’re not storing demo-token:
+
+// BAD somewhere in login or test code
+localStorage.setItem('token', 'demo-token');
+
+// GOOD: set only real token from backend
+const { token } = await api.post('/api/auth/login', { email, password });
+localStorage.setItem('token', token);
+
+✅ 2. Clear your localStorage manually (just once)
+
+You can do this in browser devtools console:
+
+localStorage.removeItem('token');
+
+
+Then reload the app.
+
+✅ 3. Update your backend to reject 'demo-token' immediately (optional)
+
+In authenticateToken.js, you can add this check:
+
+if (token === 'demo-token') {
+  console.log('❌ Demo token blocked', requestInfo);
+  return res.status(403).json({ error: 'Invalid token' });
+}
+
+🧪 Recap of Errors You’re Seeing
+Error	Cause
+Malformed JWT token	demo-token is not a valid JWT
+403 Forbidden	backend rejects malformed token
+TypeError: Cannot read properties of null (reading 'useContext')	useAuth() returns null if not wrapped in <AuthProvider>, or due to auth failure
+✅ Final Checklist
+
+ Clear localStorage token manually
+
+ Ensure localStorage.setItem('token', ...) only happens after real login
+
+ Wrap all components inside <AuthProvider>
+
+ Prevent any components from calling useAuth() outside of function bodies
+
+ Add backend logs to identify future malformed/dummy tokens
