@@ -266,7 +266,6 @@ function Expenses() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      setSubmitting(true);
       const token = localStorage.getItem('authToken');
 
       // Get AI categorization suggestion if description is provided
@@ -321,7 +320,6 @@ function Expenses() {
         setPaidBy('');
         setSelectedMembers([]);
         fetchExpenses();
-        setShowAddForm(false);
         if (!successMessage) { // Only show default success if AI didn't set one
           setSuccessMessage('Expense added successfully!');
         }
@@ -334,8 +332,6 @@ function Expenses() {
       console.error('Error adding expense:', error);
       setError(error.message || 'Failed to add expense. Please try again.');
       window.showToast?.(error.message || 'Failed to add expense. Please try again.', 'error');
-    } finally {
-      setSubmitting(false);
     }
   };
 
