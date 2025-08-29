@@ -3,6 +3,52 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './index.css';
 
+// IMMEDIATE demo token cleanup - runs before anything else
+console.log('🚨 EMERGENCY: Clearing all demo tokens before app starts');
+const clearAllDemoTokens = () => {
+  // Clear localStorage
+  Object.keys(localStorage).forEach(key => {
+    const value = localStorage.getItem(key);
+    if (value && (
+      value === 'demo-token' || 
+      value === 'test-token' || 
+      value.includes('demo') ||
+      value.includes('test') ||
+      value.startsWith('demo-') ||
+      value.startsWith('test-')
+    )) {
+      console.log('🧹 Removing demo data:', key, '=', value);
+      localStorage.removeItem(key);
+    }
+  });
+  
+  // Clear sessionStorage
+  Object.keys(sessionStorage).forEach(key => {
+    const value = sessionStorage.getItem(key);
+    if (value && (
+      value === 'demo-token' || 
+      value === 'test-token' || 
+      value.includes('demo') ||
+      value.includes('test') ||
+      value.startsWith('demo-') ||
+      value.startsWith('test-')
+    )) {
+      console.log('🧹 Removing session demo data:', key, '=', value);
+      sessionStorage.removeItem(key);
+    }
+  });
+  
+  // Nuclear option - clear everything if any demo token found
+  if (localStorage.getItem('token') === 'demo-token' || sessionStorage.getItem('token') === 'demo-token') {
+    console.log('🧹 NUCLEAR CLEANUP: Clearing ALL storage due to demo token');
+    localStorage.clear();
+    sessionStorage.clear();
+  }
+};
+
+// Run cleanup immediately
+clearAllDemoTokens();
+
 // Global cleanup function for console access
 window.forceClearAllAuth = () => {
   console.log('🚨 Force clearing all authentication data');
