@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { expenseAPI, taskAPI } from '../api/api';
+import config from '../config/config';
 
 function AIInsights() {
   const [insights, setInsights] = useState(null);
@@ -16,13 +17,13 @@ function AIInsights() {
 
       // Fetch comprehensive AI analysis
       const [expenseAnalysis, taskAnalysis] = await Promise.all([
-        fetch(`${process.env.REACT_APP_API_BASE_URL}/expense/analysis/${timeRange}`, {
+        fetch(`${config.API_BASE_URL}/expense/analysis/${timeRange}`, {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('authToken')}`
           }
         }).then(res => res.json()),
 
-        fetch(`${process.env.REACT_APP_API_BASE_URL}/tasks/analytics/${timeRange}`, {
+        fetch(`${config.API_BASE_URL}/tasks/analytics/${timeRange}`, {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('authToken')}`
           }
