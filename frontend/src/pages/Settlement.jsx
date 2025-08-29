@@ -1,5 +1,5 @@
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { expenseAPI } from '../api/api';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -8,6 +8,10 @@ function Settlement() {
   const [balances, setBalances] = useState({});
   const [settlements, setSettlements] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchBalances();
+  }, []);
 
   const fetchBalances = useCallback(async () => {
     try {
