@@ -134,6 +134,15 @@ export const AuthProvider = ({ children }) => {
     clearAuthData
   };
 
+  // Debug logging
+  console.log('🔍 AuthContext state:', {
+    hasUser: !!user,
+    hasToken: !!token,
+    isAuthenticated: !!user && !!token,
+    loading,
+    userName: user?.name || 'none'
+  });
+
   return (
     <AuthContext.Provider value={value}>
       {children}

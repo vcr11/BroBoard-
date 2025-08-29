@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useAuth } from '../contexts/AuthContext';
+import api from '../api/api';
 import PredictiveAnalytics from '../components/PredictiveAnalytics';
 
 function Dashboard() {
-  const user = { name: 'User', group_code: 'DEMO' }; // Mock user data
-  const token = localStorage.getItem('token') || 'demo-token';
+  const { user, token, isAuthenticated, loading: authLoading } = useAuth();
   const [stats, setStats] = useState({
     totalTasks: 0,
     activeTasks: 0,
@@ -16,41 +17,74 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
 
   const fetchDashboardData = useCallback(async () => {
-    try {
-      // Fetch tasks
-      const tasksResponse = await fetch('/api/tasks', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (tasksResponse.ok) {
-        const tasksData = await tasksResponse.json();
-        const tasks = tasksData.tasks || [];
+    if (!isAuthenticated || !token) {
+      console.log('Not authenticated, skipping dashboard data fetch');
+      setLoading(false);
+      return;
+    }
 
-        setRecentTasks(tasks.slice(0, 3));
-        setStats({
-          totalTasks: tasks.length,
-          activeTasks: tasks.filter(task => task.status === 'in_progress').length,
-          completedTasks: tasks.filter(task => task.status === 'completed').length,
-          pendingTasks: tasks.filter(task => task.status === 'pending').length
-        });
-      }
-    } catch (error) {
-      console.error('Error fetching dashboard data:', error);
-      // Set mock data on error
+    try {
+      console.log('🔍 Fetching dashboard data for user:', user?.name);
+      
+      // Fetch tasks using the api wrapper
+      const tasksResponse = await api.get('/tasks');
+      const tasks = tasksResponse.data.tasks || [];
+
+      console.log('✅ Fetched', tasks.length, 'tasks');
+
+      setRecentTasks(tasks.slice(0, 3));
       setStats({
-        totalTasks: 5,
-        activeTasks: 2,
-        completedTasks: 2,
-        pendingTasks: 1
+        totalTasks: tasks.length,
+        activeTasks: tasks.filter(task => task.status === 'in_progress').length,
+        completedTasks: tasks.filter(task => task.status === 'completed').length,
+        pendingTasks: tasks.filter(task => task.status === 'pending').length
+      });
+    } catch (error) {
+      console.error('❌ Error fetching dashboard data:', error);
+      // Set empty data on error
+      setStats({
+        totalTasks: 0,
+        activeTasks: 0,
+        completedTasks: 0,
+        pendingTasks: 0
       });
       setRecentTasks([]);
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [isAuthenticated, token, user]);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [fetchDashboardData]);
+    if (!authLoading) {
+      fetchDashboardData();
+    }
+  }, [fetchDashboardData, authLoading]);
+
+  // Show loading while auth is being determined
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading your dashboard...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Redirect to login if not authenticated
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-gray-600 text-xl mb-4">Please log in to access your dashboard</div>
+          <Link to="/login" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+            Go to Login
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const completionRate = stats.totalTasks > 0 ? Math.round((stats.completedTasks / stats.totalTasks) * 100) : 0;
 
