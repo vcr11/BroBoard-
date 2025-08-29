@@ -1,35 +1,32 @@
-
 // Auth utility functions
 export const validateToken = (token) => {
-  if (!token || token === 'null' || token === 'undefined' || token.trim() === '') {
+  if (!token || typeof token !== 'string') {
     return false;
   }
 
-  // Check JWT format (3 parts separated by dots)
+  // Check for demo/test tokens
+  if (token === 'demo-token' || token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-')) {
+    console.log('Demo token detected in validation, marking as invalid');
+    return false;
+  }
+
+  // Check if token looks like a JWT (has 3 parts separated by dots)
   const parts = token.split('.');
   if (parts.length !== 3) {
     return false;
   }
 
   try {
-    // Try to decode each part to ensure they're valid base64
-    const header = JSON.parse(atob(parts[0]));
-    const payload = JSON.parse(atob(parts[1]));
-    
-    // Basic JWT structure validation
-    if (!header || !payload || !header.alg || !payload.exp) {
-      return false;
-    }
-    
-    // Check if token is expired
-    if (payload.exp && Date.now() >= payload.exp * 1000) {
-      console.log('Token is expired');
+    // Try to decode the payload to see if it's valid JSON
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+
+    // Check if token has expired
+    if (payload.exp && payload.exp < Date.now() / 1000) {
       return false;
     }
 
     return true;
   } catch (error) {
-    console.log('Token validation failed:', error.message);
     return false;
   }
 };
@@ -55,12 +52,12 @@ export const forceAuthReset = () => {
   authKeys.forEach(key => {
     localStorage.removeItem(key);
   });
-  
+
   // Clear session storage as well
   sessionStorage.clear();
-  
+
   console.log('Forced authentication reset completed');
-  
+
   // Dispatch event to notify components
   window.dispatchEvent(new CustomEvent('authReset'));
 };

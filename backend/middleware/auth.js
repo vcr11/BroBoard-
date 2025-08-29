@@ -34,6 +34,12 @@ const authenticateToken = async (req, res, next) => {
     return res.status(401).json({ error: 'Access token required' });
   }
 
+  // Check for demo/test tokens immediately
+  if (token === 'demo-token' || token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-')) {
+    console.log('❌ Demo/test token blocked:', token, requestInfo);
+    return res.status(403).json({ error: 'Invalid token - demo tokens not allowed' });
+  }
+
   try {
     // Basic token format validation before JWT verification
     const tokenParts = token.split('.');

@@ -46,6 +46,14 @@ export const AuthProvider = ({ children }) => {
       const savedToken = localStorage.getItem('token');
       console.log('Checking token:', savedToken ? 'Token exists' : 'No token found');
       
+      // Check for demo tokens and remove them
+      if (savedToken === 'demo-token' || savedToken === 'test-token') {
+        console.log('Demo/test token detected, clearing...');
+        localStorage.removeItem('token');
+        setLoading(false);
+        return;
+      }
+      
       if (!savedToken || !validateToken(savedToken)) {
         console.log('No valid token found, staying logged out');
         setLoading(false);

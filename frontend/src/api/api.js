@@ -55,17 +55,25 @@ api.interceptors.request.use(
 
 // Response interceptor to handle auth errors
 api.interceptors.response.use(
-  (response) => {
-    return response;
-  },
+  (response) => response,
   (error) => {
+    // Handle 401 Unauthorized responses or demo token errors
     if (error.response?.status === 401 || error.response?.status === 403) {
-      // Token expired, invalid, or malformed
-      console.warn('Authentication failed, clearing stored token');
+      const errorMessage = error.response?.data?.error || '';
+
+      if (errorMessage.includes('demo token') || errorMessage.includes('Invalid token format')) {
+        console.log('Demo token or malformed token detected, clearing auth data');
+      } else {
+        console.log('Authentication failed, clearing stored token');
+      }
+
       localStorage.removeItem('token');
-      
-      // Only redirect if we're not already on the login page
-      if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/register')) {
+
+      // Dispatch a custom event to notify auth context
+      window.dispatchEvent(new Event('tokenCleared'));
+
+      // Only redirect to login if we're not already on the login page
+      if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
         window.location.href = '/login';
       }
     }
