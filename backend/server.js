@@ -199,12 +199,12 @@ app.use(express.static(frontendBuildPath, {
 // Add a specific route for the root to help with debugging
 app.get('/', (req, res) => {
   const indexPath = path.join(__dirname, '../frontend/build/index.html');
-  
+
   if (!fs.existsSync(indexPath)) {
     console.log('⚠️ Frontend build not found at:', indexPath);
     console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
     console.log('📁 Current directory contents:', fs.readdirSync(__dirname));
-    
+
     return res.status(503).send(`
       <html>
         <head><title>BroBoard - Building...</title></head>
@@ -237,7 +237,7 @@ app.get('*', (req, res) => {
     console.log('⚠️ Frontend build not found for route:', req.path);
     console.log('📁 Looking for build at:', indexPath);
     console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
-    
+
     return res.status(503).send(`
       <html>
         <head><title>BroBoard - Building...</title></head>
