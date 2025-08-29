@@ -288,4 +288,134 @@ class AIExpenseService {
   }
 }
 
+const pool = require('../models/database');
+
+class AIExpenseService {
+  constructor() {
+    this.categories = {
+      'food': ['grocery', 'restaurant', 'takeout', 'snack', 'meal', 'dinner', 'lunch', 'breakfast'],
+      'utilities': ['electric', 'gas', 'water', 'internet', 'wifi', 'phone', 'cable'],
+      'transportation': ['gas', 'uber', 'taxi', 'bus', 'train', 'car', 'parking'],
+      'household': ['cleaning', 'supplies', 'furniture', 'repair', 'maintenance'],
+      'entertainment': ['movie', 'game', 'concert', 'subscription', 'netflix', 'spotify'],
+      'shopping': ['clothes', 'electronics', 'amazon', 'target', 'walmart'],
+      'health': ['doctor', 'pharmacy', 'medicine', 'hospital', 'dental'],
+      'miscellaneous': []
+    };
+  }
+
+  categorizeExpense(description, amount) {
+    const desc = description.toLowerCase();
+    
+    for (const [category, keywords] of Object.entries(this.categories)) {
+      if (category === 'miscellaneous') continue;
+      
+      for (const keyword of keywords) {
+        if (desc.includes(keyword)) {
+          return {
+            category,
+            confidence: 0.8,
+            reason: `Matched keyword "${keyword}"`
+          };
+        }
+      }
+    }
+
+    return {
+      category: 'miscellaneous',
+      confidence: 0.5,
+      reason: 'No specific category match found'
+    };
+  }
+
+  async analyzeSpendingPatterns(groupCode, days = 30) {
+    try {
+      const result = await pool.query(`
+        SELECT 
+          category,
+          SUM(amount) as total_amount,
+          COUNT(*) as expense_count,
+          AVG(amount) as avg_amount
+        FROM expenses e
+        JOIN users u ON e.payer_id = u.id
+        WHERE u.group_code = $1 
+        AND e.created_at >= NOW() - INTERVAL '${days} days'
+        GROUP BY category
+        ORDER BY total_amount DESC
+      `, [groupCode]);
+
+      const patterns = {
+        byCategory: {},
+        insights: [],
+        recommendations: []
+      };
+
+      let totalSpending = 0;
+      result.rows.forEach(row => {
+        const amount = parseFloat(row.total_amount);
+        patterns.byCategory[row.category] = amount;
+        totalSpending += amount;
+      });
+
+      // Generate insights
+      const sortedCategories = Object.entries(patterns.byCategory)
+        .sort(([,a], [,b]) => b - a);
+
+      if (sortedCategories.length > 0) {
+        const topCategory = sortedCategories[0];
+        const topPercentage = (topCategory[1] / totalSpending) * 100;
+
+        patterns.insights.push({
+          message: `${topCategory[0]} represents ${topPercentage.toFixed(1)}% of your spending`,
+          severity: topPercentage > 50 ? 'warning' : 'info'
+        });
+
+        // Generate recommendations
+        if (topCategory[0] === 'food' && topPercentage > 40) {
+          patterns.recommendations.push({
+            message: 'Consider meal planning to reduce food expenses',
+            currentAmount: topCategory[1],
+            suggestedAmount: topCategory[1] * 0.8
+          });
+        }
+
+        if (topCategory[0] === 'entertainment' && topPercentage > 25) {
+          patterns.recommendations.push({
+            message: 'Look for free entertainment alternatives',
+            currentAmount: topCategory[1],
+            suggestedAmount: topCategory[1] * 0.7
+          });
+        }
+      }
+
+      return patterns;
+
+    } catch (error) {
+      console.error('Error analyzing spending patterns:', error);
+      return { byCategory: {}, insights: [], recommendations: [] };
+    }
+  }
+
+  generateAnomalies(expenses, patterns) {
+    const anomalies = [];
+    
+    // Find unusually high expenses
+    const amounts = expenses.map(e => e.amount);
+    const avgAmount = amounts.reduce((a, b) => a + b, 0) / amounts.length;
+    const stdDev = Math.sqrt(amounts.reduce((acc, val) => acc + Math.pow(val - avgAmount, 2), 0) / amounts.length);
+    
+    expenses.forEach(expense => {
+      if (expense.amount > avgAmount + (2 * stdDev)) {
+        anomalies.push({
+          message: `Unusually high ${expense.category} expense: $${expense.amount}`,
+          expense: expense,
+          severity: 'warning'
+        });
+      }
+    });
+
+    return anomalies;
+  }
+}
+
 module.exports = new AIExpenseService();
