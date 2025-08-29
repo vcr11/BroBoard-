@@ -13,7 +13,8 @@ const Navbar = () => {
   const [isLoading, setIsLoading] = useState(true);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, setUser } = useAppContext();
+  const context = useAppContext();
+  const { user, setUser = () => {} } = context || {};
 
   useEffect(() => {
     const checkAuth = async () => {

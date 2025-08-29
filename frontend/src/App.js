@@ -273,12 +273,12 @@ function App() {
   const [notifications, setNotifications] = React.useState([]);
 
   const contextValue = React.useMemo(() => ({
-    user,
-    setUser,
-    theme,
-    setTheme,
-    notifications,
-    setNotifications
+    user: user || null,
+    setUser: setUser || (() => {}),
+    theme: theme || 'dark',
+    setTheme: setTheme || (() => {}),
+    notifications: notifications || [],
+    setNotifications: setNotifications || (() => {})
   }), [user, theme, notifications]);
 
   return (

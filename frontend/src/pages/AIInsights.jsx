@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import config from '../config/config';
 import AIDashboard from '../components/AIDashboard';
+import { useAppContext } from '../App';
 
 function AIInsights() {
+  const context = useAppContext();
+  const { user } = context || {};
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('month');
@@ -12,7 +15,7 @@ function AIInsights() {
     try {
       setLoading(true);
 
-      const API_BASE_URL = process.env.NODE_ENV === 'production' 
+      const API_BASE_URL = process.env.NODE_ENV === 'production'
         ? 'https://' + window.location.host + '/api'
         : 'http://localhost:3000/api';
 
@@ -109,8 +112,8 @@ function AIInsights() {
             <button
               onClick={() => setActiveView('dashboard')}
               className={`px-4 py-2 rounded-lg transition-colors ${
-                activeView === 'dashboard' 
-                  ? 'bg-purple-600 text-white' 
+                activeView === 'dashboard'
+                  ? 'bg-purple-600 text-white'
                   : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
               }`}
             >
@@ -119,8 +122,8 @@ function AIInsights() {
             <button
               onClick={() => setActiveView('detailed')}
               className={`px-4 py-2 rounded-lg transition-colors ${
-                activeView === 'detailed' 
-                  ? 'bg-purple-600 text-white' 
+                activeView === 'detailed'
+                  ? 'bg-purple-600 text-white'
                   : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
               }`}
             >

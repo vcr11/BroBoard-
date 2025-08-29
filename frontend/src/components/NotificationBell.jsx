@@ -1,9 +1,10 @@
-
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAppContext } from '../App';
 
 const NotificationBell = () => {
-  const [notifications, setNotifications] = useState([]);
+  const context = useAppContext();
+  const { notifications = [], setNotifications = () => {} } = context || {};
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -25,21 +26,34 @@ const NotificationBell = () => {
         type: 'expense'
       }
     ];
-    
-    setNotifications(mockNotifications);
-    setUnreadCount(mockNotifications.filter(n => !n.read).length);
+
+    // Only set mock notifications if the context notifications are not yet initialized or are empty
+    if (!notifications || notifications.length === 0) {
+      setNotifications(mockNotifications);
+    }
   }, []);
 
-  const markAsRead = (id) => {
-    setNotifications(prev => 
-      prev.map(n => n.id === id ? { ...n, read: true } : n)
-    );
-    setUnreadCount(prev => Math.max(0, prev - 1));
+  useEffect(() => {
+    if (notifications && Array.isArray(notifications)) {
+      setUnreadCount(notifications.filter(n => !n.read).length);
+    }
+  }, [notifications]);
+
+  const markAsRead = (notificationId) => {
+    if (setNotifications && typeof setNotifications === 'function') {
+      setNotifications(prev => 
+        Array.isArray(prev) ? prev.map(n => n.id === notificationId ? {...n, read: true} : n) : []
+      );
+    }
   };
 
   const markAllAsRead = () => {
-    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
-    setUnreadCount(0);
+    if (setNotifications && typeof setNotifications === 'function') {
+      setNotifications(prev => 
+        Array.isArray(prev) ? prev.map(n => ({ ...n, read: true })) : []
+      );
+      setUnreadCount(0);
+    }
   };
 
   return (
@@ -83,7 +97,7 @@ const NotificationBell = () => {
                   No notifications
                 </div>
               ) : (
-                notifications.map(notification => (
+                (notifications || []).slice(0, 5).map(notification => (
                   <div
                     key={notification.id}
                     className={`px-4 py-3 border-b border-gray-50 hover:bg-gray-50 cursor-pointer ${
