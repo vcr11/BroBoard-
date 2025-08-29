@@ -85,3 +85,10 @@ export const groupAPI = {
   inviteMember: (email) => api.post('/api/group/invite', { email }),
   removeMember: (userId) => api.delete(`/api/group/member/${userId}`)
 };
+
+// Availability API functions
+export const availabilityAPI = {
+  get: () => api.get('/api/availability'),
+  submit: (data) => api.post('/api/availability', data),
+  update: (data) => api.put('/api/availability', data)
+};
