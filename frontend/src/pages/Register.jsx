@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { authAPI } from '../api/api';
 
-function Register({ setIsAuthenticated }) {
+function Register() {
+  const { register } = useAuth();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -47,41 +49,22 @@ function Register({ setIsAuthenticated }) {
         groupCode: formData.groupCode
       });
 
-      const response = await authAPI.register({
+      const result = await register({
         name: formData.name,
         email: formData.email,
         password: formData.password,
         groupCode: formData.groupCode
       });
 
-      if (response.data && response.data.token) {
-        localStorage.setItem('token', response.data.token);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-
-        // Update authentication state
-        if (typeof setIsAuthenticated === 'function') {
-          setIsAuthenticated(true);
-        }
-
+      if (result.success) {
         console.log('Registration successful, redirecting to dashboard');
         navigate('/dashboard');
       } else {
-        setError(response.data?.message || 'Registration failed');
+        setError(result.message || 'Registration failed');
       }
     } catch (error) {
       console.error('Registration Error:', error);
-
-      if (error.response?.data?.error) {
-        setError(error.response.data.error);
-      } else if (error.response?.data?.message) {
-        setError(error.response.data.message);
-      } else if (error.code === 'ERR_NETWORK') {
-        setError('Unable to connect to server. Please check if the backend is running.');
-      } else if (error.response?.status === 400) {
-        setError('Invalid registration data. Please check your information.');
-      } else {
-        setError('Registration failed. Please try again.');
-      }
+      setError('Registration failed. Please try again.');
     } finally {
       setLoading(false);
     }
