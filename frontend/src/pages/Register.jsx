@@ -15,16 +15,8 @@ function Register() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Safe auth context usage with error handling
-  let auth;
-  try {
-    auth = useAuth();
-  } catch (err) {
-    console.error('Auth context error:', err);
-    auth = { register: null, isAuthenticated: false };
-  }
-
-  const { register, isAuthenticated } = auth;
+  // Use auth context directly - AuthProvider should handle any errors
+  const { register, isAuthenticated } = useAuth();
 
   useEffect(() => {
     if (isAuthenticated) {

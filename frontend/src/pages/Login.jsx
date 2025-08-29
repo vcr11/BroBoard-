@@ -12,16 +12,8 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Safe auth context usage with error handling
-  let auth;
-  try {
-    auth = useAuth();
-  } catch (err) {
-    console.error('Auth context error:', err);
-    auth = { login: null, isAuthenticated: false };
-  }
-
-  const { login, isAuthenticated } = auth;
+  // Use auth context directly - AuthProvider should handle any errors
+  const { login, isAuthenticated } = useAuth();
 
   useEffect(() => {
     if (isAuthenticated) {
