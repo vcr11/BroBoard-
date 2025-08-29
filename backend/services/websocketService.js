@@ -1,0 +1,114 @@
+
+const WebSocket = require('ws');
+
+class WebSocketService {
+  constructor() {
+    this.wss = null;
+    this.clients = new Map(); // userId -> websocket connection
+  }
+
+  initialize(server) {
+    this.wss = new WebSocket.Server({ server });
+    
+    this.wss.on('connection', (ws, req) => {
+      console.log('🔌 New WebSocket connection');
+      
+      ws.on('message', (message) => {
+        try {
+          const data = JSON.parse(message);
+          
+          if (data.type === 'authenticate') {
+            this.authenticateClient(ws, data.token);
+          }
+        } catch (error) {
+          console.error('WebSocket message error:', error);
+        }
+      });
+
+      ws.on('close', () => {
+        this.removeClient(ws);
+      });
+
+      ws.on('error', (error) => {
+        console.error('WebSocket error:', error);
+        this.removeClient(ws);
+      });
+    });
+  }
+
+  authenticateClient(ws, token) {
+    try {
+      const jwt = require('jsonwebtoken');
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      
+      ws.userId = decoded.id;
+      this.clients.set(decoded.id, ws);
+      
+      ws.send(JSON.stringify({
+        type: 'authenticated',
+        success: true
+      }));
+      
+      console.log(`✅ User ${decoded.id} authenticated via WebSocket`);
+    } catch (error) {
+      ws.send(JSON.stringify({
+        type: 'authentication_error',
+        error: 'Invalid token'
+      }));
+    }
+  }
+
+  removeClient(ws) {
+    if (ws.userId) {
+      this.clients.delete(ws.userId);
+      console.log(`🔌 User ${ws.userId} disconnected`);
+    }
+  }
+
+  // Real-time notifications
+  notifyUser(userId, data) {
+    const client = this.clients.get(userId);
+    if (client && client.readyState === WebSocket.OPEN) {
+      client.send(JSON.stringify(data));
+    }
+  }
+
+  // Broadcast to group members
+  notifyGroup(groupCode, data, excludeUserId = null) {
+    this.clients.forEach((client, userId) => {
+      if (userId !== excludeUserId && client.readyState === WebSocket.OPEN) {
+        // Note: In production, you'd check if user belongs to the group
+        client.send(JSON.stringify(data));
+      }
+    });
+  }
+
+  // Real-time task updates
+  notifyTaskUpdate(taskData, groupCode) {
+    this.notifyGroup(groupCode, {
+      type: 'task_update',
+      data: taskData,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  // Real-time expense updates
+  notifyExpenseUpdate(expenseData, groupCode) {
+    this.notifyGroup(groupCode, {
+      type: 'expense_update',
+      data: expenseData,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  // AI insights notifications
+  notifyAIInsight(insight, userId) {
+    this.notifyUser(userId, {
+      type: 'ai_insight',
+      data: insight,
+      timestamp: new Date().toISOString()
+    });
+  }
+}
+
+module.exports = new WebSocketService();

@@ -21,6 +21,7 @@
     "qrcode": "^1.5.4",
     "react-toastify": "^11.0.5",
     "redis": "^5.8.2",
-    "speakeasy": "^2.0.0"
+    "speakeasy": "^2.0.0",
+    "ws": "^8.18.3"
   }
 }

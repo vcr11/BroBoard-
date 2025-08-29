@@ -5,6 +5,8 @@ const path = require('path');
 const fs = require('fs');
 const morgan = require('morgan'); // Imported morgan for logging
 const multer = require('multer'); // Added multer
+const compression = require('compression');
+const helmet = require('helmet');
 
 // Import pg for PostgreSQL
 const { Pool } = require('pg');
@@ -122,7 +124,20 @@ if (!process.env.JWT_SECRET) {
 
 // 🔧 Middleware
 
-// Initialize app without rate limiting
+// Production security and performance middleware
+app.use(helmet({
+  contentSecurityPolicy: false, // Disable for development, configure properly in production
+  crossOriginEmbedderPolicy: false
+}));
+
+app.use(compression());
+
+// Rate limiting and monitoring
+const rateLimiter = require('./middleware/rateLimiter');
+const monitoring = require('./middleware/monitoring');
+const { cacheMiddleware } = require('./middleware/caching');
+
+app.use(monitoring.logRequest.bind(monitoring));
 
 app.use(cors({
   origin: [
@@ -419,7 +434,7 @@ const startServer = async () => {
     await initializeDatabase();
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 BroBoard Server running on port ${PORT}`);
     console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
     console.log(`🔗 Access your app at: https://${PORT}-workspace.${process.env.REPL_OWNER || 'user'}.replit.dev`);
@@ -428,6 +443,13 @@ const startServer = async () => {
       console.log('⚠️ Note: Some features may not work until database connection is established');
     }
   });
+
+  // Initialize WebSocket service
+  console.log('🔌 Initializing WebSocket service...');
+  const WebSocketService = require('./services/websocketService');
+  WebSocketService.initialize(server);
+  global.wsService = WebSocketService;
+  console.log('✅ WebSocket service initialized!');
 };
 
 // Graceful shutdown
