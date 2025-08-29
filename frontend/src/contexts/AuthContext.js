@@ -2,11 +2,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api, { setAuthToken, clearAuthToken, getAuthToken } from '../api/api';
 
-const AuthContext = createContext(undefined);
+const AuthContext = createContext(null);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined || context === null) {
+  if (!context) {
     console.error('useAuth must be used within an AuthProvider');
     // Return a safe fallback object instead of throwing
     return {

@@ -24,11 +24,17 @@ class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
+    console.error('ErrorBoundary caught error:', error);
     return { hasError: true, error };
   }
 
   componentDidCatch(error, errorInfo) {
     console.error('App Error:', error, errorInfo);
+    
+    // Check for React context issues
+    if (error.message && error.message.includes('useContext')) {
+      console.error('React Context Error detected - this might be due to version mismatch or improper context usage');
+    }
   }
 
   render() {
@@ -37,7 +43,10 @@ class ErrorBoundary extends React.Component {
         <div className="min-h-screen bg-gray-900 flex items-center justify-center">
           <div className="text-center text-white">
             <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
-            <p className="mb-4">Please refresh the page</p>
+            <p className="mb-4">Application error detected</p>
+            <div className="text-sm text-gray-300 mb-4">
+              {this.state.error?.message || 'Unknown error occurred'}
+            </div>
             <button 
               onClick={() => window.location.reload()} 
               className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
@@ -169,6 +178,24 @@ const AppContent = () => {
 }
 
 function App() {
+  // Add a safety check to ensure React is properly loaded
+  if (typeof React === 'undefined' || typeof React.createContext === 'undefined') {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-center text-white">
+          <h1 className="text-2xl font-bold mb-4">Loading Error</h1>
+          <p className="mb-4">React is not properly loaded</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
+          >
+            Refresh Page
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <AuthProvider>
