@@ -25,9 +25,13 @@ function JoinGroup() {
 
       if (response.data.success) {
         // Update localStorage with new user data
-        const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-        const updatedUser = { ...currentUser, groupCode: groupCode.trim() };
-        localStorage.setItem('user', JSON.stringify(updatedUser));
+        if (response.data.user) {
+          localStorage.setItem('user', JSON.stringify(response.data.user));
+        } else {
+          const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+          const updatedUser = { ...currentUser, groupCode: groupCode.trim() };
+          localStorage.setItem('user', JSON.stringify(updatedUser));
+        }
 
         console.log('Successfully joined group');
         navigate('/dashboard');

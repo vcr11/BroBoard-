@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../api/api'; // Assuming 'api' is also imported and configured
+import api from '../api/api';
 
 function GroupMembers() {
   const [members, setMembers] = useState([]);
