@@ -314,7 +314,7 @@ module.exports = router;
 router.post('/categorize', protect, async (req, res) => {
   try {
     const { description, amount } = req.body;
-    const AIExpenseService = require('../services/aiExpenseService');services/aiExpenseService');
+    const AIExpenseService = require('../services/aiExpenseService');
 
     if (!description) {
       return res.status(400).json({
@@ -431,9 +431,6 @@ router.post('/budgets', protect, async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Failed to create budget'
-    });
-  }
-});eate budget'
     });
   }
 });
