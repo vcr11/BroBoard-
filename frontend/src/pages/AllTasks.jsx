@@ -91,14 +91,7 @@ function AllTasks() {
     }
   };
 
-  // Dummy function for updateTaskStatus, replace with actual API call if needed elsewhere
-  const updateTaskStatus = async (taskId, newStatus) => {
-    console.log(`Updating task ${taskId} to status ${newStatus}`);
-    // In a real app, you'd make an API call here:
-    // await taskAPI.updateStatus(taskId, newStatus);
-    // then refresh the tasks list:
-    // await fetchAllTasks();
-  };
+  
 
   if (loading) {
     return (

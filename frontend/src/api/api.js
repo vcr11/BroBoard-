@@ -1,10 +1,10 @@
+
 import axios from 'axios';
 
 const API_BASE_URL = process.env.NODE_ENV === 'production'
   ? '/api'
   : 'http://localhost:3000/api';
 
-// Create axios instance
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 30000,
@@ -13,7 +13,6 @@ const api = axios.create({
   },
 });
 
-// Token management with localStorage persistence
 const TOKEN_KEY = 'broboard_auth_token';
 
 export const setAuthToken = (token) => {
@@ -58,7 +57,7 @@ if (initToken) {
   api.defaults.headers.common['Authorization'] = `Bearer ${initToken}`;
 }
 
-// Request interceptor to ensure proper token handling
+// Request interceptor
 api.interceptors.request.use(
   (config) => {
     const currentToken = getAuthToken();
@@ -75,7 +74,6 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401 || error.response?.status === 403) {
-      // Clear invalid token and redirect to login
       clearAuthToken();
       if (window.location.pathname !== '/login') {
         window.location.href = '/login';
@@ -89,55 +87,55 @@ export default api;
 
 // Task API functions
 export const taskAPI = {
-  getAllTasks: () => api.get('/api/task'),
-  getTaskById: (id) => api.get(`/api/task/${id}`),
-  createTask: (taskData) => api.post('/api/task', taskData),
-  updateTask: (id, taskData) => api.put(`/api/task/${id}`, taskData),
-  deleteTask: (id) => api.delete(`/api/task/${id}`),
-  completeTask: (id) => api.put(`/api/task/${id}/complete`),
-  assignTask: (id, assigneeId) => api.put(`/api/task/${id}/assign`, { assigneeId })
+  getAllTasks: () => api.get('/tasks'),
+  getTaskById: (id) => api.get(`/task/${id}`),
+  createTask: (taskData) => api.post('/task', taskData),
+  updateTask: (id, taskData) => api.put(`/task/${id}`, taskData),
+  deleteTask: (id) => api.delete(`/task/${id}`),
+  completeTask: (id) => api.put(`/task/${id}/complete`),
+  assignTask: (id, assigneeId) => api.put(`/task/${id}/assign`, { assigneeId })
 };
 
 // Auth API functions
 export const authAPI = {
-  login: (credentials) => api.post('/api/auth/login', credentials),
-  register: (userData) => api.post('/api/auth/register', userData),
+  login: (credentials) => api.post('/auth/login', credentials),
+  register: (userData) => api.post('/auth/register', userData),
   logout: () => {
-    localStorage.removeItem('token');
+    clearAuthToken();
     return Promise.resolve();
   },
-  getProfile: () => api.get('/api/auth/me'),
-  verifyToken: () => api.get('/api/auth/verify')
+  getProfile: () => api.get('/auth/me'),
+  verifyToken: () => api.get('/auth/verify')
 };
 
 // Expense API functions
 export const expenseAPI = {
-  getAllExpenses: () => api.get('/api/expense'),
-  createExpense: (expenseData) => api.post('/api/expense', expenseData),
-  updateExpense: (id, expenseData) => api.put(`/api/expense/${id}`, expenseData),
-  deleteExpense: (id) => api.delete(`/api/expense/${id}`)
+  getAllExpenses: () => api.get('/expense'),
+  createExpense: (expenseData) => api.post('/expense', expenseData),
+  updateExpense: (id, expenseData) => api.put(`/expense/${id}`, expenseData),
+  deleteExpense: (id) => api.delete(`/expense/${id}`)
 };
 
 // Group API functions
 export const groupAPI = {
-  getMembers: () => api.get('/api/group/members'),
-  inviteMember: (email) => api.post('/api/group/invite', { email }),
-  removeMember: (userId) => api.delete(`/api/group/member/${userId}`)
+  getMembers: () => api.get('/group/members'),
+  inviteMember: (email) => api.post('/group/invite', { email }),
+  removeMember: (userId) => api.delete(`/group/member/${userId}`)
 };
 
 // Availability API functions
 export const availabilityAPI = {
-  get: () => api.get('/api/availability'),
-  submit: (data) => api.post('/api/availability', data),
-  update: (data) => api.put('/api/availability', data)
+  get: () => api.get('/availability'),
+  submit: (data) => api.post('/availability', data),
+  update: (data) => api.put('/availability', data)
 };
 
 // Recurring Task API functions
 export const recurringTaskAPI = {
-  getRecurringTasks: () => api.get('/api/recurring-tasks'),
-  createRecurringTask: (taskData) => api.post('/api/recurring-tasks', taskData),
-  updateRecurringTask: (id, taskData) => api.put(`/api/recurring-tasks/${id}`, taskData),
-  deleteRecurringTask: (id) => api.delete(`/api/recurring-tasks/${id}`),
-  toggleRecurringTask: (id) => api.patch(`/api/recurring-tasks/${id}/toggle`),
-  generateTasks: (id, data) => api.post(`/api/recurring-tasks/${id}/generate`, data)
+  getRecurringTasks: () => api.get('/recurring-tasks'),
+  createRecurringTask: (taskData) => api.post('/recurring-tasks', taskData),
+  updateRecurringTask: (id, taskData) => api.put(`/recurring-tasks/${id}`, taskData),
+  deleteRecurringTask: (id) => api.delete(`/recurring-tasks/${id}`),
+  toggleRecurringTask: (id) => api.patch(`/recurring-tasks/${id}/toggle`),
+  generateTasks: (id, data) => api.post(`/recurring-tasks/${id}/generate`, data)
 };

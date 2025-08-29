@@ -1,17 +1,8 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api, { setAuthToken, clearAuthToken, getAuthToken } from '../api/api';
 
-// Create context with proper default structure
-const AuthContext = createContext({
-  user: null,
-  token: null,
-  login: () => Promise.resolve({ success: false }),
-  logout: () => {},
-  register: () => Promise.resolve({ success: false }),
-  loading: false,
-  isAuthenticated: false,
-  clearAuthData: () => {}
-});
+const AuthContext = createContext(undefined);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -23,21 +14,21 @@ export const useAuth = () => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(null);
 
-  // Function to clear all authentication data
   const clearAuthData = () => {
     setToken(null);
     setUser(null);
     clearAuthToken();
   };
 
-  // Initialize auth state
+  // Initialize auth state on mount
   useEffect(() => {
     const currentToken = getAuthToken();
     if (currentToken) {
       setToken(currentToken);
+      setAuthToken(currentToken);
     }
     setLoading(false);
   }, []);
@@ -45,7 +36,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       setLoading(true);
-      clearAuthData(); // Clear any existing auth data first
+      clearAuthData();
 
       const response = await api.post('/auth/login', { email, password });
       const { token: newToken, user: userData } = response.data;
@@ -53,10 +44,10 @@ export const AuthProvider = ({ children }) => {
       if (newToken && userData) {
         setToken(newToken);
         setUser(userData);
-        setAuthToken(newToken); // Set token in API client
+        setAuthToken(newToken);
         return { success: true, user: userData };
       } else {
-        throw new Error('Invalid token received from server');
+        throw new Error('Invalid response from server');
       }
     } catch (error) {
       console.error('Login failed:', error);
