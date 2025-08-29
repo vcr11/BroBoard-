@@ -4,55 +4,21 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { authAPI } from '../api/api';
 import NotificationBell from './NotificationBell';
 import config from '../config/config';
-import { useAppContext } from '../App';
+import { useAuth } from '../contexts/AuthContext';
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const [localUser, setLocalUser] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
   const location = useLocation();
   const navigate = useNavigate();
-  const context = useAppContext();
-  const { user, setUser = () => {} } = context || {};
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      const token = localStorage.getItem('authToken');
-      if (token) {
-        try {
-          const storedUser = localStorage.getItem('user');
-          if (storedUser) {
-            const userData = JSON.parse(storedUser);
-            setUser(userData);
-            setLocalUser(userData);
-          }
-        } catch (error) {
-          console.error('Error parsing stored user data:', error);
-          localStorage.removeItem('user');
-          localStorage.removeItem('authToken');
-        }
-      }
-      setIsLoading(false);
-    };
-
-    checkAuth();
-  }, [setUser]);
+  const { user, logout, loading } = useAuth();
 
   const handleLogout = async () => {
     try {
-      await authAPI.logout();
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('user');
-      setUser(null);
-      setLocalUser(null);
+      await logout();
       navigate('/login');
     } catch (error) {
       console.error('Logout error:', error);
-      localStorage.removeItem('authToken');
-      localStorage.removeItem('user');
-      setUser(null);
-      setLocalUser(null);
       navigate('/login');
     }
   };
