@@ -219,12 +219,9 @@ app.get('/api/health', async (req, res) => {
 
 // Serve static files from frontend build
 const frontendBuildPath = path.join(__dirname, '../frontend/build');
-
-// Log the build path for debugging
 console.log('📁 Frontend build path:', frontendBuildPath);
 console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
 
-// Add logging for static file serving
 app.use(express.static(frontendBuildPath, {
   setHeaders: (res, path) => {
     if (path.endsWith('.html')) {
@@ -297,29 +294,30 @@ app.get('*', (req, res) => {
     return res.status(404).send('Static asset not found');
   }
 
-  const indexPath = path.join(__dirname, '../frontend/build/index.html');
+  const indexPath = path.join(frontendBuildPath, 'index.html');
 
   // Check if index.html exists
   if (!fs.existsSync(indexPath)) {
-    console.log('⚠️ Frontend build not found for route:', req.path);
-    console.log('📁 Looking for build at:', indexPath);
-    console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
-
-    return res.status(503).send(`
+    console.error(`❌ index.html not found at: ${indexPath}`);
+    console.log('📁 Available files in build directory:');
+    try {
+      const files = fs.readdirSync(frontendBuildPath);
+      console.log(files);
+    } catch (err) {
+      console.log('Could not read build directory');
+    }
+    return res.status(404).send(`
       <html>
-        <head><title>BroBoard - Building...</title></head>
-        <body style="font-family: Arial; text-align: center; padding: 50px; background: #1f2937; color: white;">
-          <h1>🚧 BroBoard is Building...</h1>
-          <p>The frontend is being compiled. Please wait a moment and refresh.</p>
-          <button onclick="window.location.reload()" style="padding: 10px 20px; background: #059669; color: white; border: none; border-radius: 5px; cursor: pointer;">
-            Refresh Page
-          </button>
+        <body>
+          <h1>Frontend build not found</h1>
+          <p>Please run: <code>cd frontend && npm run build</code></p>
+          <p>Build path: ${indexPath}</p>
         </body>
       </html>
     `);
   }
 
-  console.log('📄 Serving index.html for route:', req.path);
+  console.log('✅ Serving index.html successfully');
   res.sendFile(indexPath);
 });
 
