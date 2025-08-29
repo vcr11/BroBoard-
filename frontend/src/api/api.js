@@ -14,31 +14,30 @@ const api = axios.create({
 
 const TOKEN_KEY = 'broboard_auth_token';
 
+// Token management
 export const setAuthToken = (token) => {
-  if (token) {
-    try {
-      localStorage.setItem(TOKEN_KEY, token);
-      api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-    } catch (error) {
-      console.error('Failed to store token:', error);
-    }
+  if (token && typeof token === 'string' && token.split('.').length === 3) {
+    localStorage.setItem('token', token);
+    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    console.log('🔑 Valid JWT token set in localStorage and axios headers');
   } else {
-    try {
-      localStorage.removeItem(TOKEN_KEY);
-    } catch (error) {
-      console.error('Failed to remove token:', error);
-    }
-    delete api.defaults.headers.common['Authorization'];
+    console.log('❌ Invalid token format, clearing auth data');
+    clearAuthToken();
   }
 };
 
 export const getAuthToken = () => {
-  try {
-    return localStorage.getItem(TOKEN_KEY);
-  } catch (error) {
-    console.error('Failed to retrieve token:', error);
-    return null;
+  const token = localStorage.getItem('token');
+  console.log('🔍 Getting token from localStorage:', token ? `${token.length} chars` : 'null');
+
+  // Validate token format before returning
+  if (token && token !== 'null' && token !== 'undefined' && token.split('.').length === 3) {
+    return token;
   }
+
+  console.log('❌ Invalid token found in localStorage, clearing it');
+  localStorage.removeItem('token');
+  return null;
 };
 
 export const clearAuthToken = () => {

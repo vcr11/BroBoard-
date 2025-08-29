@@ -26,15 +26,18 @@ export const AuthProvider = ({ children }) => {
   // Initialize auth state on mount
   useEffect(() => {
     const currentToken = getAuthToken();
+    console.log('🔍 Retrieved token from storage:', currentToken ? `${currentToken.length} chars` : 'null');
+    
     if (currentToken && 
         currentToken !== 'null' && 
         currentToken !== 'undefined' && 
+        currentToken.length > 20 &&
         currentToken.split('.').length === 3) { // Validate JWT format
       console.log('🔑 Restoring valid token from storage');
       setToken(currentToken);
       setAuthToken(currentToken);
     } else {
-      console.log('🚫 No valid JWT token found in storage');
+      console.log('🚫 No valid JWT token found in storage, clearing auth data');
       clearAuthData();
     }
     setLoading(false);
@@ -51,8 +54,10 @@ export const AuthProvider = ({ children }) => {
       
       const { token: newToken, user: userData } = response.data;
 
-      if (newToken && userData) {
+      if (newToken && userData && newToken.split('.').length === 3) {
         console.log('🔑 Setting new token and user data');
+        console.log('🔍 Token validation - Length:', newToken.length, 'Parts:', newToken.split('.').length);
+        
         setToken(newToken);
         setUser(userData);
         setAuthToken(newToken);
@@ -63,7 +68,7 @@ export const AuthProvider = ({ children }) => {
         
         return { success: true, user: userData };
       } else {
-        throw new Error('Invalid response from server');
+        throw new Error('Invalid token format received from server');
       }
     } catch (error) {
       console.error('❌ Login failed:', error);
