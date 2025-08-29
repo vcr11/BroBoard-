@@ -190,9 +190,16 @@ class Task {
 
   static async updateStatus(id, status) {
     try {
+      // Ensure completed_at column exists
+      await global.pool.query(`
+        ALTER TABLE tasks ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP;
+      `);
+
       const query = `
         UPDATE tasks
-        SET status = $1, updated_at = NOW()
+        SET status = $1, 
+            updated_at = NOW(),
+            completed_at = CASE WHEN $1 = 'completed' THEN NOW() ELSE completed_at END
         WHERE id = $2
         RETURNING *
       `;

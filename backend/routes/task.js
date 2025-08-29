@@ -324,6 +324,11 @@ router.get('/analytics/:timeRange', authenticateToken, async (req, res) => {
     const days = timeRangeMap[timeRange] || 30;
     const dateLimit = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
+    // Ensure completed_at column exists
+    await global.queryWithRetry(`
+      ALTER TABLE tasks ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP;
+    `);
+
     // Get task completion statistics
     const taskStats = await global.queryWithRetry(`
       SELECT 
