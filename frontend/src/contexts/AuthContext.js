@@ -25,22 +25,43 @@ export const AuthProvider = ({ children }) => {
 
   // Initialize auth state on mount
   useEffect(() => {
-    const currentToken = getAuthToken();
-    console.log('🔍 Retrieved token from storage:', currentToken ? `${currentToken.length} chars` : 'null');
-    
-    if (currentToken && 
-        currentToken !== 'null' && 
-        currentToken !== 'undefined' && 
-        currentToken.length > 20 &&
-        currentToken.split('.').length === 3) { // Validate JWT format
-      console.log('🔑 Restoring valid token from storage');
-      setToken(currentToken);
-      setAuthToken(currentToken);
-    } else {
-      console.log('🚫 No valid JWT token found in storage, clearing auth data');
-      clearAuthData();
-    }
-    setLoading(false);
+    const initializeAuth = async () => {
+      try {
+        const currentToken = getAuthToken();
+        console.log('🔍 Retrieved token from storage:', currentToken ? `${currentToken.length} chars` : 'null');
+        
+        if (currentToken && 
+            currentToken !== 'null' && 
+            currentToken !== 'undefined' && 
+            currentToken.length > 20 &&
+            currentToken.split('.').length === 3) { // Validate JWT format
+          console.log('🔑 Restoring valid token from storage');
+          setToken(currentToken);
+          setAuthToken(currentToken);
+          
+          // Try to verify the token is still valid
+          try {
+            const response = await api.get('/auth/verify');
+            if (response.data.user) {
+              setUser(response.data.user);
+            }
+          } catch (error) {
+            console.log('🚫 Token verification failed, clearing auth data');
+            clearAuthData();
+          }
+        } else {
+          console.log('🚫 No valid JWT token found in storage, clearing auth data');
+          clearAuthData();
+        }
+      } catch (error) {
+        console.error('🚫 Auth initialization error:', error);
+        clearAuthData();
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    initializeAuth();
   }, []);
 
   const login = async (email, password) => {

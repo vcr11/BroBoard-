@@ -12,12 +12,12 @@ const api = axios.create({
   },
 });
 
-const TOKEN_KEY = 'broboard_auth_token';
+const TOKEN_KEY = 'token';
 
 // Token management
 export const setAuthToken = (token) => {
   if (token && typeof token === 'string' && token.split('.').length === 3) {
-    localStorage.setItem('token', token);
+    localStorage.setItem(TOKEN_KEY, token);
     api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     console.log('🔑 Valid JWT token set in localStorage and axios headers');
   } else {
@@ -27,7 +27,7 @@ export const setAuthToken = (token) => {
 };
 
 export const getAuthToken = () => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem(TOKEN_KEY);
   console.log('🔍 Getting token from localStorage:', token ? `${token.length} chars` : 'null');
 
   // Validate token format before returning
@@ -36,7 +36,7 @@ export const getAuthToken = () => {
   }
 
   console.log('❌ Invalid token found in localStorage, clearing it');
-  localStorage.removeItem('token');
+  localStorage.removeItem(TOKEN_KEY);
   return null;
 };
 
