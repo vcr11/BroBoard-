@@ -26,12 +26,15 @@ export const AuthProvider = ({ children }) => {
   // Initialize auth state on mount
   useEffect(() => {
     const currentToken = getAuthToken();
-    if (currentToken && currentToken !== 'null' && currentToken !== 'undefined') {
-      console.log('🔑 Restoring token from storage');
+    if (currentToken && 
+        currentToken !== 'null' && 
+        currentToken !== 'undefined' && 
+        currentToken.split('.').length === 3) { // Validate JWT format
+      console.log('🔑 Restoring valid token from storage');
       setToken(currentToken);
       setAuthToken(currentToken);
     } else {
-      console.log('🚫 No valid token found in storage');
+      console.log('🚫 No valid JWT token found in storage');
       clearAuthData();
     }
     setLoading(false);

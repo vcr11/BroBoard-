@@ -305,42 +305,8 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     return baseSuggestions;
   }, [searchInput, selectedCategory, searchQuery, category]);
 
-  // Refactored fetch function to align with the new debouncedFetchSuggestions and generateTaskSuggestions
-  const fetchAISuggestions = useCallback(async (currentUserId) => {
-    if (loading || !currentUserId) return;
-
-    try {
-      setLoading(true);
-      setError('');
-      const token = localStorage.getItem('authToken');
-
-      const [predictionResponse, comprehensiveResponse] = await Promise.all([
-        mockApiGet(`${config.API_BASE_URL}/ai-analytics/predict/tasks/${currentUserId}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        mockApiGet(`${config.API_BASE_URL}/ai-analytics/comprehensive/month`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
-      ]);
-
-      const predictionData = predictionResponse.ok ? await predictionResponse.json() : null;
-      const comprehensiveData = comprehensiveResponse.ok ? await comprehensiveResponse.json() : null;
-
-      setSuggestions(generateTaskSuggestions(predictionData?.data, comprehensiveData?.data));
-    } catch (err) {
-      console.error('Error fetching AI task suggestions:', err);
-      setError('Failed to fetch suggestions. Please try again.');
-      setSuggestions(generateFallbackSuggestions());
-    } finally {
-      setLoading(false);
-    }
-  }, [loading, generateTaskSuggestions, generateFallbackSuggestions]);
-
-  // This debounced function will handle the actual fetching and setting of suggestions
   const debouncedFetchSuggestions = useCallback(
     debounce(async () => {
-      // This debounced function now directly uses the logic that was previously in fetchAISuggestions
-      // It should call generateTaskSuggestions and set the state.
       if (loading) return; // Prevent re-fetching if already loading
 
       try {
