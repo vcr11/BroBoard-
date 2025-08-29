@@ -1,199 +1,211 @@
+
+const pool = require('../models/database');
+
 class AITaskAssignment {
   static async assignTaskIntelligently(task, groupMembers, availabilityData) {
     try {
-      const scores = [];
-
-      for (const member of groupMembers) {
-        const score = await this.calculateAssignmentScore(member, task, availabilityData[member.id]);
-        scores.push({
-          userId: member.id,
-          name: member.name,
-          score: score,
-          reasoning: this.generateReasoning(member, score)
-        });
-      }
-
-      // Sort by score (highest first)
-      scores.sort((a, b) => b.score - a.score);
-
-      const bestCandidate = scores[0];
+      const scores = await this.calculateAssignmentScores(task, groupMembers, availabilityData);
+      
+      // Find the best candidate
+      const bestCandidate = scores.reduce((best, current) => 
+        current.score > best.score ? current : best
+      );
 
       return {
-        assignedTo: bestCandidate,
-        reasoning: `${bestCandidate.name} was selected with a score of ${bestCandidate.score.toFixed(1)}/100 based on availability and workload balance.`,
+        assignedTo: bestCandidate.userId,
+        reasoning: bestCandidate.reasoning,
+        confidence: bestCandidate.score,
         allScores: scores
       };
     } catch (error) {
-      console.error('Error in AI task assignment:', error);
-
+      console.error('Error in intelligent task assignment:', error);
+      
       // Fallback to random assignment
       const randomMember = groupMembers[Math.floor(Math.random() * groupMembers.length)];
       return {
-        assignedTo: {
-          userId: randomMember.id,
-          name: randomMember.name,
-          score: 50
-        },
-        reasoning: 'Random assignment due to AI analysis error',
+        assignedTo: randomMember.id,
+        reasoning: 'Random assignment due to analysis error',
+        confidence: 0.3,
         allScores: []
       };
     }
   }
 
-  static async calculateAssignmentScore(member, task, availability) {
-    let score = 50; // Base score
+  static async calculateAssignmentScores(task, groupMembers, availabilityData) {
+    const scores = [];
 
-    try {
-      // Factor 1: Availability (0-25 points)
-      if (availability && availability.availability_data) {
-        const availabilityScore = this.calculateAvailabilityScore(availability.availability_data);
-        score += availabilityScore * 0.25;
+    for (const member of groupMembers) {
+      let score = 0.5; // Base score
+      let reasoning = [];
+
+      // Factor 1: Availability (40% weight)
+      const availabilityScore = this.calculateAvailabilityScore(member.id, availabilityData);
+      score += availabilityScore * 0.4;
+      if (availabilityScore > 0.5) {
+        reasoning.push('Good availability');
       }
 
-      // Factor 2: Workload balance (0-25 points)
-      const workloadScore = await this.calculateWorkloadScore(member.id);
-      score += workloadScore * 0.25;
+      // Factor 2: Workload balance (30% weight)
+      const workloadScore = await this.calculateWorkloadScore(member.id, task.groupCode);
+      score += workloadScore * 0.3;
+      if (workloadScore > 0.5) {
+        reasoning.push('Lower current workload');
+      }
 
-      // Factor 3: Past performance (0-25 points)
-      const performanceScore = await this.calculatePerformanceScore(member.id);
-      score += performanceScore * 0.25;
+      // Factor 3: Task history and expertise (20% weight)
+      const expertiseScore = await this.calculateExpertiseScore(member.id, task);
+      score += expertiseScore * 0.2;
+      if (expertiseScore > 0.5) {
+        reasoning.push('Previous experience with similar tasks');
+      }
 
-      // Factor 4: Task preference/skill match (0-25 points)
-      const skillScore = this.calculateSkillScore(member, task);
-      score += skillScore * 0.25;
+      // Factor 4: Recent completion rate (10% weight)
+      const completionScore = await this.calculateCompletionScore(member.id);
+      score += completionScore * 0.1;
+      if (completionScore > 0.7) {
+        reasoning.push('High task completion rate');
+      }
 
-      return Math.min(100, Math.max(0, score));
+      scores.push({
+        userId: member.id,
+        userName: member.name,
+        score: Math.min(1.0, score), // Cap at 1.0
+        reasoning: reasoning.length > 0 ? reasoning.join(', ') : 'Standard assignment criteria'
+      });
+    }
+
+    return scores.sort((a, b) => b.score - a.score);
+  }
+
+  static calculateAvailabilityScore(userId, availabilityData) {
+    if (!availabilityData[userId] || !availabilityData[userId].availability_data) {
+      return 0.3; // Default score if no availability data
+    }
+
+    const availability = availabilityData[userId].availability_data;
+    const currentDay = new Date().toLocaleLowerCase();
+    const currentHour = new Date().getHours();
+
+    let timeSlot = 'morning';
+    if (currentHour >= 12 && currentHour < 18) {
+      timeSlot = 'afternoon';
+    } else if (currentHour >= 18) {
+      timeSlot = 'evening';
+    }
+
+    // Check if user is available for current time
+    if (availability[currentDay] && availability[currentDay][timeSlot]) {
+      return 0.9;
+    }
+
+    // Check general availability
+    let availableSlots = 0;
+    let totalSlots = 0;
+
+    Object.keys(availability).forEach(day => {
+      Object.keys(availability[day]).forEach(slot => {
+        totalSlots++;
+        if (availability[day][slot]) {
+          availableSlots++;
+        }
+      });
+    });
+
+    return totalSlots > 0 ? availableSlots / totalSlots : 0.3;
+  }
+
+  static async calculateWorkloadScore(userId, groupCode) {
+    try {
+      const result = await pool.query(`
+        SELECT COUNT(*) as pending_tasks
+        FROM tasks t
+        WHERE t.assigned_to = $1 
+        AND t.status IN ('pending', 'in_progress')
+        AND EXISTS (
+          SELECT 1 FROM users u 
+          WHERE u.id = t.assigned_to 
+          AND u.group_code = $2
+        )
+      `, [userId, groupCode]);
+
+      const pendingTasks = parseInt(result.rows[0].pending_tasks) || 0;
+      
+      // Inverse score - fewer pending tasks = higher score
+      if (pendingTasks === 0) return 1.0;
+      if (pendingTasks <= 2) return 0.8;
+      if (pendingTasks <= 4) return 0.6;
+      if (pendingTasks <= 6) return 0.4;
+      return 0.2;
     } catch (error) {
-      console.error('Error calculating assignment score:', error);
-      return 50; // Default score on error
+      console.error('Error calculating workload score:', error);
+      return 0.5;
     }
   }
 
-  static calculateAvailabilityScore(availabilityData) {
+  static async calculateExpertiseScore(userId, task) {
     try {
-      if (!availabilityData || typeof availabilityData !== 'object') {
-        return 50; // Default if no availability data
-      }
+      // Simple keyword matching for now
+      const keywords = this.extractKeywords(task.title);
+      
+      const result = await pool.query(`
+        SELECT t.title, t.status
+        FROM tasks t
+        WHERE t.assigned_to = $1 
+        AND t.status = 'completed'
+        ORDER BY t.created_at DESC
+        LIMIT 20
+      `, [userId]);
 
-      let availableSlots = 0;
-      let totalSlots = 0;
+      let matchingTasks = 0;
+      let totalCompletedTasks = result.rows.length;
 
-      const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-      const timeSlots = ['morning', 'afternoon', 'evening'];
-
-      days.forEach(day => {
-        if (availabilityData[day]) {
-          timeSlots.forEach(slot => {
-            totalSlots++;
-            if (availabilityData[day][slot] === true) {
-              availableSlots++;
-            }
-          });
+      result.rows.forEach(row => {
+        const taskKeywords = this.extractKeywords(row.title);
+        const commonKeywords = keywords.filter(keyword => 
+          taskKeywords.some(tk => tk.includes(keyword) || keyword.includes(tk))
+        );
+        
+        if (commonKeywords.length > 0) {
+          matchingTasks++;
         }
       });
 
-      return totalSlots > 0 ? (availableSlots / totalSlots) * 100 : 50;
+      if (totalCompletedTasks === 0) return 0.3;
+      return matchingTasks / totalCompletedTasks;
     } catch (error) {
-      console.error('Error calculating availability score:', error);
-      return 50;
+      console.error('Error calculating expertise score:', error);
+      return 0.3;
     }
   }
 
-  static async calculateWorkloadScore(userId) {
+  static async calculateCompletionScore(userId) {
     try {
-      const pool = require('../models/database');
-
-      // Get current pending tasks for this user
-      const result = await pool.query(`
-        SELECT COUNT(*) as pending_count
-        FROM tasks 
-        WHERE assigned_to = $1 AND status = 'pending'
-      `, [userId]);
-
-      const pendingTasks = parseInt(result.rows[0].pending_count) || 0;
-
-      // Lower workload = higher score
-      if (pendingTasks === 0) return 100;
-      if (pendingTasks <= 2) return 80;
-      if (pendingTasks <= 5) return 60;
-      if (pendingTasks <= 8) return 40;
-      return 20;
-    } catch (error) {
-      console.error('Error calculating workload score:', error);
-      return 50;
-    }
-  }
-
-  static async calculatePerformanceScore(userId) {
-    try {
-      const pool = require('../models/database');
-
-      // Get completion rate for last 30 days
       const result = await pool.query(`
         SELECT 
           COUNT(*) as total_tasks,
           COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_tasks
-        FROM tasks 
-        WHERE assigned_to = $1 
-        AND created_at >= NOW() - INTERVAL '30 days'
+        FROM tasks t
+        WHERE t.assigned_to = $1 
+        AND t.created_at >= NOW() - INTERVAL '30 days'
       `, [userId]);
 
       const row = result.rows[0];
       const totalTasks = parseInt(row.total_tasks) || 0;
       const completedTasks = parseInt(row.completed_tasks) || 0;
 
-      if (totalTasks === 0) return 75; // Default for new users
-
-      const completionRate = (completedTasks / totalTasks) * 100;
-      return Math.min(100, completionRate);
+      if (totalTasks === 0) return 0.5; // Neutral score for new users
+      return completedTasks / totalTasks;
     } catch (error) {
-      console.error('Error calculating performance score:', error);
-      return 50;
+      console.error('Error calculating completion score:', error);
+      return 0.5;
     }
   }
 
-  static calculateSkillScore(member, task) {
-    try {
-      // Simple keyword matching for now
-      // In a real implementation, this could be more sophisticated
-      const taskTitle = (task.title || '').toLowerCase();
-      const memberName = (member.name || '').toLowerCase();
-
-      // Basic skill matching (placeholder logic)
-      let score = 50; // Base score
-
-      // Kitchen tasks
-      if (taskTitle.includes('kitchen') || taskTitle.includes('cook') || taskTitle.includes('food')) {
-        score += 20;
-      }
-
-      // Cleaning tasks
-      if (taskTitle.includes('clean') || taskTitle.includes('tidy') || taskTitle.includes('organize')) {
-        score += 15;
-      }
-
-      // Shopping tasks
-      if (taskTitle.includes('shop') || taskTitle.includes('buy') || taskTitle.includes('grocery')) {
-        score += 10;
-      }
-
-      return Math.min(100, score);
-    } catch (error) {
-      console.error('Error calculating skill score:', error);
-      return 50;
-    }
-  }
-
-  static generateReasoning(member, score) {
-    if (score >= 80) {
-      return `${member.name} is an excellent choice with high availability and good task completion history.`;
-    } else if (score >= 60) {
-      return `${member.name} is a good choice with decent availability and performance.`;
-    } else if (score >= 40) {
-      return `${member.name} is available but may have higher workload or lower recent performance.`;
-    } else {
-      return `${member.name} has limited availability or high current workload.`;
-    }
+  static extractKeywords(text) {
+    const commonWords = ['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by'];
+    return text.toLowerCase()
+      .split(/\s+/)
+      .filter(word => word.length > 2 && !commonWords.includes(word));
   }
 }
 

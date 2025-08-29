@@ -7,7 +7,7 @@ class AIExpenseService {
     const desc = description.toLowerCase();
 
     // Food & Dining
-    if (desc.includes('restaurant') || desc.includes('food') || desc.includes('grocery') || 
+    if (desc.includes('restaurant') || desc.includes('food') || desc.includes('grocery') ||
         desc.includes('dining') || desc.includes('lunch') || desc.includes('dinner') ||
         desc.includes('breakfast') || desc.includes('coffee') || desc.includes('pizza') ||
         desc.includes('mcdonalds') || desc.includes('subway') || desc.includes('starbucks') ||
@@ -16,7 +16,7 @@ class AIExpenseService {
     }
 
     // Transportation
-    if (desc.includes('gas') || desc.includes('fuel') || desc.includes('uber') || 
+    if (desc.includes('gas') || desc.includes('fuel') || desc.includes('uber') ||
         desc.includes('lyft') || desc.includes('taxi') || desc.includes('bus') ||
         desc.includes('train') || desc.includes('parking') || desc.includes('metro') ||
         desc.includes('transport')) {

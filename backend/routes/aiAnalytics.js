@@ -344,7 +344,7 @@ router.get('/predict/tasks/:userId', protect, async (req, res) => {
   }
 });
 
-// New AI-powered smart task assignment endpoint
+// Smart task assignment endpoint
 router.post('/assign-task', protect, async (req, res) => {
   try {
     const { taskTitle, taskDescription, priority, dueDate } = req.body;
