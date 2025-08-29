@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import config from '../config/config';
 
 function AITaskSuggestions({ userId, onTaskSelect }) {
   const [suggestions, setSuggestions] = useState([]);
@@ -15,7 +16,7 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
       setLoading(true);
       const token = localStorage.getItem('authToken');
 
-      const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/ai-analytics/predict/tasks/${userId}`, {
+      const response = await fetch(`${config.API_BASE_URL}/ai-analytics/predict/tasks/${userId}`, {
         headers: {
           'Authorization': `Bearer ${token}`
         }
