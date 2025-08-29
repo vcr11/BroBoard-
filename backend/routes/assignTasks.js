@@ -173,8 +173,6 @@ router.post('/new', authenticateToken, async (req, res) => {
 
 module.exports = router;
 
-const router = express.Router();
-
 // @desc    Auto assign tasks to group members
 // @route   POST /api/assign-tasks
 router.post('/', authenticateToken, async (req, res) => {
