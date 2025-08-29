@@ -175,6 +175,19 @@ args = "cd frontend && npm run build"
 task = "shell.exec"
 args = "cd backend && node server.js"
 
+[[workflows.workflow]]
+name = "Development Mode (Live Changes)"
+author = 46978082
+mode = "parallel"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend && node server.js"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm start"
+
 [[ports]]
 localPort = 3000
 externalPort = 80
