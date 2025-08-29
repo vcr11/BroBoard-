@@ -1,10 +1,7 @@
 
-// Simple auth utilities without storage manipulation
+// Simple auth utilities
 export const isValidToken = (token) => {
-  return token && 
-         typeof token === 'string' && 
-         token !== 'demo-token' && 
-         token.length > 10;
+  return token && typeof token === 'string' && token.length > 0;
 };
 
 export const formatToken = (token) => {
@@ -15,6 +12,5 @@ export const formatToken = (token) => {
 };
 
 export const clearAuthState = () => {
-  // Just a utility function - actual clearing handled in context
   console.log('Auth state cleared');
 };

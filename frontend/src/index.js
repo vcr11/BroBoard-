@@ -10,15 +10,7 @@ if (!container) {
   throw new Error('Root container not found');
 }
 
-// Clear any invalid tokens before starting the app
-try {
-  const existingToken = localStorage.getItem('broboard_auth_token');
-  if (existingToken === 'demo-token' || (existingToken && existingToken.length <= 10)) {
-    localStorage.removeItem('broboard_auth_token');
-  }
-} catch (error) {
-  console.error('Error clearing invalid tokens:', error);
-}
+// Initialize the app
 
 const root = createRoot(container);
 

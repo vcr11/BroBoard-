@@ -17,7 +17,7 @@ const api = axios.create({
 const TOKEN_KEY = 'broboard_auth_token';
 
 export const setAuthToken = (token) => {
-  if (token && token !== 'demo-token' && token.length > 10) {
+  if (token) {
     try {
       localStorage.setItem(TOKEN_KEY, token);
       api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
@@ -36,8 +36,7 @@ export const setAuthToken = (token) => {
 
 export const getAuthToken = () => {
   try {
-    const token = localStorage.getItem(TOKEN_KEY);
-    return token && token !== 'demo-token' && token.length > 10 ? token : null;
+    return localStorage.getItem(TOKEN_KEY);
   } catch (error) {
     console.error('Failed to retrieve token:', error);
     return null;
@@ -62,9 +61,8 @@ if (initToken) {
 // Request interceptor to ensure proper token handling
 api.interceptors.request.use(
   (config) => {
-    // Get the latest token from storage
     const currentToken = getAuthToken();
-    if (currentToken && currentToken !== 'demo-token' && currentToken.length > 10) {
+    if (currentToken) {
       config.headers.Authorization = `Bearer ${currentToken}`;
     }
     return config;

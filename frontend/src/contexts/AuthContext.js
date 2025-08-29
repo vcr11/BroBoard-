@@ -36,9 +36,8 @@ export const AuthProvider = ({ children }) => {
   // Initialize auth state
   useEffect(() => {
     const currentToken = getAuthToken();
-    if (currentToken && currentToken !== 'demo-token' && currentToken.length > 10) {
+    if (currentToken) {
       setToken(currentToken);
-      // Optionally verify token with backend here
     }
     setLoading(false);
   }, []);
@@ -51,7 +50,7 @@ export const AuthProvider = ({ children }) => {
       const response = await api.post('/auth/login', { email, password });
       const { token: newToken, user: userData } = response.data;
 
-      if (newToken && userData && newToken !== 'demo-token' && newToken.length > 10) {
+      if (newToken && userData) {
         setToken(newToken);
         setUser(userData);
         setAuthToken(newToken); // Set token in API client
@@ -98,7 +97,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     register,
     loading,
-    isAuthenticated: !!user && !!token && token !== 'demo-token',
+    isAuthenticated: !!user && !!token,
     clearAuthData
   };
 
