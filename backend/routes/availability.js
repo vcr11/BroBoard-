@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const Availability = require('../models/Availability');
 const protect = require('../middleware/auth');
+const { executeQuery } = require('../utils/db'); // Assuming executeQuery is in a utils file
+const authenticateToken = require('../middleware/auth'); // Assuming this is the correct middleware
 
 // @desc    Get user availability
 // @route   GET /api/availability
@@ -18,16 +20,16 @@ router.get('/', protect, async (req, res) => {
     }
 
     const availabilityRecords = await Availability.findByUserId(userId);
-    
+
     // Get the latest availability record
-    const latestAvailability = availabilityRecords && availabilityRecords.length > 0 
-      ? availabilityRecords[0] 
+    const latestAvailability = availabilityRecords && availabilityRecords.length > 0
+      ? availabilityRecords[0]
       : null;
 
     let availabilityData = null;
     if (latestAvailability) {
       if (latestAvailability.availability_data) {
-        availabilityData = typeof latestAvailability.availability_data === 'string' 
+        availabilityData = typeof latestAvailability.availability_data === 'string'
           ? JSON.parse(latestAvailability.availability_data)
           : latestAvailability.availability_data;
       }
@@ -48,20 +50,10 @@ router.get('/', protect, async (req, res) => {
 
 // @desc    Update user availability
 // @route   POST /api/availability
-router.post('/', protect, async (req, res) => {
+router.post('/', authenticateToken, async (req, res) => {
   try {
-    console.log('📝 Updating availability for user:', req.user?.id || req.user?._id);
-    console.log('📋 Availability data:', req.body);
-
-    const userId = req.user._id || req.user.id;
     const { availability } = req.body;
-
-    if (!userId) {
-      return res.status(401).json({
-        success: false,
-        error: 'User not authenticated'
-      });
-    }
+    const userId = req.user.id; // Assuming req.user.id is available after authenticateToken
 
     if (!availability) {
       return res.status(400).json({
@@ -70,22 +62,32 @@ router.post('/', protect, async (req, res) => {
       });
     }
 
-    const result = await Availability.createOrUpdate(userId, availability);
+    console.log('Creating new availability record...');
 
-    console.log('✅ Availability updated successfully for user:', userId);
+    // Delete existing availability for this user
+    await executeQuery(
+      'DELETE FROM availability WHERE user_id = $1',
+      [userId]
+    );
+
+    // Insert new availability data
+    const result = await executeQuery(
+      'INSERT INTO availability (user_id, availability_data, group_code) VALUES ($1, $2, $3) RETURNING *',
+      [userId, JSON.stringify(availability), req.user.group_code] // Assuming req.user.group_code is available
+    );
+
+    console.log('Availability created successfully');
 
     res.json({
       success: true,
       message: 'Availability updated successfully',
-      availability: typeof result.availability_data === 'string' 
-        ? JSON.parse(result.availability_data)
-        : result.availability_data
+      availability: result.rows[0]
     });
   } catch (error) {
-    console.error('❌ Update availability error:', error);
+    console.error('Error updating availability:', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to submit availability'
+      error: 'Failed to update availability'
     });
   }
 });
