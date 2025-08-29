@@ -273,13 +273,22 @@ function AppRoutes() {
   );
 }
 
-// Create app context
-const AppContext = createContext();
+// Create app context with default value
+const AppContext = createContext({});
+
+// Custom hook to use app context safely
+export const useAppContext = () => {
+  const context = useContext(AppContext);
+  if (context === undefined) {
+    throw new Error('useAppContext must be used within an AppContext.Provider');
+  }
+  return context;
+};
 
 function App() {
   return (
     <ErrorBoundary>
-      <AppContext.Provider value={{}}>
+      <AppContext.Provider value={{ user: null, theme: 'dark' }}>
         <Router>
           <div className="App">
             <AppRoutes />

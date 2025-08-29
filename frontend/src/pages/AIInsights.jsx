@@ -9,19 +9,22 @@ function AIInsights() {
   const [activeView, setActiveView] = useState('dashboard');
 
   const fetchAIInsights = useCallback(async () => {
-
-  try {
+    try {
       setLoading(true);
+
+      const API_BASE_URL = process.env.NODE_ENV === 'production' 
+        ? 'https://' + window.location.host + '/api'
+        : 'http://localhost:3000/api';
 
       // Fetch comprehensive AI analysis
       const [expenseAnalysis, taskAnalysis] = await Promise.all([
-        fetch(`${config.API_BASE_URL}/expense/analysis/${timeRange}`, {
+        fetch(`${API_BASE_URL}/expense/analysis/${timeRange}`, {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('authToken')}`
           }
         }).then(res => res.json()),
 
-        fetch(`${config.API_BASE_URL}/tasks/analytics/${timeRange}`, {
+        fetch(`${API_BASE_URL}/tasks/analytics/${timeRange}`, {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('authToken')}`
           }
@@ -48,7 +51,10 @@ function AIInsights() {
   const generateCombinedInsights = (expenseData, taskData) => {
     const insights = [];
 
-    // Productivity vs Spending correlation
+    import React, { useState, useEffect, useCallback } from 'react';
+import { motion } from 'framer-motion';
+
+// Productivity vs Spending correlation
     if (taskData?.completionRate && expenseData?.patterns?.byCategory) {
       const totalSpending = Object.values(expenseData.patterns.byCategory).reduce((sum, amount) => sum + amount, 0);
       const costPerCompletedTask = totalSpending / (taskData.completedTasks || 1);
