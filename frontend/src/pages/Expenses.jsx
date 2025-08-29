@@ -46,9 +46,9 @@ function Expenses() {
       console.log('Balances response:', balancesRes);
       console.log('Members response:', membersRes);
 
-      // Handle different response structures
-      const expenses = expensesRes.data?.expenses || expensesRes.expenses || [];
-      const balances = balancesRes.data?.balances || balancesRes.balances || {};
+      // Handle response structures
+      const expenses = expensesRes.data?.expenses || [];
+      const balances = balancesRes.data?.balances || {};
       const members = membersRes.data?.users || membersRes.users || [];
       
       console.log('Setting expenses:', expenses.length, 'items');

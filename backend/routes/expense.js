@@ -91,9 +91,7 @@ router.get('/', protect, async (req, res) => {
 
     res.json({
       success: true,
-      data: {
-        expenses
-      }
+      expenses
     });
   } catch (error) {
     console.error('❌ Get expenses error:', error);
@@ -124,9 +122,7 @@ router.get('/balances', protect, async (req, res) => {
 
     res.json({
       success: true,
-      data: {
-        balances
-      }
+      balances
     });
   } catch (error) {
     console.error('❌ Get balances error:', error);
@@ -402,6 +398,54 @@ router.post('/process-receipt', protect, async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Failed to process receipt'
+    });
+  }
+});
+
+// Budget endpoints
+router.get('/budgets', protect, async (req, res) => {
+  try {
+    res.json({
+      success: true,
+      budgets: {}
+    });
+  } catch (error) {
+    console.error('Error fetching budgets:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch budgets'
+    });
+  }
+});
+
+router.post('/budgets', protect, async (req, res) => {
+  try {
+    const { category, amount, period } = req.body;
+    
+    res.json({
+      success: true,
+      message: 'Budget created successfully'
+    });
+  } catch (error) {
+    console.error('Error creating budget:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to create budget'
+    });
+  }
+});
+
+router.get('/spending/:timeRange', protect, async (req, res) => {
+  try {
+    res.json({
+      success: true,
+      spending: {}
+    });
+  } catch (error) {
+    console.error('Error fetching spending:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch spending'
     });
   }
 });

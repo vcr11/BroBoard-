@@ -141,7 +141,11 @@ const expenseAPI = {
   // AI-powered endpoints
   categorizeExpense: (description, amount) => api.post('/expenses/categorize', { description, amount }),
   analyzeSpending: (timeRange) => api.get(`/expenses/analysis/${timeRange}`),
-  processReceipt: (receiptText) => api.post('/expenses/process-receipt', { receiptText })
+  processReceipt: (receiptText) => api.post('/expenses/process-receipt', { receiptText }),
+  // Budget endpoints
+  getBudgets: () => api.get('/expenses/budgets'),
+  createBudget: (budget) => api.post('/expenses/budgets', budget),
+  getSpendingByCategory: (timeRange) => api.get(`/expenses/spending/${timeRange}`)
 };
 
 // Analytics API

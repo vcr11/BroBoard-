@@ -200,11 +200,11 @@ class Expense {
               balances[userId].totalOwes += userAmount;
             }
           });
-        } else if (expense.split_type === 'custom') {
+        } else if (expense.split_type === 'exact') {
           const customSplits = expense.custom_splits;
 
           // Calculate payer's share
-          const payerAmount = customSplits[paidBy] || 0;
+          const payerAmount = parseFloat(customSplits[paidBy]) || 0;
           balances[paidBy].totalOwes += payerAmount;
 
           // Calculate others' shares

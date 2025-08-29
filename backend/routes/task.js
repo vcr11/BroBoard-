@@ -46,13 +46,11 @@ router.post('/', protect, async (req, res) => { // Changed from protect to authe
 
     const result = await pool.query(query, values);
 
+    const createdTask = result.rows[0];
     res.status(201).json({
       success: true,
       message: 'Task created successfully',
-      task: result.rows[0],
-      data: {
-        task: result.rows[0]
-      }
+      task: createdTask
     });
   } catch (error) {
     console.error('Create task error:', error);
