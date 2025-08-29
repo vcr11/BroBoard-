@@ -1,0 +1,115 @@
+Root Cause Confirmed:
+
+You're sending this in your headers:
+
+Authorization: Bearer demo-token
+
+
+And your backend is correctly blocking it, as shown here:
+
+🚨 DEMO/TEST TOKEN BLOCKED: {
+  token: 'demo-token',
+  ...
+}
+
+❗ Why This Causes Frontend Crashes
+
+Your React frontend is trying to render a protected route (like /dashboard) without a valid user object, because:
+
+The fake token (demo-token) is rejected
+
+The /api/user or /api/tasks endpoint returns 403 Forbidden
+
+Your context (useAuth()) is null
+
+So any call like useContext(AuthContext) or const { isAuthenticated } = useAuth() throws:
+
+❌ TypeError: Cannot read properties of null (reading 'useContext')
+
+✅ Step-by-Step Fix
+1. 🧼 Remove the demo token in your browser
+
+Open DevTools Console and run:
+
+localStorage.removeItem('token');
+sessionStorage.removeItem('token'); // just in case
+
+
+Or manually:
+
+Go to Application tab in DevTools
+
+In Local Storage → your domain
+
+Remove the key called token
+
+2. 🔐 Update your backend to always reject demo-token (Already Done)
+
+Good! You're already logging and rejecting it:
+
+if (token === 'demo-token') {
+  console.log('🚨 DEMO/TEST TOKEN BLOCKED:', { token, ... });
+  return res.status(403).json({ error: 'Demo token not allowed' });
+}
+
+
+✅ Keep this logic.
+
+3. 🔄 Force logout if token is bad
+
+Update your frontend useEffect() or fetchUser() to log out or redirect when 403 is received.
+
+Example in AuthContext:
+
+const fetchUser = async () => {
+  try {
+    const res = await fetch('/api/user', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+
+    if (!res.ok) throw new Error('Invalid token');
+
+    const data = await res.json();
+    setUser(data);
+    setIsAuthenticated(true);
+  } catch (err) {
+    console.warn('🚫 Token invalid, logging out:', err.message);
+    setUser(null);
+    setIsAuthenticated(false);
+    localStorage.removeItem('token');
+    navigate('/login');
+  }
+};
+
+4. 🛡️ Add fallback in useAuth() hook
+
+To prevent the crash even if AuthContext is null:
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (!context) {
+    console.warn('⚠️ AuthContext is null. Are you outside <AuthProvider>?');
+    return {
+      user: null,
+      isAuthenticated: false,
+      loading: false
+    };
+  }
+  return context;
+};
+
+5. ✅ Wrap your App in <AuthProvider>
+
+Make sure index.js or main.jsx has:
+
+<AuthProvider>
+  <App />
+</AuthProvider>
+
+✅ Summary
+Fix	Status
+Removed demo-token from browser	🔜 Do this now
+Backend blocks demo-token	✅ Already done
+Frontend handles 403 gracefully	🔜 Add fallback in fetchUser()
+useAuth() prevents null crash	🔜 Add null check
+<AuthProvider> wraps app	✅ Should already be there
