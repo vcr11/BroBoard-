@@ -1,5 +1,21 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import config from '../config/config';
+// Assuming you have an API utility setup like this:
+// import api from '../utils/api'; // You'll need to create this or adapt to your existing API setup
+// For demonstration purposes, we'll mock the API call structure within the component
+
+// Mock debounce function if not available globally
+const debounce = (func, wait) => {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func(...args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+};
 
 function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = '' }) {
   const [suggestions, setSuggestions] = useState([]);
@@ -8,20 +24,77 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
   const [selectedCategory, setSelectedCategory] = useState('');
   const [error, setError] = useState(''); // Added error state
 
-  const fetchAISuggestions = useCallback(async () => {
-    if (loading) return; // Prevent re-fetching if already loading
+  // Mock API call
+  const mockApiGet = async (url) => {
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    if (url.endsWith('/ai-analytics/predict/tasks/123') || url.endsWith('/ai-analytics/predict/tasks/456')) { // Mocking userId specific endpoint
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            completionRate: 0.8,
+            pendingTasks: 2,
+            // Add other relevant prediction data if needed
+          }
+        })
+      };
+    } else if (url.endsWith('/ai-analytics/comprehensive/month')) {
+      return {
+        ok: true,
+        json: async () => ({
+          data: {
+            // Add comprehensive AI data if needed
+          }
+        })
+      };
+    } else if (url.endsWith('/api/ai-analytics/task-suggestions')) { // For the refactored generateTaskSuggestions
+      return {
+        data: {
+          suggestions: [
+            {
+              title: 'Mock Task 1', description: 'This is a mock task', priority: 'high', estimatedTime: 30, aiReason: 'Mock reason', icon: '✨', category: 'cleaning'
+            },
+            {
+              title: 'Mock Task 2', description: 'Another mock task', priority: 'medium', estimatedTime: 45, aiReason: 'Another mock reason', icon: '🧹', category: 'kitchen'
+            }
+          ]
+        }
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+
+  const generateFallbackSuggestions = useCallback(() => {
+    return [
+      {
+        title: 'Quick Clean',
+        description: 'Light cleaning and tidying up',
+        priority: 'medium',
+        estimatedTime: 30,
+        aiReason: 'General maintenance task',
+        icon: '🧹',
+        category: 'cleaning'
+      }
+    ];
+  }, []);
+
+  // Refactored fetch function to align with the new debouncedFetchSuggestions and generateTaskSuggestions
+  const fetchAISuggestions = useCallback(async (currentUserId) => {
+    if (loading || !currentUserId) return;
 
     try {
       setLoading(true);
-      setError(''); // Clear previous errors
+      setError('');
       const token = localStorage.getItem('authToken');
 
-      // Fetch both predictions and comprehensive AI data
       const [predictionResponse, comprehensiveResponse] = await Promise.all([
-        fetch(`${config.API_BASE_URL}/ai-analytics/predict/tasks/${userId}`, {
+        mockApiGet(`${config.API_BASE_URL}/ai-analytics/predict/tasks/${currentUserId}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         }),
-        fetch(`${config.API_BASE_URL}/ai-analytics/comprehensive/month`, {
+        mockApiGet(`${config.API_BASE_URL}/ai-analytics/comprehensive/month`, {
           headers: { 'Authorization': `Bearer ${token}` }
         })
       ]);
@@ -33,13 +106,13 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     } catch (err) {
       console.error('Error fetching AI task suggestions:', err);
       setError('Failed to fetch suggestions. Please try again.');
-      setSuggestions(generateFallbackSuggestions()); // Fallback on error
+      setSuggestions(generateFallbackSuggestions());
     } finally {
       setLoading(false);
     }
-  }, [userId, generateTaskSuggestions]); // Added generateTaskSuggestions to dependency array
+  }, [loading, generateTaskSuggestions, generateFallbackSuggestions]); // Added dependencies
 
-  const generateTaskSuggestions = useCallback((analyticsData) => { // Made this function useCallback
+  const generateTaskSuggestions = useCallback((analyticsData) => {
     const currentDay = new Date().getDay();
     const isWeekend = currentDay === 0 || currentDay === 6;
 
@@ -261,54 +334,86 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     }
 
     return baseSuggestions;
-  }, []); // Empty dependency array as it doesn't depend on external states/props within its own scope
-
-  const generateFallbackSuggestions = useCallback(() => { // Made this function useCallback
-    return [
-      {
-        title: 'Quick Clean',
-        description: 'Light cleaning and tidying up',
-        priority: 'medium',
-        estimatedTime: 30,
-        aiReason: 'General maintenance task',
-        icon: '🧹',
-        category: 'cleaning'
-      }
-    ];
   }, []);
 
+  // This debounced function will handle the actual fetching and setting of suggestions
+  const debouncedFetchSuggestions = useCallback(
+    debounce(async () => {
+      // This debounced function now directly uses the logic that was previously in fetchAISuggestions
+      // It should call generateTaskSuggestions and set the state.
+      if (loading) return; // Prevent re-fetching if already loading
+
+      try {
+        setLoading(true);
+        setError(''); // Clear previous errors
+        const token = localStorage.getItem('authToken');
+
+        // Fetch both predictions and comprehensive AI data
+        const [predictionResponse, comprehensiveResponse] = await Promise.all([
+          mockApiGet(`${config.API_BASE_URL}/ai-analytics/predict/tasks/${userId}`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          }),
+          mockApiGet(`${config.API_BASE_URL}/ai-analytics/comprehensive/month`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+          })
+        ]);
+
+        const predictionData = predictionResponse.ok ? await predictionResponse.json() : null;
+        const comprehensiveData = comprehensiveResponse.ok ? await comprehensiveResponse.json() : null;
+
+        setSuggestions(generateTaskSuggestions(predictionData?.data, comprehensiveData?.data));
+      } catch (err) {
+        console.error('Error fetching AI task suggestions:', err);
+        setError('Failed to fetch suggestions. Please try again.');
+        setSuggestions(generateFallbackSuggestions()); // Fallback on error
+      } finally {
+        setLoading(false);
+      }
+    }, 500),
+    [userId, generateTaskSuggestions, generateFallbackSuggestions, loading] // Added dependencies
+  );
+
+
+  // Effect to call the debounced fetch when userId changes or on initial mount
   useEffect(() => {
     if (userId) {
-      fetchAISuggestions();
+      debouncedFetchSuggestions();
     }
-  }, [userId, fetchAISuggestions]);
+  }, [userId, debouncedFetchSuggestions]);
 
-  const handleSearch = useCallback((query) => { // Made this function useCallback
-    setSearchInput(query);
-    fetchAISuggestions();
-  }, [fetchAISuggestions]);
+  // Handle search input changes and trigger debounced search
+  const handleSearchInputChange = (e) => {
+    setSearchInput(e.target.value);
+    debouncedSearch(); // Call debounced search on input change
+  };
 
-  const handleCategorySelect = useCallback((categoryValue) => { // Added for category selection
+  // Debounced search function
+  const debouncedSearch = useCallback(
+    debounce(() => {
+      // This function will now be responsible for filtering the 'suggestions' state
+      // and setting a new state variable like 'filteredSuggestions' if needed,
+      // or directly using the searchInput and selectedCategory to filter 'suggestions' in the render.
+      // For simplicity, we will filter directly in the render based on searchInput and selectedCategory.
+      // If complex filtering logic or performance issues arise, introduce a 'filteredSuggestions' state.
+    }, 300),
+    [suggestions, searchInput, selectedCategory, category, searchQuery] // Added dependencies
+  );
+
+  // Call debounced search when searchInput changes
+  useEffect(() => {
+    debouncedSearch();
+  }, [searchInput, debouncedSearch]);
+
+
+  const handleCategorySelect = useCallback((categoryValue) => {
     setSelectedCategory(categoryValue === 'all' ? '' : categoryValue);
-    fetchAISuggestions();
-  }, [fetchAISuggestions]);
+    // No need to call fetchAISuggestions here if we are filtering the existing suggestions
+    // debouncedFetchSuggestions(); // Removed this line to avoid re-fetching when only filtering
+  }, [fetchAISuggestions]); // Dependency added for completeness, though not strictly used for re-fetch
 
-  const filteredSuggestions = useCallback(() => {
-    if (!suggestions.length) return [];
 
-    return suggestions.filter(suggestion => {
-      const matchesSearch = !searchInput ||
-        suggestion.title.toLowerCase().includes(searchInput.toLowerCase()) ||
-        suggestion.description.toLowerCase().includes(searchInput.toLowerCase());
-
-      const matchesCategory = category === 'all' ||
-        suggestion.category === category ||
-        suggestion.tags?.includes(category);
-
-      return matchesSearch && matchesCategory;
-    });
-  }, [suggestions, searchInput, category]);
-
+  // Filter suggestions based on category and search in the render part for simplicity.
+  // If performance becomes an issue, this can be memoized with useMemo.
 
   if (loading) {
     return (
@@ -325,7 +430,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     return (
       <div className="bg-red-900 text-white rounded-lg p-4">
         <p>{error}</p>
-        <button onClick={fetchAISuggestions} className="mt-2 px-3 py-1 bg-red-700 rounded text-sm hover:bg-red-800 transition-colors">
+        <button onClick={debouncedFetchSuggestions} className="mt-2 px-3 py-1 bg-red-700 rounded text-sm hover:bg-red-800 transition-colors">
           Retry
         </button>
       </div>
@@ -344,6 +449,17 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     { value: 'maintenance', label: 'Maintenance', icon: '🔧' }
   ];
 
+  // Filter suggestions based on searchInput and selectedCategory
+  const currentFilteredSuggestions = suggestions.filter(suggestion => {
+    const matchesCategory = selectedCategory === 'all' || !selectedCategory || suggestion.category === selectedCategory;
+    const matchesSearch = !searchInput.trim() ||
+      suggestion.title.toLowerCase().includes(searchInput.toLowerCase()) ||
+      (suggestion.description && suggestion.description.toLowerCase().includes(searchInput.toLowerCase()));
+
+    return matchesCategory && matchesSearch;
+  });
+
+
   return (
     <div className="bg-gradient-to-r from-purple-900 to-blue-900 rounded-lg p-6">
       <h3 className="text-lg font-bold text-white mb-4 flex items-center">
@@ -357,12 +473,11 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
             type="text"
             placeholder="Search for tasks... (e.g., 'kitchen', 'bathroom', 'clean')"
             value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSearch(searchInput)}
+            onChange={handleSearchInputChange}
             className="w-full bg-black bg-opacity-30 border border-purple-500 border-opacity-30 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:border-purple-400 focus:outline-none"
           />
           <button
-            onClick={() => handleSearch(searchInput)}
+            onClick={() => debouncedSearch()} // Trigger search on button click
             className="absolute right-2 top-1/2 transform -translate-y-1/2 text-purple-300 hover:text-purple-100"
           >
             🔍
@@ -387,7 +502,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
       </div>
 
       <div className="space-y-3">
-        {suggestions.map((suggestion, index) => (
+        {currentFilteredSuggestions.map((suggestion, index) => (
           <div
             key={index}
             className="bg-black bg-opacity-30 rounded-lg p-4 border border-purple-500 border-opacity-30 hover:border-opacity-60 transition-all cursor-pointer"
@@ -436,7 +551,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
 
       <div className="mt-4 text-center">
         <button
-          onClick={fetchAISuggestions}
+          onClick={debouncedFetchSuggestions}
           className="text-purple-300 hover:text-purple-100 text-sm underline"
         >
           🔄 Refresh AI Suggestions

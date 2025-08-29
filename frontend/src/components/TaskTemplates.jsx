@@ -5,23 +5,18 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
   const [creating, setCreating] = useState(null);
   const [error, setError] = useState('');
 
-  const handleEscapeKey = (e) => {
-    if (e.key === 'Escape') {
-      onClose();
-    }
-  };
-
   useEffect(() => {
-    if (isOpen) {
-      document.addEventListener('keydown', handleEscapeKey);
-      document.body.style.overflow = 'hidden';
-    }
+    if (!isOpen) return;
 
-    return () => {
-      document.removeEventListener('keydown', handleEscapeKey);
-      document.body.style.overflow = 'unset';
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
     };
-  }, [handleEscapeKey]);
+
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
