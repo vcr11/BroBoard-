@@ -1,23 +1,28 @@
-
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { useAuth } from '../contexts/AuthContext';
 
 const PredictiveAnalytics = () => {
+  const { token, isAuthenticated } = useAuth();
   const [predictions, setPredictions] = useState(null);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('week');
 
   useEffect(() => {
-    fetchPredictions();
-  }, [timeRange]);
+    if (isAuthenticated && token) {
+      fetchPredictions();
+    } else {
+      setLoading(false);
+    }
+  }, [timeRange, isAuthenticated, token]);
 
   const fetchPredictions = async () => {
     try {
       setLoading(true);
       const response = await fetch(`/api/ai-analytics/predictions?range=${timeRange}`, {
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${token}`
         }
       });
       const data = await response.json();
