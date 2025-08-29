@@ -24,36 +24,28 @@ import Budget from './pages/Budget';
 import RecurringTasks from './pages/RecurringTasks';
 import './index.css';
 
-// Default context values
-const defaultContextValue = {
-  user: null,
-  setUser: () => {},
-  theme: 'dark',
-  setTheme: () => {},
-  notifications: [],
-  setNotifications: () => {},
-  isInitialized: false
-};
+// Create app context
+const AppContext = createContext(null);
 
-// Create app context with default values
-const AppContext = createContext(defaultContextValue);
-
-// Custom hook to use app context safely with comprehensive error handling
+// Custom hook to use app context safely
 export const useAppContext = () => {
-  try {
-    const context = useContext(AppContext);
-    
-    // Always return a valid object, even if context is null
-    if (!context) {
-      console.warn('useAppContext called outside of AppContext.Provider, using default values');
-      return defaultContextValue;
-    }
-    
-    return context;
-  } catch (error) {
-    console.error('Error in useAppContext:', error);
-    return defaultContextValue;
+  const context = useContext(AppContext);
+  
+  // Return default values if context is null to prevent crashes
+  if (!context) {
+    console.warn('useAppContext called outside of provider, returning defaults');
+    return {
+      user: null,
+      setUser: () => {},
+      theme: 'dark',
+      setTheme: () => {},
+      notifications: [],
+      setNotifications: () => {},
+      isInitialized: true
+    };
   }
+  
+  return context;
 };
 
 // Context Provider Component
@@ -69,8 +61,13 @@ const AppContextProvider = ({ children }) => {
       // Check for stored user data
       const storedUser = localStorage.getItem('user');
       if (storedUser) {
-        const userData = JSON.parse(storedUser);
-        setUser(userData);
+        try {
+          const userData = JSON.parse(storedUser);
+          setUser(userData);
+        } catch (e) {
+          console.warn('Invalid stored user data, clearing');
+          localStorage.removeItem('user');
+        }
       }
       
       // Check for stored theme
@@ -134,11 +131,11 @@ const AppContextProvider = ({ children }) => {
   );
 };
 
-// Error boundary component
+// Enhanced Error boundary component
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null, errorInfo: null };
+    this.state = { hasError: false, error: null, errorInfo: null, retryCount: 0 };
   }
 
   static getDerivedStateFromError(error) {
@@ -150,6 +147,15 @@ class ErrorBoundary extends React.Component {
     this.setState({ errorInfo });
   }
 
+  handleRetry = () => {
+    this.setState({ 
+      hasError: false, 
+      error: null, 
+      errorInfo: null, 
+      retryCount: this.state.retryCount + 1 
+    });
+  }
+
   render() {
     if (this.state.hasError) {
       return (
@@ -157,8 +163,16 @@ class ErrorBoundary extends React.Component {
           <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-8 max-w-md text-center">
             <h1 className="text-2xl font-bold text-red-400 mb-4">⚠️ App Error</h1>
             <p className="text-gray-300 mb-4">Something went wrong with the application.</p>
-            <p className="text-sm text-gray-400 mb-6">{this.state.error?.message}</p>
+            <p className="text-sm text-gray-400 mb-6">
+              {this.state.error?.message || 'Unknown error occurred'}
+            </p>
             <div className="space-y-2">
+              <button 
+                onClick={this.handleRetry}
+                className="w-full bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg transition-colors"
+              >
+                Try Again
+              </button>
               <button 
                 onClick={() => window.location.reload()}
                 className="w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors"
@@ -212,10 +226,17 @@ function AppLoading() {
   );
 }
 
-// Main routing component
+// Main routing component wrapped with context protection
 function AppRoutes() {
   const location = useLocation();
-  const { isInitialized } = useAppContext();
+  const context = useAppContext();
+  
+  // Ensure we have context before proceeding
+  if (!context || !context.isInitialized) {
+    return <AppLoading />;
+  }
+
+  const { isInitialized } = context;
   const token = localStorage.getItem('authToken');
 
   if (!isInitialized) {
@@ -256,122 +277,152 @@ function AppRoutes() {
           <>
             <Route path="/" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <Dashboard />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <Dashboard />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/dashboard" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <Dashboard />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <Dashboard />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/create-task" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <CreateTask />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <CreateTask />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/all-tasks" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <AllTasks />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <AllTasks />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/expenses" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <Expenses />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <Expenses />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/analytics" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-cyan-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <Analytics />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <Analytics />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/ai-insights" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <AIInsights />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <AIInsights />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/business-intelligence" element={
               <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
-                <Navbar />
-                <AnimatedPage>
-                  <BusinessIntelligence />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <BusinessIntelligence />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/smart-automation" element={
               <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
-                <Navbar />
-                <AnimatedPage>
-                  <SmartAutomation />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <SmartAutomation />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/settlement" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-teal-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <Settlement />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <Settlement />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/communication" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-rose-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <Communication />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <Communication />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/availability" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-orange-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <Availability />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <Availability />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/group-members" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-violet-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <GroupMembers />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <GroupMembers />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/budget" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <Budget />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <Budget />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
             <Route path="/recurring-tasks" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-amber-900 to-slate-900">
-                <Navbar />
-                <AnimatedPage>
-                  <RecurringTasks />
-                </AnimatedPage>
+                <ErrorBoundary>
+                  <Navbar />
+                  <AnimatedPage>
+                    <RecurringTasks />
+                  </AnimatedPage>
+                </ErrorBoundary>
               </div>
             } />
           </>
@@ -388,14 +439,17 @@ function AppRoutes() {
   );
 }
 
+// Main App component with proper error boundaries and context wrapping
 function App() {
   return (
     <ErrorBoundary>
       <AppContextProvider>
         <Router>
-          <div className="App">
-            <AppRoutes />
-          </div>
+          <ErrorBoundary>
+            <div className="App">
+              <AppRoutes />
+            </div>
+          </ErrorBoundary>
         </Router>
       </AppContextProvider>
     </ErrorBoundary>
