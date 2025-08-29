@@ -45,8 +45,10 @@ function Login() {
       if (result.success) {
         console.log('✅ Login successful, user:', result.user);
         
-        // Force navigation without delay since AuthProvider will handle the redirect
-        navigate('/dashboard', { replace: true });
+        // Small delay to ensure auth state is updated
+        setTimeout(() => {
+          navigate('/dashboard', { replace: true });
+        }, 100);
       } else {
         console.error('❌ Login failed:', result.message);
         setError(result.message || 'Login failed');
