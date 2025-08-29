@@ -3,6 +3,7 @@ import { expenseAPI } from '../api/api';
 import config from '../config/config';
 
 function Expenses() {
+  // State management
   const [expenses, setExpenses] = useState([]);
   const [balances, setBalances] = useState({});
   const [loading, setLoading] = useState(true);
@@ -26,7 +27,6 @@ function Expenses() {
   const [showAiAnalysis, setShowAiAnalysis] = useState(false);
 
   // Dummy state for the old handleSubmit logic (to be replaced)
-  const [submitting, setSubmitting] = useState(false);
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('groceries');

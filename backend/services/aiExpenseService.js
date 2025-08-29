@@ -192,6 +192,94 @@ class AIExpenseService {
     if (change < -10) return 'decreasing';
     return 'stable';
   }
+
+  // Method used by aiAnalytics route
+  async analyzeSpendingPatterns(groupCode, days = 30) {
+    try {
+      const pool = require('../models/database');
+      const result = await pool.query(`
+        SELECT 
+          e.id,
+          e.amount,
+          e.description,
+          e.category,
+          e.created_at,
+          u.name as payer_name
+        FROM expenses e
+        JOIN users u ON e.payer_id = u.id
+        WHERE u.group_code = $1
+        AND e.created_at >= NOW() - INTERVAL '${days} days'
+        ORDER BY e.created_at DESC
+      `, [groupCode]);
+
+      const expenses = result.rows;
+      const analysis = this.analyzeSpendingPatterns(expenses);
+      
+      return {
+        ...analysis,
+        patterns: {
+          byCategory: analysis.categoryBreakdown,
+          trends: this.calculateTrend(expenses)
+        },
+        anomalies: this.detectSpendingAnomalies(expenses),
+        predictions: this.predictFutureSpending(expenses)
+      };
+    } catch (error) {
+      console.error('Error analyzing spending patterns:', error);
+      return {
+        totalSpent: 0,
+        categoryBreakdown: {},
+        insights: [],
+        recommendations: [],
+        patterns: { byCategory: {} },
+        anomalies: [],
+        predictions: { prediction: 0, confidence: 'low' }
+      };
+    }
+  }
+
+  // Method used by expense routes
+  async generateExpenseRecommendations(groupCode) {
+    try {
+      const analysis = await this.analyzeSpendingPatterns(groupCode, 30);
+      return analysis.recommendations;
+    } catch (error) {
+      console.error('Error generating expense recommendations:', error);
+      return [];
+    }
+  }
+
+  // Method used by expense routes  
+  async processReceiptData(receiptText) {
+    // Simple receipt processing simulation
+    const lines = receiptText.split('\n').filter(line => line.trim());
+    const items = [];
+    let total = 0;
+
+    for (const line of lines) {
+      // Look for price patterns like $XX.XX or XX.XX
+      const priceMatch = line.match(/\$?(\d+\.\d{2})/);
+      if (priceMatch) {
+        const amount = parseFloat(priceMatch[1]);
+        const itemName = line.replace(priceMatch[0], '').trim();
+        
+        if (itemName && amount > 0) {
+          items.push({
+            name: itemName,
+            amount: amount,
+            category: this.categorizeExpense(itemName)
+          });
+          total += amount;
+        }
+      }
+    }
+
+    return {
+      items,
+      total,
+      suggestedCategory: items.length > 0 ? items[0].category : 'other'
+    };
+  }
 }
 
 module.exports = new AIExpenseService();

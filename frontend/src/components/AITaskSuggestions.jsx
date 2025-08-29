@@ -1,17 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import config from '../config/config';
 
 function AITaskSuggestions({ userId, onTaskSelect }) {
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (userId) {
-      fetchAISuggestions();
-    }
-  }, [userId]);
-
-  const fetchAISuggestions = async () => {
+  const fetchAISuggestions = useCallback(async () => {
     try {
       setLoading(true);
       const token = localStorage.getItem('authToken');
@@ -27,11 +21,11 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
         setSuggestions(generateTaskSuggestions(data.data));
       }
     } catch (error) {
-      console.error('Error fetching AI suggestions:', error);
+      console.error('Error fetching AI task suggestions:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   const generateTaskSuggestions = (predictionData) => {
     const baseSuggestions = [
@@ -78,6 +72,12 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
 
     return baseSuggestions;
   };
+
+  useEffect(() => {
+    if (userId) {
+      fetchAISuggestions();
+    }
+  }, [userId, fetchAISuggestions]);
 
   if (loading) {
     return (

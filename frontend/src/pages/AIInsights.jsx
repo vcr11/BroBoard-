@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-import { expenseAPI, taskAPI } from '../api/api';
+import React, { useState, useEffect, useCallback } from 'react';
 import config from '../config/config';
 
 function AIInsights() {
@@ -7,12 +6,9 @@ function AIInsights() {
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('month');
 
-  useEffect(() => {
-    fetchAIInsights();
-  }, [timeRange]);
+  const fetchAIInsights = useCallback(async () => {
 
-  const fetchAIInsights = async () => {
-    try {
+  try {
       setLoading(true);
 
       // Fetch comprehensive AI analysis
@@ -41,7 +37,11 @@ function AIInsights() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [timeRange]);
+
+  useEffect(() => {
+    fetchAIInsights();
+  }, [fetchAIInsights]);
 
   const generateCombinedInsights = (expenseData, taskData) => {
     const insights = [];
