@@ -87,7 +87,7 @@ export default api;
 // Task API functions
 export const taskAPI = {
   createTask: (taskData) => api.post('/tasks', taskData),
-  getAllTasks: () => api.get('/tasks/all'),
+  getAllTasks: () => api.get('/tasks'),
   getMyTasks: () => api.get('/tasks/my'),
   getCreatedTasks: () => api.get('/tasks/created'),
   assignExistingTasks: () => api.post('/assign-tasks/existing'),
