@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 
 function AITaskSuggestions({ userId, onTaskSelect }) {
@@ -15,7 +14,7 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
     try {
       setLoading(true);
       const token = localStorage.getItem('authToken');
-      
+
       const response = await fetch(`${process.env.REACT_APP_API_BASE_URL}/ai-analytics/predict/tasks/${userId}`, {
         headers: {
           'Authorization': `Bearer ${token}`
@@ -95,7 +94,7 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
       <h3 className="text-lg font-bold text-white mb-4 flex items-center">
         🤖 AI Task Suggestions
       </h3>
-      
+
       <div className="space-y-3">
         {suggestions.map((suggestion, index) => (
           <div
@@ -115,21 +114,21 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
                     {suggestion.priority}
                   </span>
                 </div>
-                
+
                 <p className="text-gray-300 text-sm mb-2">{suggestion.description}</p>
-                
+
                 <div className="flex items-center text-xs text-gray-400 space-x-4">
                   <span>⏱️ {suggestion.estimatedTime} min</span>
                   {suggestion.timingSuggestion && (
                     <span>🎯 {suggestion.timingSuggestion}</span>
                   )}
                 </div>
-                
+
                 <div className="mt-2 p-2 bg-purple-900 bg-opacity-40 rounded text-xs text-purple-200">
                   💡 {suggestion.aiReason}
                 </div>
               </div>
-              
+
               <button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -143,7 +142,7 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
           </div>
         ))}
       </div>
-      
+
       <div className="mt-4 text-center">
         <button
           onClick={fetchAISuggestions}

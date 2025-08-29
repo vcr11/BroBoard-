@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { expenseAPI, taskAPI } from '../api/api';
 
@@ -14,7 +13,7 @@ function AIInsights() {
   const fetchAIInsights = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch comprehensive AI analysis
       const [expenseAnalysis, taskAnalysis] = await Promise.all([
         fetch(`${process.env.REACT_APP_API_BASE_URL}/expense/analysis/${timeRange}`, {
@@ -22,7 +21,7 @@ function AIInsights() {
             'Authorization': `Bearer ${localStorage.getItem('authToken')}`
           }
         }).then(res => res.json()),
-        
+
         fetch(`${process.env.REACT_APP_API_BASE_URL}/tasks/analytics/${timeRange}`, {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('authToken')}`
@@ -35,7 +34,7 @@ function AIInsights() {
         tasks: taskAnalysis.data,
         combinedInsights: generateCombinedInsights(expenseAnalysis.data, taskAnalysis.data)
       });
-      
+
     } catch (error) {
       console.error('Error fetching AI insights:', error);
     } finally {
@@ -45,12 +44,12 @@ function AIInsights() {
 
   const generateCombinedInsights = (expenseData, taskData) => {
     const insights = [];
-    
+
     // Productivity vs Spending correlation
     if (taskData?.completionRate && expenseData?.patterns?.byCategory) {
       const totalSpending = Object.values(expenseData.patterns.byCategory).reduce((sum, amount) => sum + amount, 0);
       const costPerCompletedTask = totalSpending / (taskData.completedTasks || 1);
-      
+
       insights.push({
         type: 'productivity-cost',
         title: 'Productivity Cost Analysis',
@@ -95,7 +94,7 @@ function AIInsights() {
             </h1>
             <p className="text-gray-400 mt-2">Intelligent analysis of your household data</p>
           </div>
-          
+
           <select
             value={timeRange}
             onChange={(e) => setTimeRange(e.target.value)}
@@ -138,7 +137,7 @@ function AIInsights() {
                 <h2 className="text-xl font-bold text-white mb-4 flex items-center">
                   💰 Expense Intelligence
                 </h2>
-                
+
                 {insights.expenses.insights && (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
                     {insights.expenses.insights.map((insight, index) => (
@@ -177,7 +176,7 @@ function AIInsights() {
                 <h2 className="text-xl font-bold text-white mb-4 flex items-center">
                   ✅ Task Intelligence
                 </h2>
-                
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                   <div className="bg-blue-900 p-4 rounded-lg text-center">
                     <div className="text-2xl font-bold text-blue-400">
