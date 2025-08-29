@@ -43,7 +43,22 @@ export const AuthProvider = ({ children }) => {
           try {
             const response = await api.get('/auth/verify');
             if (response.data.user) {
+              console.log('✅ Token verified, user data:', response.data.user);
               setUser(response.data.user);
+            } else {
+              console.log('🚫 Token verified but no user data received');
+              // Try to get user profile separately
+              try {
+                const profileResponse = await api.get('/auth/me');
+                if (profileResponse.data.user) {
+                  setUser(profileResponse.data.user);
+                } else {
+                  clearAuthData();
+                }
+              } catch (profileError) {
+                console.log('🚫 Profile fetch failed, clearing auth data');
+                clearAuthData();
+              }
             }
           } catch (error) {
             console.log('🚫 Token verification failed, clearing auth data');

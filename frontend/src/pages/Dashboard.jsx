@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 const Dashboard = () => {
-  const { user, isAuthenticated, loading } = useAuth();
+  const { user, isAuthenticated, loading, token } = useAuth();
   const [dataLoading, setDataLoading] = useState(false);
   const [stats, setStats] = useState({
     totalTasks: 0,
@@ -12,8 +12,14 @@ const Dashboard = () => {
   });
 
   useEffect(() => {
-    console.log('🎯 Dashboard rendered:', { isAuthenticated, user, loading });
-  }, [isAuthenticated, user, loading]);
+    console.log('🎯 Dashboard rendered:', { 
+      isAuthenticated, 
+      user, 
+      loading, 
+      hasToken: !!token,
+      userKeys: user ? Object.keys(user) : 'no user'
+    });
+  }, [isAuthenticated, user, loading, token]);
 
 
   useEffect(() => {
@@ -39,7 +45,18 @@ const Dashboard = () => {
     }
   };
 
-  if (!isAuthenticated) {
+  // Show loading first, then check authentication
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
+
+  // Check for both token and user - sometimes user object is incomplete
+  if (!isAuthenticated || (!user && !token)) {
+    console.log('🚫 Authentication failed:', { isAuthenticated, hasUser: !!user, hasToken: !!token });
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -52,21 +69,13 @@ const Dashboard = () => {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gray-900 p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-white mb-4">
-            Welcome back, {user?.name || 'User'}! 👋
+            Welcome back, {user?.name || user?.email || 'User'}! 👋
           </h1>
           <p className="text-gray-300 text-lg">Here's what's happening in your group today</p>
         </div>

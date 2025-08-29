@@ -413,4 +413,35 @@ router.delete('/user/:email', async (req, res) => {
   }
 });
 
+// @desc    Verify JWT token
+// @route   GET /api/auth/verify
+router.get('/verify', authenticateToken, async (req, res) => {
+  try {
+    const user = req.user;
+    
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        error: 'User not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        group_code: user.group_code
+      }
+    });
+  } catch (error) {
+    console.error('Token verification error:', error);
+    res.status(401).json({
+      success: false,
+      error: 'Token verification failed'
+    });
+  }
+});
+
 module.exports = router;
