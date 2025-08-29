@@ -26,9 +26,13 @@ export const AuthProvider = ({ children }) => {
   // Initialize auth state on mount
   useEffect(() => {
     const currentToken = getAuthToken();
-    if (currentToken) {
+    if (currentToken && currentToken !== 'null' && currentToken !== 'undefined') {
+      console.log('🔑 Restoring token from storage');
       setToken(currentToken);
       setAuthToken(currentToken);
+    } else {
+      console.log('🚫 No valid token found in storage');
+      clearAuthData();
     }
     setLoading(false);
   }, []);
