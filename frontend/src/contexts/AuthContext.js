@@ -1,16 +1,9 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/api';
 
-// Create context with proper initial value
-const AuthContext = createContext({
-  user: null,
-  token: null,
-  login: () => Promise.resolve({ success: false }),
-  logout: () => {},
-  register: () => Promise.resolve({ success: false }),
-  loading: true,
-  isAuthenticated: false
-});
+// Create context with proper initial value that matches the provider structure
+const AuthContext = createContext(null);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -24,16 +17,14 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(null);
-
-  useEffect(() => {
-    checkAuthStatus();
-  }, []);
+  const [isInitialized, setIsInitialized] = useState(false);
 
   const checkAuthStatus = async () => {
     try {
       const savedToken = localStorage.getItem('token');
       if (!savedToken || savedToken === 'null' || savedToken === 'undefined') {
         setLoading(false);
+        setIsInitialized(true);
         return;
       }
 
@@ -45,6 +36,7 @@ export const AuthProvider = ({ children }) => {
         setToken(null);
         setUser(null);
         setLoading(false);
+        setIsInitialized(true);
         return;
       }
 
@@ -64,8 +56,13 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
     } finally {
       setLoading(false);
+      setIsInitialized(true);
     }
   };
+
+  useEffect(() => {
+    checkAuthStatus();
+  }, []);
 
   const login = async (email, password) => {
     try {
@@ -114,6 +111,15 @@ export const AuthProvider = ({ children }) => {
     loading,
     isAuthenticated: !!user && !!token
   };
+
+  // Don't render children until context is fully initialized
+  if (!isInitialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-900">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-green-500"></div>
+      </div>
+    );
+  }
 
   return (
     <AuthContext.Provider value={value}>
