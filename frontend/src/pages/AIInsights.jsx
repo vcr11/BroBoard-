@@ -1,14 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api/api';
+import { useAuth } from '../contexts/AuthContext';
 
 const AIInsights = () => {
+  const { isAuthenticated } = useAuth();
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const token = localStorage.getItem('token') || 'demo-token';
 
   // Function to fetch insights, memoized or stable reference needed for dependency array
   const fetchInsights = React.useCallback(async () => {
+    if (!isAuthenticated) {
+      setError('Please log in to view AI insights');
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError(null);
@@ -38,11 +45,25 @@ const AIInsights = () => {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     fetchInsights();
   }, [fetchInsights]);
+
+  // Redirect to login if not authenticated
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-white text-xl mb-4">Please log in to view AI insights</div>
+          <a href="/login" className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+            Go to Login
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   const generateCombinedInsights = (expenseData, taskData) => {
     const insights = [];
