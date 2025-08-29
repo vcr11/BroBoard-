@@ -193,8 +193,8 @@ class AIExpenseService {
     return 'stable';
   }
 
-  // Method used by aiAnalytics route
-  async analyzeSpendingPatterns(groupCode, days = 30) {
+  // Method used by aiAnalytics route for database queries
+  async analyzeSpendingPatternsFromDB(groupCode, days = 30) {
     try {
       const pool = require('../models/database');
       const result = await pool.query(`
@@ -241,7 +241,7 @@ class AIExpenseService {
   // Method used by expense routes
   async generateExpenseRecommendations(groupCode) {
     try {
-      const analysis = await this.analyzeSpendingPatterns(groupCode, 30);
+      const analysis = await this.analyzeSpendingPatternsFromDB(groupCode, 30);
       return analysis.recommendations;
     } catch (error) {
       console.error('Error generating expense recommendations:', error);

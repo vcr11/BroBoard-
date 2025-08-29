@@ -171,6 +171,8 @@ async function generatePredictions(groupCode, expenseData, taskData) {
 }
 
 // Routes
+
+// Comprehensive AI analysis endpoint
 router.get('/comprehensive/:timeRange', protect, async (req, res) => {
   try {
     const { timeRange } = req.params;
@@ -228,6 +230,7 @@ router.get('/comprehensive/:timeRange', protect, async (req, res) => {
   }
 });
 
+// Harmony score endpoint
 router.get('/harmony-score', protect, async (req, res) => {
   try {
     const user = req.user;
@@ -263,6 +266,7 @@ router.get('/harmony-score', protect, async (req, res) => {
   }
 });
 
+// Task performance prediction endpoint
 router.get('/predict/tasks/:userId', protect, async (req, res) => {
   try {
     const { userId } = req.params;

@@ -314,7 +314,7 @@ module.exports = router;
 router.post('/categorize', protect, async (req, res) => {
   try {
     const { description, amount } = req.body;
-    const AIExpenseService = require('../services/aiExpenseService');
+    const AIExpenseService = require('../services/aiExpenseService');services/aiExpenseService');
 
     if (!description) {
       return res.status(400).json({
@@ -353,7 +353,7 @@ router.get('/analysis/:timeRange', protect, async (req, res) => {
     };
 
     const days = timeRangeMap[timeRange] || 30;
-    const analysis = await AIExpenseService.analyzeSpendingPatterns(user.group_code, days);
+    const analysis = await AIExpenseService.analyzeSpendingPatternsFromDB(user.group_code, days);
     const recommendations = await AIExpenseService.generateExpenseRecommendations(user.group_code);
 
     res.json({
@@ -431,6 +431,9 @@ router.post('/budgets', protect, async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Failed to create budget'
+    });
+  }
+});eate budget'
     });
   }
 });
