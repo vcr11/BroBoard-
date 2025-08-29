@@ -5,7 +5,17 @@ import { useAppContext } from '../App';
 
 function AIInsights() {
   const context = useAppContext();
-  const { user } = context || {};
+
+  // Handle missing context gracefully
+  if (!context) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-xl">Loading AI Insights...</div>
+      </div>
+    );
+  }
+
+  const { user } = context;
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('month');

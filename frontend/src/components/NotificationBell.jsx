@@ -1,10 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppContext } from '../App';
 
 const NotificationBell = () => {
   const context = useAppContext();
-  const { notifications = [], setNotifications = () => {} } = context || {};
+
+  // Return null if context is not available
+  if (!context) {
+    return null;
+  }
+
+  const { notifications = [], setNotifications = () => {} } = context;
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 

@@ -31,18 +31,10 @@ const AppContext = createContext(null);
 export const useAppContext = () => {
   const context = useContext(AppContext);
   
-  // Return default values if context is null to prevent crashes
+  // Return null if context is not available - let components handle this
   if (!context) {
-    console.warn('useAppContext called outside of provider, returning defaults');
-    return {
-      user: null,
-      setUser: () => {},
-      theme: 'dark',
-      setTheme: () => {},
-      notifications: [],
-      setNotifications: () => {},
-      isInitialized: true
-    };
+    console.warn('useAppContext called outside of provider');
+    return null;
   }
   
   return context;
@@ -232,7 +224,8 @@ function AppRoutes() {
   const context = useAppContext();
   
   // Ensure we have context before proceeding
-  if (!context || !context.isInitialized) {
+  if (!context) {
+    console.error('AppRoutes: No context available');
     return <AppLoading />;
   }
 
