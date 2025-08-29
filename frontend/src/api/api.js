@@ -1,7 +1,11 @@
 import axios from 'axios';
 
 // Base API configuration
-const API_BASE_URL = process.env.REACT_APP_API_URL || 'https://3000-workspace.vchandrashekarr.replit.dev/api';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 
+  (process.env.NODE_ENV === 'production' 
+    ? `https://3000-${process.env.REPL_SLUG || 'workspace'}.${process.env.REPL_OWNER || 'vchandrashekarr'}.replit.dev/api`
+    : 'http://localhost:3000/api'
+  );
 
 const api = axios.create({
   baseURL: API_BASE_URL,
