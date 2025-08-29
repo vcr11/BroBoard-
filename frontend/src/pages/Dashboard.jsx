@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 
 const Dashboard = () => {
   const { user, isAuthenticated, loading } = useAuth();
+  const [dataLoading, setDataLoading] = useState(false);
   const [stats, setStats] = useState({
     totalTasks: 0,
     completedTasks: 0,
@@ -23,7 +24,7 @@ const Dashboard = () => {
 
   const loadDashboardData = async () => {
     try {
-      setLoading(true);
+      setDataLoading(true);
       // Simulate data loading for now
       setStats({
         totalTasks: 5,
@@ -34,7 +35,7 @@ const Dashboard = () => {
     } catch (error) {
       console.error('Error loading dashboard data:', error);
     } finally {
-      setLoading(false);
+      setDataLoading(false);
     }
   };
 
