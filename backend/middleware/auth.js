@@ -3,6 +3,10 @@ const rateLimit = require('express-rate-limit');
 const crypto = require('crypto');
 const User = require('../models/User');
 
+// Simple in-memory cache for user data (cleared on server restart)
+const userCache = new Map();
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
 // Enhanced rate limiting for auth endpoints
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -31,14 +35,33 @@ const authenticateToken = async (req, res, next) => {
   }
 
   try {
-    // Get user from token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    // Check cache first
+    const cacheKey = `user_${decoded.id}`;
+    const cached = userCache.get(cacheKey);
+
+    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+      req.user = cached.user;
+      console.log('✅ Found user in cache:', req.user.email);
+      return next();
+    }
+
+    // Fetch user from database
+    console.log('🔍 Looking for user with ID:', decoded.id);
     const user = await User.findById(decoded.id);
 
     if (!user) {
+      userCache.delete(cacheKey); // Remove from cache if user is deleted
       console.log('User not found for ID:', decoded.id, requestInfo);
       return res.status(401).json({ error: 'Token invalid - user not found' });
     }
+
+    // Cache the user data
+    userCache.set(cacheKey, {
+      user,
+      timestamp: Date.now()
+    });
 
     // Ensure user has the group_code property
     req.user = {
@@ -49,11 +72,16 @@ const authenticateToken = async (req, res, next) => {
       _id: user.id // For compatibility
     };
 
-    console.log('🔍 Authenticated user:', req.user.id, req.user.email, requestInfo);
+    console.log('✅ Found user:', req.user.email, 'Group:', req.user.group_code, requestInfo);
     next();
   } catch (err) {
     console.error('Token verification failed:', err.message, requestInfo);
-    return res.status(401).json({ error: 'Invalid or expired token' });
+    // If token verification fails, clear any potentially stale cache entry
+    const userIdFromError = err.message.includes('jwt malformed') ? null : jwt.decode(token)?.id;
+    if (userIdFromError) {
+      userCache.delete(`user_${userIdFromError}`);
+    }
+    return res.status(403).json({ error: 'Invalid or expired token' });
   }
 };
 
