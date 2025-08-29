@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const protect = require('../middleware/auth');
+const authenticateToken = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -415,7 +416,7 @@ router.delete('/user/:email', async (req, res) => {
 
 // @desc    Verify JWT token
 // @route   GET /api/auth/verify
-router.get('/verify', authenticateToken, async (req, res) => {
+router.get('/verify', protect, async (req, res) => {
   try {
     const user = req.user;
     
