@@ -92,3 +92,13 @@ export const availabilityAPI = {
   submit: (data) => api.post('/api/availability', data),
   update: (data) => api.put('/api/availability', data)
 };
+
+// Recurring Task API functions
+export const recurringTaskAPI = {
+  getRecurringTasks: () => api.get('/api/recurring-tasks'),
+  createRecurringTask: (taskData) => api.post('/api/recurring-tasks', taskData),
+  updateRecurringTask: (id, taskData) => api.put(`/api/recurring-tasks/${id}`, taskData),
+  deleteRecurringTask: (id) => api.delete(`/api/recurring-tasks/${id}`),
+  toggleRecurringTask: (id) => api.patch(`/api/recurring-tasks/${id}/toggle`),
+  generateTasks: (id, data) => api.post(`/api/recurring-tasks/${id}/generate`, data)
+};
