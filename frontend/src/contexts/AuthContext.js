@@ -1,77 +1,47 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/api';
 
-// Create context with null as default - will be properly initialized by provider
-const AuthContext = createContext(null);
+// Create context with proper default structure
+const AuthContext = createContext({
+  user: null,
+  token: null,
+  login: () => Promise.resolve({ success: false }),
+  logout: () => {},
+  register: () => Promise.resolve({ success: false }),
+  loading: false,
+  isAuthenticated: false,
+  clearAuthData: () => {}
+});
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    console.warn('⚠️ useAuth must be used within an AuthProvider');
-    // Return safe defaults to prevent crashes
-    return {
-      user: null,
-      token: null,
-      login: () => Promise.resolve({ success: false, message: 'Auth not available' }),
-      logout: () => {},
-      register: () => Promise.resolve({ success: false, message: 'Auth not available' }),
-      loading: false,
-      isAuthenticated: false,
-      clearAuthData: () => {}
-    };
-  }
+  // Always return the context - it will have defaults from createContext
   return context;
 };
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false); // Start with false to prevent loops
   const [token, setToken] = useState(null);
 
   // Function to clear all authentication data
   const clearAuthData = () => {
-    localStorage.removeItem('token');
     setToken(null);
     setUser(null);
   };
 
-  const checkAuthStatus = async () => {
-    try {
-      console.log('🔍 AuthContext checkAuthStatus - START');
-      
-      const token = localStorage.getItem('token');
-      
-      // Only clear if we find problematic tokens
-      if (token === 'demo-token' || token === 'test-token' || 
-          (token && (token.startsWith('demo-') || token.startsWith('test-')))) {
-        console.log('🚨 Demo token found, clearing once');
-        localStorage.clear();
-        sessionStorage.clear();
-        clearAuthData();
-      } else if (!token) {
-        console.log('No token found, user needs to login');
-        clearAuthData();
-      }
-      
-      setLoading(false);
-    } catch (error) {
-      console.error('Auth check failed:', error);
-      clearAuthData();
-      setLoading(false);
-    }
-  };
-
+  // Simplified auth check - no storage manipulation
   useEffect(() => {
-    checkAuthStatus();
+    // Just set loading to false immediately - no persistent auth
+    setLoading(false);
   }, []);
 
   const login = async (email, password) => {
     try {
+      setLoading(true);
       const response = await api.post('/api/auth/login', { email, password });
       const { token: newToken, user: userData } = response.data;
 
-      // NO TOKEN STORAGE - only in memory for this session
       if (newToken && userData) {
         setToken(newToken);
         setUser(userData);
@@ -86,6 +56,8 @@ export const AuthProvider = ({ children }) => {
         success: false, 
         message: error.response?.data?.message || 'Login failed' 
       };
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -95,6 +67,7 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (userData) => {
     try {
+      setLoading(true);
       const response = await api.post('/api/auth/register', userData);
       return { success: true, data: response.data };
     } catch (error) {
@@ -103,6 +76,8 @@ export const AuthProvider = ({ children }) => {
         success: false, 
         message: error.response?.data?.error || 'Registration failed' 
       };
+    } finally {
+      setLoading(false);
     }
   };
 
