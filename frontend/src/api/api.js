@@ -21,13 +21,13 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
-    if (token && token !== 'null' && token !== 'undefined') {
-      // Basic JWT validation
+    if (token && token !== 'null' && token !== 'undefined' && token.trim() !== '') {
+      // Ensure token is properly formatted (3 parts separated by dots for JWT)
       const tokenParts = token.split('.');
       if (tokenParts.length === 3) {
         config.headers.Authorization = `Bearer ${token}`;
       } else {
-        // Remove malformed token
+        console.warn('Invalid token format detected, removing from storage');
         localStorage.removeItem('token');
       }
     }

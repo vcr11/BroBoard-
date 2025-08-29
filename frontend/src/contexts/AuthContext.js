@@ -21,14 +21,27 @@ export const AuthProvider = ({ children }) => {
   const checkAuthStatus = async () => {
     try {
       const savedToken = localStorage.getItem('token');
-      if (!savedToken || savedToken === 'null' || savedToken === 'undefined') {
+      if (!savedToken || savedToken === 'null' || savedToken === 'undefined' || savedToken.trim() === '') {
         setLoading(false);
         return;
       }
 
-      // Basic token validation
+      // Basic token validation - JWT should have 3 parts
       const tokenParts = savedToken.split('.');
       if (tokenParts.length !== 3) {
+        console.warn('Invalid JWT token format, removing from storage');
+        localStorage.removeItem('token');
+        setToken(null);
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+
+      // Additional validation - check if token parts are base64
+      try {
+        JSON.parse(atob(tokenParts[1])); // Decode payload
+      } catch (decodeError) {
+        console.warn('Invalid JWT token payload, removing from storage');
         localStorage.removeItem('token');
         setToken(null);
         setUser(null);
@@ -63,13 +76,21 @@ export const AuthProvider = ({ children }) => {
       const response = await api.post('/api/auth/login', { email, password });
       const { token: newToken, user: userData } = response.data;
 
-      localStorage.setItem('token', newToken);
-      setToken(newToken);
-      setUser(userData);
-
-      return { success: true, user: userData };
+      // Validate token format before storing
+      if (newToken && newToken.split('.').length === 3) {
+        localStorage.setItem('token', newToken);
+        setToken(newToken);
+        setUser(userData);
+        return { success: true, user: userData };
+      } else {
+        throw new Error('Invalid token received from server');
+      }
     } catch (error) {
       console.error('Login failed:', error);
+      // Clear any invalid tokens
+      localStorage.removeItem('token');
+      setToken(null);
+      setUser(null);
       return { 
         success: false, 
         message: error.response?.data?.message || 'Login failed' 
