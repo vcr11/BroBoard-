@@ -15,7 +15,7 @@ const AuthContext = createContext({
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
@@ -27,13 +27,25 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(null);
 
   useEffect(() => {
+    // Clean up any corrupted tokens on app start
+    try {
+      const token = localStorage.getItem('token');
+      if (token && (token === 'null' || token === 'undefined' || token.split('.').length !== 3)) {
+        console.log('Cleaning up corrupted token');
+        localStorage.removeItem('token');
+      }
+    } catch (error) {
+      console.error('Error during token cleanup:', error);
+      localStorage.removeItem('token');
+    }
+    
     checkAuthStatus();
   }, []);
 
   const checkAuthStatus = async () => {
     try {
       const savedToken = localStorage.getItem('token');
-      if (!savedToken) {
+      if (!savedToken || savedToken === 'null' || savedToken === 'undefined') {
         setLoading(false);
         return;
       }
