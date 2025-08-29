@@ -1,8 +1,8 @@
+import React, { memo, useCallback, useMemo } from 'react';
+import { motion } from 'framer-motion';
 
-import React from 'react';
-
-function TaskCard({ task, onStatusUpdate, isUpdating, showActions = true }) {
-  const getStatusColor = (status) => {
+const TaskCard = memo(({ task, onStatusUpdate, isUpdating, showActions = true }) => {
+  const getStatusColor = useCallback((status) => {
     switch (status) {
       case 'completed':
         return 'bg-green-500/20 text-green-400 border-green-500/30';
@@ -13,9 +13,9 @@ function TaskCard({ task, onStatusUpdate, isUpdating, showActions = true }) {
       default:
         return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
     }
-  };
+  }, []);
 
-  const getPriorityColor = (priority) => {
+  const getPriorityColor = useCallback((priority) => {
     switch (priority) {
       case 'high':
         return 'bg-red-500/20 text-red-400 border-red-500/30';
@@ -26,28 +26,42 @@ function TaskCard({ task, onStatusUpdate, isUpdating, showActions = true }) {
       default:
         return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
     }
-  };
+  }, []);
 
-  const formatDate = (dateString) => {
+  const formatDate = useCallback((dateString) => {
     if (!dateString) return null;
     return new Date(dateString).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric'
     });
+  }, []);
+
+  const statusColorClass = useMemo(() => getStatusColor(task.status), [getStatusColor, task.status]);
+  const priorityColorClass = useMemo(() => getPriorityColor(task.priority), [getPriorityColor, task.priority]);
+  const formattedDate = useMemo(() => formatDate(task.due_date), [formatDate, task.due_date]);
+
+  const cardVariants = {
+    initial: { opacity: 0, y: 20 },
+    animate: { opacity: 1, y: 0, transition: { duration: 0.3 } },
   };
 
   return (
-    <div className="bg-gradient-to-r from-gray-800 to-gray-750 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-700/50 hover:border-gray-600/50">
+    <motion.div
+      variants={cardVariants}
+      initial="initial"
+      animate="animate"
+      className="bg-gradient-to-r from-gray-800 to-gray-750 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-700/50 hover:border-gray-600/50"
+    >
       <div className="flex justify-between items-start mb-4">
         <h3 className="text-xl font-semibold text-white group-hover:text-green-400 transition-colors">
           {task.title}
         </h3>
         <div className="flex gap-2">
-          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getPriorityColor(task.priority)}`}>
+          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${priorityColorClass}`}>
             {task.priority?.toUpperCase() || 'MEDIUM'}
           </span>
-          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${getStatusColor(task.status)}`}>
+          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${statusColorClass}`}>
             {task.status?.replace('_', ' ').toUpperCase() || 'PENDING'}
           </span>
         </div>
@@ -63,7 +77,7 @@ function TaskCard({ task, onStatusUpdate, isUpdating, showActions = true }) {
         )}
         {task.due_date && (
           <div className="text-sm text-gray-400">
-            Due: <span className="text-white">{formatDate(task.due_date)}</span>
+            Due: <span className="text-white">{formattedDate}</span>
           </div>
         )}
       </div>
@@ -106,8 +120,8 @@ function TaskCard({ task, onStatusUpdate, isUpdating, showActions = true }) {
           Updating status...
         </div>
       )}
-    </div>
+    </motion.div>
   );
-}
+});
 
 export default TaskCard;
