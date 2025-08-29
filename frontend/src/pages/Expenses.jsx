@@ -30,7 +30,7 @@ function Expenses() {
     try {
       setLoading(true);
       setError(''); // Clear previous errors
-      
+
       const [expensesRes, balancesRes, membersRes] = await Promise.all([
         expenseAPI.getGroupExpenses(),
         expenseAPI.getGroupBalances(),
@@ -50,11 +50,11 @@ function Expenses() {
       const expenses = expensesRes.data?.expenses || [];
       const balances = balancesRes.data?.balances || {};
       const members = membersRes.data?.users || membersRes.users || [];
-      
+
       console.log('Setting expenses:', expenses.length, 'items');
       console.log('Setting balances:', Object.keys(balances).length, 'users');
       console.log('Setting members:', members.length, 'members');
-      
+
       setExpenses(expenses);
       setBalances(balances);
       setGroupMembers(members);
@@ -322,13 +322,18 @@ function Expenses() {
                   <div className="text-white font-medium">{balance.name}</div>
                   <div className="flex items-center gap-4">
                     <div className="text-sm text-gray-400">
-                      Paid: ${balance.totalPaid.toFixed(2)} | Owes: ${balance.totalOwes.toFixed(2)}
+                      Paid: ${balance.totalPaid.toFixed(2)} | Share: ${balance.totalOwes.toFixed(2)}
                     </div>
                     <div className={`font-bold ${
                       balance.netBalance > 0 ? 'text-green-400' :
                       balance.netBalance < 0 ? 'text-red-400' : 'text-gray-400'
                     }`}>
-                      {balance.netBalance > 0 ? '+' : ''}${balance.netBalance.toFixed(2)}
+                      {balance.netBalance > 0 
+                        ? `Gets back $${balance.netBalance.toFixed(2)}` 
+                        : balance.netBalance < 0 
+                          ? `Owes $${Math.abs(balance.netBalance).toFixed(2)}`
+                          : 'Even'
+                      }
                     </div>
                   </div>
                 </div>
