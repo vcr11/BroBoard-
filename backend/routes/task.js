@@ -4,22 +4,21 @@ const Notification = require('../models/Notification');
 const Availability = require('../models/Availability');
 const User = require('../models/User');
 const getCurrentWeek = require('../utils/weekKey');
-const protect = require('../middleware/auth'); // Assuming 'protect' is the correct middleware, but the change uses 'authenticateToken'
-const { pool } = require('../utils/dbWrapper');
+const authenticateToken = require('../middleware/auth');
 // Removed caching for minimal application
 
 const router = express.Router();
 
 // @desc    Create a new task
 // @route   POST /api/tasks
-router.post('/', protect, async (req, res) => { // Changed from protect to authenticateToken as per the change snippet.
+router.post('/', authenticateToken, async (req, res) => {
   try {
     console.log('📝 Creating task for user:', req.user?.id || req.user?._id);
     console.log('📋 Task data:', req.body);
 
     const { title, description, priority, dueDate } = req.body;
     const userId = req.user.id;
-    const userGroupCode = req.user.groupCode;
+    const userGroupCode = req.user.group_code;
 
     if (!title || !description) {
       return res.status(400).json({
@@ -28,25 +27,18 @@ router.post('/', protect, async (req, res) => { // Changed from protect to authe
       });
     }
 
-    const query = `
-      INSERT INTO tasks (title, description, assigned_to, created_by, priority, due_date, group_code, status)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending')
-      RETURNING *
-    `;
-
-    const values = [
+    const taskData = {
       title,
       description,
-      userId, // initially assigned to creator
-      userId,
-      priority || 'medium',
-      dueDate || null,
-      userGroupCode
-    ];
+      assignedTo: userId, // initially assigned to creator
+      createdBy: userId,
+      priority: priority || 'medium',
+      dueDate: dueDate || null,
+      groupCode: userGroupCode
+    };
 
-    const result = await pool.query(query, values);
+    const createdTask = await Task.create(taskData);
 
-    const createdTask = result.rows[0];
     res.status(201).json({
       success: true,
       message: 'Task created successfully',
@@ -63,7 +55,7 @@ router.post('/', protect, async (req, res) => { // Changed from protect to authe
 
 // @desc    Get all tasks for the user's group
 // @route   GET /api/tasks
-router.get('/', protect, async (req, res) => {
+router.get('/', authenticateToken, async (req, res) => {
   try {
     const user = req.user;
     // Removed cacheKey logic as caching is removed.
@@ -99,7 +91,7 @@ router.get('/', protect, async (req, res) => {
 
 // @desc    Get user's tasks
 // @route   GET /api/tasks/my
-router.get('/my', protect, async (req, res) => {
+router.get('/my', authenticateToken, async (req, res) => {
   try {
     console.log('📋 Fetching tasks for user:', req.user?.id || req.user?._id);
     const userId = req.user._id || req.user.id;
@@ -145,7 +137,7 @@ router.get('/my', protect, async (req, res) => {
 
 // @desc    Update a task
 // @route   PUT /api/tasks/:id
-router.put('/:id', protect, async (req, res) => {
+router.put('/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const updates = req.body;
@@ -200,7 +192,7 @@ router.put('/:id', protect, async (req, res) => {
 
 // @desc    Update task status
 // @route   PATCH /api/tasks/:id/status
-router.patch('/:id/status', protect, async (req, res) => {
+router.patch('/:id/status', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const { status } = req.body;
@@ -264,7 +256,7 @@ router.patch('/:id/status', protect, async (req, res) => {
 
 // @desc    Delete a task
 // @route   DELETE /api/tasks/:id
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = req.user._id || req.user.id;
