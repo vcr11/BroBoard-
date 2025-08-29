@@ -9,7 +9,7 @@ run = ["sh", "-c", "cd backend && node server.js"]
 build = ["sh", "-c", "cd frontend && npm run build"]
 
 [workflows]
-runButton = "Start BroBoard Full Stack"
+runButton = "BroBoard Fixed"
 
 [[workflows.workflow]]
 name = "Run Backend Server"
@@ -279,6 +279,23 @@ args = "cd backend && npm install && node server.js"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd frontend && npm install && npm run build"
+
+[[workflows.workflow]]
+name = "BroBoard Fixed"
+author = 46978082
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm install"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm run build"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend && npm install && node server.js"
 
 [[ports]]
 localPort = 3000
