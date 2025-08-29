@@ -33,15 +33,19 @@ class AITaskAssignment {
 
   static async calculateAssignmentScores(task, groupMembers, availabilityData) {
     const scores = [];
-
+    const taskComplexity = this.calculateTaskComplexity(task);
+    
     for (const member of groupMembers) {
-      let score = 0.5; // Base score
+      let score = 0.3; // Lower base score for more selective assignment
       let reasoning = [];
 
-      // Factor 1: Availability (40% weight)
+      // Factor 1: Availability with time-based weighting (35% weight)
       const availabilityScore = this.calculateAvailabilityScore(member.id, availabilityData);
-      score += availabilityScore * 0.4;
-      if (availabilityScore > 0.5) {
+      const timeBasedMultiplier = this.getTimeBasedMultiplier(task.dueDate);
+      score += availabilityScore * 0.35 * timeBasedMultiplier;
+      if (availabilityScore > 0.7) {
+        reasoning.push('Excellent availability');
+      } else if (availabilityScore > 0.5) {
         reasoning.push('Good availability');
       }
 
@@ -206,6 +210,37 @@ class AITaskAssignment {
     return text.toLowerCase()
       .split(/\s+/)
       .filter(word => word.length > 2 && !commonWords.includes(word));
+  }
+
+  static calculateTaskComplexity(task) {
+    let complexity = 1;
+    
+    // Complexity based on description length
+    const descLength = (task.description || '').length;
+    if (descLength > 200) complexity += 0.5;
+    if (descLength > 500) complexity += 0.5;
+    
+    // Complexity based on priority
+    if (task.priority === 'high') complexity += 0.7;
+    if (task.priority === 'medium') complexity += 0.3;
+    
+    // Complexity based on due date urgency
+    if (task.dueDate) {
+      const daysUntilDue = (new Date(task.dueDate) - new Date()) / (1000 * 60 * 60 * 24);
+      if (daysUntilDue < 1) complexity += 0.8;
+      else if (daysUntilDue < 3) complexity += 0.4;
+    }
+    
+    return Math.min(complexity, 3); // Cap at 3
+  }
+
+  static getTimeBasedMultiplier(dueDate) {
+    if (!dueDate) return 1;
+    
+    const daysUntilDue = (new Date(dueDate) - new Date()) / (1000 * 60 * 60 * 24);
+    if (daysUntilDue < 1) return 1.5; // Urgent tasks get priority
+    if (daysUntilDue < 3) return 1.2;
+    return 1;
   }
 }
 

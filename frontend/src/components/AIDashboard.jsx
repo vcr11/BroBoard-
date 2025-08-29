@@ -28,6 +28,14 @@ function AIDashboard() {
         const analyticsResult = await analyticsResponse.json();
         setAnalyticsData(analyticsResult.data);
         setLastUpdated(new Date());
+        
+        // Cache the successful result
+        try {
+          localStorage.setItem('ai_analytics_cache', JSON.stringify(analyticsResult.data));
+          localStorage.setItem('ai_analytics_cache_time', Date.now().toString());
+        } catch (cacheError) {
+          console.warn('Could not cache analytics data:', cacheError);
+        }
       }
 
       if (predictionsResponse.ok) {
@@ -37,12 +45,39 @@ function AIDashboard() {
 
     } catch (error) {
       console.error('Error fetching analytics:', error);
+      
+      // Provide cached data or intelligent fallbacks
+      const cachedData = localStorage.getItem('ai_analytics_cache');
+      if (cachedData) {
+        try {
+          const parsed = JSON.parse(cachedData);
+          setAnalyticsData({
+            ...parsed,
+            isCached: true,
+            cacheNote: 'Showing cached data due to connection issues'
+          });
+        } catch (parseError) {
+          console.error('Error parsing cached data:', parseError);
+        }
+      }
+      
+      // Set fallback data if no cache available
+      if (!analyticsData) {
+        setAnalyticsData({
+          harmonyScore: { overall: 0, task: 0, expense: 0, productivity: 0 },
+          spendingIntelligence: { total: 0, insights: 0, recommendations: 0 },
+          taskIntelligence: { completion: 0, total: 0, avgTime: '0h' },
+          predictions: { budget: 0, efficiency: 0, trend: 'unknown' },
+          insights: ['AI insights temporarily unavailable'],
+          isOffline: true
+        });
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  // Auto-refresh data every 30 seconds
+  // Auto-refresh data every 30 seconds with smart updates
   useEffect(() => {
     fetchAnalytics();
 
@@ -52,16 +87,34 @@ function AIDashboard() {
     wsService.on('analytics_update', (data) => {
       setAnalyticsData(prevData => ({
         ...prevData,
-        ...data
+        ...data,
+        // Add trend calculation
+        trends: calculateTrends(prevData, data)
       }));
       setLastUpdated(new Date());
+    });
+
+    // Listen for task completion events for immediate updates
+    wsService.on('task_completed', () => {
+      setTimeout(fetchAnalytics, 2000); // Refresh after task completion
     });
 
     return () => {
       clearInterval(interval);
       wsService.off('analytics_update');
+      wsService.off('task_completed');
     };
   }, [timeRange]);
+
+  const calculateTrends = (prevData, newData) => {
+    if (!prevData || !newData) return {};
+    
+    return {
+      harmonyTrend: newData.harmonyScore?.overall > prevData.harmonyScore?.overall ? 'improving' : 'declining',
+      productivityTrend: newData.taskIntelligence?.completion > prevData.taskIntelligence?.completion ? 'up' : 'down',
+      spendingTrend: newData.spendingIntelligence?.total > prevData.spendingIntelligence?.total ? 'increasing' : 'decreasing'
+    };
+  };
 
   const handleRefresh = () => {
     fetchAnalytics();
