@@ -1,9 +1,10 @@
 
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { authAPI } from '../api/api';
+import { useAuth } from '../contexts/AuthContext';
 
-function Login({ setIsAuthenticated }) {
+function Login() {
+  const { login } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -28,37 +29,17 @@ function Login({ setIsAuthenticated }) {
     try {
       console.log('Attempting login with:', formData.email);
 
-      const response = await authAPI.login({
-        email: formData.email,
-        password: formData.password
-      });
+      const result = await login(formData.email, formData.password);
 
-      if (response.data && response.data.token) {
-        localStorage.setItem('token', response.data.token);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-        
-        // Update authentication state
-        if (typeof setIsAuthenticated === 'function') {
-          setIsAuthenticated(true);
-        }
-
+      if (result.success) {
         console.log('Login successful, redirecting to dashboard');
         navigate('/dashboard');
       } else {
-        setError(response.data?.message || 'Login failed');
+        setError(result.message || 'Login failed');
       }
     } catch (error) {
       console.error('Login Error:', error);
-      
-      if (error.response?.data?.message) {
-        setError(error.response.data.message);
-      } else if (error.code === 'ERR_NETWORK') {
-        setError('Unable to connect to server. Please check if the backend is running.');
-      } else if (error.response?.status === 401) {
-        setError('Invalid email or password.');
-      } else {
-        setError('Login failed. Please try again.');
-      }
+      setError('An unexpected error occurred. Please try again.');
     } finally {
       setLoading(false);
     }
