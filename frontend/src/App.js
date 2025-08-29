@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
@@ -91,11 +91,10 @@ const pageTransition = {
 function AnimatedPage({ children }) {
   return (
     <motion.div
-      initial="initial"
-      animate="in"
-      exit="out"
-      variants={pageVariants}
-      transition={pageTransition}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3 }}
       className="min-h-screen"
     >
       {children}
@@ -109,7 +108,7 @@ function AppRoutes() {
   const token = localStorage.getItem('authToken');
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route path="/login" element={
           <AnimatedPage>
@@ -274,14 +273,19 @@ function AppRoutes() {
   );
 }
 
+// Create app context
+const AppContext = createContext();
+
 function App() {
   return (
     <ErrorBoundary>
-      <Router>
-        <div className="App">
-          <AppRoutes />
-        </div>
-      </Router>
+      <AppContext.Provider value={{}}>
+        <Router>
+          <div className="App">
+            <AppRoutes />
+          </div>
+        </Router>
+      </AppContext.Provider>
     </ErrorBoundary>
   );
 }
