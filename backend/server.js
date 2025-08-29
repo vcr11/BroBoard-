@@ -34,7 +34,7 @@ const recurringTaskRoutes = require('./routes/recurringTasks');
 
 
 const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 3000;
 
 // Get __dirname equivalent in ES modules
 // In CommonJS, __dirname is already available.
@@ -119,9 +119,8 @@ app.use(cors({
     'http://localhost:3000', 
     'http://localhost:3001', 
     'http://localhost:5000',
-    'https://5000-workspace.vchandrashekarr.replit.dev',
-    'https://3001-workspace.vchandrashekarr.replit.dev', 
     'https://3000-workspace.vchandrashekarr.replit.dev',
+    'https://3001-workspace.vchandrashekarr.replit.dev', 
     /https:\/\/.*\.replit\.dev$/
   ],
   credentials: true,
@@ -344,7 +343,7 @@ const startServer = async () => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 BroBoard Server running on port ${PORT}`);
       console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
-      console.log(`🔗 Access your app at: https://${PORT}-${process.env.REPL_SLUG || 'broboard'}.${process.env.REPL_OWNER || 'user'}.replit.dev`);
+      console.log(`🔗 Access your app at: https://${PORT}-${process.env.REPL_SLUG || 'app'}.${process.env.REPL_OWNER || 'user'}.replit.dev`);
 
       if (!connectionSuccessful) {
         console.log('⚠️ Note: Some features may not work until database connection is established');

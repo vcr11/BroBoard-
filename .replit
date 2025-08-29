@@ -8,7 +8,7 @@ channel = "stable-25_05"
 run = ["sh", "-c", "node index.js"]
 
 [workflows]
-runButton = "Run Full Stack with Frontend Server"
+runButton = "Run Backend on Port 3000"
 
 [[workflows.workflow]]
 name = "Run Backend Server"
@@ -83,6 +83,15 @@ args = "cd backend && npm install && node server.js"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd frontend && npm install && npm run build && npx serve -s build -l 3001"
+
+[[workflows.workflow]]
+name = "Run Backend on Port 3000"
+author = 46978082
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend && npm install && node server.js"
 
 [[ports]]
 localPort = 3000
