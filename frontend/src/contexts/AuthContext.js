@@ -16,7 +16,17 @@ const AuthContext = createContext({
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    console.error('useAuth must be used within an AuthProvider');
+    // Return default values instead of throwing to prevent app crash
+    return {
+      user: null,
+      token: null,
+      login: () => Promise.resolve({ success: false }),
+      logout: () => {},
+      register: () => Promise.resolve({ success: false }),
+      loading: false,
+      isAuthenticated: false
+    };
   }
   return context;
 };

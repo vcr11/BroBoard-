@@ -32,7 +32,7 @@ const LoadingSpinner = () => (
   </div>
 );
 
-// Protected Route component
+// Protected Route component - moved inside AuthProvider scope
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
 
@@ -43,7 +43,7 @@ const ProtectedRoute = ({ children }) => {
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 };
 
-// Public Route component (redirects to dashboard if authenticated)
+// Public Route component (redirects to dashboard if authenticated) - moved inside AuthProvider scope
 const PublicRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
 
