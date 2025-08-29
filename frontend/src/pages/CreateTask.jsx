@@ -1,7 +1,8 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { taskAPI } from '../api/api';
+import TaskTemplates from '../components/TaskTemplates';
+import AITaskSuggestions from '../components/AITaskSuggestions';
 
 function CreateTask() {
   const [formData, setFormData] = useState({
@@ -22,6 +23,15 @@ function CreateTask() {
     setError('');
   };
 
+  const handleTemplateSelect = (template) => {
+    setFormData({
+      title: template.title,
+      description: template.description,
+      priority: template.priority || 'medium',
+      dueDate: ''
+    });
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -38,7 +48,7 @@ function CreateTask() {
       }
     } catch (error) {
       console.error('Create task error:', error);
-      
+
       if (error.response?.data?.error) {
         setError(error.response.data.error);
       } else if (error.code === 'ERR_NETWORK') {
@@ -68,6 +78,16 @@ function CreateTask() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              {/* AI Task Suggestions */}
+              <AITaskSuggestions
+                userId={JSON.parse(localStorage.getItem('user'))?.id}
+                onTaskSelect={handleTemplateSelect}
+              />
+
+              {/* Task Templates */}
+              <TaskTemplates onTemplateSelect={handleTemplateSelect} />
+
+              {/* Create Task Form */}
               <div>
                 <label className="block text-sm font-medium text-gray-300 mb-2">
                   Task Title
@@ -135,7 +155,7 @@ function CreateTask() {
                 >
                   {loading ? 'Creating Task...' : 'Create Task'}
                 </button>
-                
+
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}

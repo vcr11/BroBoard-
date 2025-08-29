@@ -183,6 +183,8 @@ app.use('/api/announcements', authenticateToken, require('./routes/announcements
 app.use('/api/analytics', authenticateToken, require('./routes/analytics')); // Assuming analyticsRoutes is defined here
 app.use('/api/recurring-tasks', authenticateToken, recurringTaskRoutes);
 app.use('/api/assign-tasks', require('./routes/assignTasks'));
+const aiAnalyticsRouter = require('./routes/aiAnalytics');
+app.use('/api/ai-analytics', aiAnalyticsRouter);
 console.log('✅ API routes mounted successfully');
 
 

@@ -14,6 +14,7 @@ import AllTasks from './pages/AllTasks'; // Import the new AllTasks page
 import Expenses from './pages/Expenses'; // Import the new Expenses page
 import Settlement from './pages/Settlement'; // Import the Settlement page
 import Analytics from './pages/Analytics'; // Import the new Analytics page
+import AIInsights from './pages/AIInsights';
 import Budget from './pages/Budget';
 import RecurringTasks from './pages/RecurringTasks';
 import './index.css';
@@ -205,6 +206,10 @@ function App() {
           <Route
             path="/analytics"
             element={<ProtectedRoute element={<Analytics />} />}
+          />
+          <Route
+            path="/ai-insights"
+            element={<ProtectedRoute element={<AIInsights />} />}
           />
           <Route
             path="/budget"
