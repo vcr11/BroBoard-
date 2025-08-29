@@ -79,7 +79,7 @@ function Dashboard() {
   // };
 
   // const handleWidgetResize = (id, newSize) => {
-  //   setWidgets(prev => prev.map(widget => 
+  //   setWidgets(prev => prev.map(widget =>
   //     widget.id === id ? { ...widget, size: newSize } : widget
   //   ));
   // };
@@ -102,22 +102,6 @@ function Dashboard() {
   //     setError('Failed to create task');
   //   }
   // };
-
-  const fetchUserData = async () => {
-    try {
-      const storedUser = localStorage.getItem('user');
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      } else {
-        const response = await userAPI.getMe();
-        setUser(response.data.user);
-        localStorage.setItem('user', JSON.stringify(response.data.user));
-      }
-    } catch (error) {
-      console.error('❌ Error fetching user data:', error);
-      setError('Failed to fetch user data');
-    }
-  };
 
   const fetchTasks = async () => {
     try {
@@ -179,10 +163,10 @@ function Dashboard() {
   //   return date.toISOString().split('T')[0];
   // }).reverse();
 
-  // const completionTrend = last7Days.map(date => 
-  //   tasks.filter(task => 
-  //     task.status === 'completed' && 
-  //     task.updated_at && 
+  // const completionTrend = last7Days.map(date =>
+  //   tasks.filter(task =>
+  //     task.status === 'completed' &&
+  //     task.updated_at &&
   //     task.updated_at.split('T')[0] === date
   //   ).length
   // );

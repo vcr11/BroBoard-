@@ -1,14 +1,12 @@
 import axios from 'axios';
 
-// Always use relative URL for API calls since backend serves frontend
-const API_BASE_URL = '/api';
-
+// Create axios instance with base configuration
 const api = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 30000,
+  baseURL: process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:3000/api',
+  timeout: 10000,
   headers: {
     'Content-Type': 'application/json',
-  },
+  }
 });
 
 // Request interceptor to add token

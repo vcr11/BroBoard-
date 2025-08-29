@@ -1,46 +1,67 @@
 class Task {
   static async create(taskData) {
     try {
-      const { title, description, priority, dueDate, createdBy, assignedTo, status, groupCode } = taskData;
+      const {
+        title,
+        description,
+        assignedTo,
+        createdBy,
+        priority = 'medium',
+        status = 'pending',
+        dueDate,
+        groupCode
+      } = taskData;
 
-      console.log('📝 Task.create called with data:', {
-        title, description, priority, dueDate, createdBy, assignedTo, status, groupCode
-      });
+      console.log('📝 Task.create called with data:', taskData);
 
-      if (!title || !description) {
-        throw new Error('Title and description are required');
+      if (!title || !createdBy || !groupCode) {
+        throw new Error('Title, createdBy, and groupCode are required');
       }
 
+      // Ensure the tasks table exists
+      await global.pool.query(`
+        CREATE TABLE IF NOT EXISTS tasks (
+          id SERIAL PRIMARY KEY,
+          title VARCHAR(255) NOT NULL,
+          description TEXT,
+          assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          created_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
+          priority VARCHAR(20) DEFAULT 'medium',
+          status VARCHAR(20) DEFAULT 'pending',
+          due_date DATE,
+          group_code VARCHAR(255) NOT NULL,
+          completed_at TIMESTAMP,
+          created_at TIMESTAMP DEFAULT NOW(),
+          updated_at TIMESTAMP DEFAULT NOW()
+        )
+      `);
+
       const query = `
-        INSERT INTO tasks (title, description, priority, due_date, created_by, assigned_to, status, group_code, created_at, updated_at)
+        INSERT INTO tasks (
+          title, description, assigned_to, created_by, priority, status, due_date, group_code, created_at, updated_at
+        )
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
         RETURNING *
       `;
 
       const values = [
-        title, 
-        description, 
-        priority || 'medium', 
-        dueDate || null, 
-        createdBy, 
-        assignedTo || null, 
-        status || 'pending', 
+        title,
+        description || null,
+        assignedTo || null,
+        createdBy,
+        priority,
+        status,
+        dueDate || null,
         groupCode
       ];
 
-      console.log('📝 Executing query with values:', values);
+      console.log('🔍 Executing query with values:', values);
 
       const result = await global.pool.query(query, values);
-
-      if (!result.rows || result.rows.length === 0) {
-        throw new Error('No rows returned from insert operation');
-      }
-
       console.log('✅ Task created successfully:', result.rows[0]);
       return result.rows[0];
     } catch (error) {
       console.error('❌ Error in Task.create:', error);
-      console.error('Stack trace:', error.stack);
       throw error;
     }
   }
@@ -59,7 +80,7 @@ class Task {
   static async findByGroupCode(groupCode) {
     try {
       const query = `
-        SELECT t.*, 
+        SELECT t.*,
                u1.name as created_by_name,
                u2.name as assigned_to_name
         FROM tasks t
@@ -79,7 +100,7 @@ class Task {
   static async findByAssignedTo(userId) {
     try {
       const query = `
-        SELECT t.*, 
+        SELECT t.*,
                u1.name as created_by_name
         FROM tasks t
         LEFT JOIN users u1 ON t.created_by = u1.id
@@ -97,7 +118,7 @@ class Task {
   static async findByCreatedBy(userId) {
     try {
       const query = `
-        SELECT t.*, 
+        SELECT t.*,
                u2.name as assigned_to_name
         FROM tasks t
         LEFT JOIN users u2 ON t.assigned_to = u2.id
@@ -123,8 +144,8 @@ class Task {
 
       const setClause = keys.map((key, index) => `${key} = $${index + 1}`).join(', ');
       const query = `
-        UPDATE tasks 
-        SET ${setClause}, updated_at = NOW() 
+        UPDATE tasks
+        SET ${setClause}, updated_at = NOW()
         WHERE id = $${keys.length + 1}
         RETURNING *
       `;
@@ -151,7 +172,7 @@ class Task {
   static async findAll() {
     try {
       const query = `
-        SELECT t.*, 
+        SELECT t.*,
                u1.name as created_by_name,
                u2.name as assigned_to_name
         FROM tasks t
@@ -170,8 +191,8 @@ class Task {
   static async updateStatus(id, status) {
     try {
       const query = `
-        UPDATE tasks 
-        SET status = $1, updated_at = NOW() 
+        UPDATE tasks
+        SET status = $1, updated_at = NOW()
         WHERE id = $2
         RETURNING *
       `;
@@ -186,8 +207,8 @@ class Task {
   static async assignTask(id, userId) {
     try {
       const query = `
-        UPDATE tasks 
-        SET assigned_to = $1, updated_at = NOW() 
+        UPDATE tasks
+        SET assigned_to = $1, updated_at = NOW()
         WHERE id = $2
         RETURNING *
       `;

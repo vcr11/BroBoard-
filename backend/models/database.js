@@ -102,14 +102,15 @@ async function initializeDatabase() {
         id SERIAL PRIMARY KEY,
         title VARCHAR(255) NOT NULL,
         description TEXT,
-        priority VARCHAR(20) DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high')),
-        due_date DATE,
-        created_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
         assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
-        status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'in_progress', 'completed')),
-        group_code VARCHAR(10) NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        created_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        priority VARCHAR(20) DEFAULT 'medium',
+        status VARCHAR(20) DEFAULT 'pending',
+        due_date DATE,
+        group_code VARCHAR(255) NOT NULL,
+        completed_at TIMESTAMP,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
       )
     `);
     console.log('✅ Tasks table created or already exists');
@@ -131,6 +132,7 @@ async function initializeDatabase() {
         updated_at TIMESTAMP DEFAULT NOW()
       )
     `);
+    console.log('✅ Expenses table created or already exists');
 
     // Create notifications table
     await pool.query(`
@@ -146,6 +148,7 @@ async function initializeDatabase() {
         created_at TIMESTAMP DEFAULT NOW()
       )
     `);
+    console.log('✅ Notifications table created or already exists');
 
     // Create recurring tasks table
     await pool.query(`
@@ -163,6 +166,7 @@ async function initializeDatabase() {
         updated_at TIMESTAMP DEFAULT NOW()
       )
     `);
+    console.log('✅ Recurring tasks table created or already exists');
 
     console.log('🎉 Database initialization complete!');
   } catch (error) {

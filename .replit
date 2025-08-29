@@ -8,7 +8,7 @@ channel = "stable-25_05"
 run = ["sh", "-c", "node index.js"]
 
 [workflows]
-runButton = "BroBoard Full Stack (Port 3001)"
+runButton = "Full Stack Development"
 
 [[workflows.workflow]]
 name = "Run Backend Server"
@@ -187,6 +187,19 @@ args = "cd backend && node server.js"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd frontend && npm start"
+
+[[workflows.workflow]]
+name = "Full Stack Development"
+author = 46978082
+mode = "parallel"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend && npm install && node server.js"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm install && npm start"
 
 [[ports]]
 localPort = 3000

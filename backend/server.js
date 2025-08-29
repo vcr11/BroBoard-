@@ -31,7 +31,7 @@ const recurringTaskRoutes = require('./routes/recurringTasks');
 
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3000;
 
 // Get __dirname equivalent in ES modules
 // In CommonJS, __dirname is already available.
@@ -70,7 +70,7 @@ const queryWithRetry = async (text, params, retries = 3) => {
       return result;
     } catch (error) {
       console.log(`Database query attempt ${i + 1} failed:`, error.message);
-      
+
       // If it's a connection error and we have retries left, wait and try again
       if ((error.code === '57P01' || error.message?.includes('terminating connection')) && i < retries - 1) {
         console.log(`🔄 Retrying query in 2 seconds... (${i + 1}/${retries})`);
@@ -231,12 +231,12 @@ app.get('/', (req, res) => {
   if (!fs.existsSync(indexPath)) {
     console.log('⚠️ Frontend build not found at:', indexPath);
     console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
-    
+
     // List contents of build directory if it exists
     if (fs.existsSync(frontendBuildPath)) {
       console.log('📁 Build directory contents:', fs.readdirSync(frontendBuildPath));
     }
-    
+
     // Try to check if frontend directory exists
     const frontendDir = path.join(__dirname, '../frontend');
     console.log('📁 Frontend directory exists:', fs.existsSync(frontendDir));
@@ -439,7 +439,7 @@ process.on('uncaughtException', (err) => {
     return;
   }
 
-  // For other database errors, also handle gracefully
+  // For other database errors, also handle it gracefully
   if (err.code === 'ECONNRESET' || err.code === 'ENOTFOUND' || err.code === 'ECONNREFUSED') {
     console.log('🔄 Database connection error, pool will handle reconnection automatically');
     return;
