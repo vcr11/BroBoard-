@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -23,6 +22,22 @@ import SmartAutomation from './pages/SmartAutomation';
 import Budget from './pages/Budget';
 import RecurringTasks from './pages/RecurringTasks';
 import './index.css';
+
+// Create app context with default values
+const AppContext = createContext({
+  user: null,
+  setUser: () => {},
+  theme: 'dark',
+  setTheme: () => {},
+  notifications: [],
+  setNotifications: () => {}
+});
+
+// Custom hook to use app context safely
+export const useAppContext = () => {
+  const context = useContext(AppContext);
+  return context;
+};
 
 // Error boundary component
 class ErrorBoundary extends React.Component {
@@ -61,31 +76,6 @@ class ErrorBoundary extends React.Component {
     return this.props.children;
   }
 }
-
-// Page transition animations
-const pageVariants = {
-  initial: {
-    opacity: 0,
-    y: 20,
-    scale: 0.98
-  },
-  in: {
-    opacity: 1,
-    y: 0,
-    scale: 1
-  },
-  out: {
-    opacity: 0,
-    y: -20,
-    scale: 1.02
-  }
-};
-
-const pageTransition = {
-  type: "tween",
-  ease: "anticipate",
-  duration: 0.4
-};
 
 // Animated page wrapper component
 function AnimatedPage({ children }) {
@@ -135,7 +125,7 @@ function AppRoutes() {
             <JoinGroup />
           </AnimatedPage>
         } />
-        
+
         {/* Protected Routes with Navbar */}
         {token ? (
           <>
@@ -272,30 +262,6 @@ function AppRoutes() {
     </AnimatePresence>
   );
 }
-
-// Create app context with default value
-const AppContext = createContext({
-  user: null,
-  setUser: () => {},
-  theme: 'dark',
-  setTheme: () => {},
-  notifications: [],
-  setNotifications: () => {}
-});
-
-// Custom hook to use app context safely
-export const useAppContext = () => {
-  const context = useContext(AppContext);
-  // Return the context even if it's the default value
-  return context || {
-    user: null,
-    setUser: () => {},
-    theme: 'dark',
-    setTheme: () => {},
-    notifications: [],
-    setNotifications: () => {}
-  };
-};
 
 function App() {
   const [user, setUser] = React.useState(null);

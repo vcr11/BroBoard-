@@ -3,9 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import NotificationBell from './NotificationBell';
 
-// Remove unused import since we're not using context in this component
-// import { useAppContext } from '../App';
-
 const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
