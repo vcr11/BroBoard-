@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { expenseAPI, taskAPI } from '../api/api';
+import api, { expenseAPI, taskAPI } from '../api/api';
 
 function Analytics() {
   const [taskAnalytics, setTaskAnalytics] = useState(null);
@@ -12,10 +12,10 @@ function Analytics() {
       setLoading(true);
 
       // Fetch expense analytics
-      const expenseResponse = await api.get(`/analytics/expenses?timeRange=${timeRange}`).catch(() => ({ data: null }));
+      const expenseResponse = await expenseAPI.getAnalytics(timeRange).catch(() => ({ data: null }));
 
       // Fetch task analytics  
-      const taskResponse = await api.get(`/analytics/tasks?timeRange=${timeRange}`).catch(() => ({ data: null }));
+      const taskResponse = await taskAPI.getTaskAnalytics(timeRange).catch(() => ({ data: null }));
       setTaskAnalytics(taskResponse.data);
 
       // Calculate productivity metrics
