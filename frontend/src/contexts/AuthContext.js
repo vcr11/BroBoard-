@@ -18,7 +18,18 @@ const AuthContext = createContext({
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
+    console.warn('⚠️ AuthContext is null. Are you outside <AuthProvider>?');
+    // Return safe defaults to prevent crashes
+    return {
+      user: null,
+      token: null,
+      login: () => Promise.resolve({ success: false, message: 'Auth not available' }),
+      logout: () => {},
+      register: () => Promise.resolve({ success: false, message: 'Auth not available' }),
+      loading: false,
+      isAuthenticated: false,
+      clearAuthData: () => {}
+    };
   }
   return context;
 };
@@ -49,7 +60,6 @@ export const AuthProvider = ({ children }) => {
       console.log('🔍 AuthContext Debug:', {
         hasToken: !!savedToken,
         tokenPreview: savedToken ? `${savedToken.substring(0, 10)}...` : 'NO_TOKEN',
-        fullToken: savedToken, // Temporary for debugging
         allLocalStorage: Object.keys(localStorage).reduce((acc, key) => {
           acc[key] = localStorage.getItem(key);
           return acc;
@@ -57,20 +67,25 @@ export const AuthProvider = ({ children }) => {
         timestamp: new Date().toISOString()
       });
       
-      // Check for demo tokens and remove them
+      // Check for demo tokens and remove them immediately
       if (savedToken === 'demo-token' || savedToken === 'test-token' || 
           (savedToken && (savedToken.startsWith('demo-') || savedToken.startsWith('test-')))) {
         console.error('🚨 DEMO TOKEN DETECTED IN AUTH CONTEXT:', savedToken);
-        console.log('🧹 Demo/test token detected, clearing...');
+        console.log('🧹 Demo/test token detected, clearing and redirecting...');
         localStorage.removeItem('token');
         sessionStorage.removeItem('token');
         clearAuthData();
         setLoading(false);
+        // Force redirect to login if we're on a protected route
+        if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+          window.location.href = '/login';
+        }
         return;
       }
       
       if (!savedToken || !validateToken(savedToken)) {
         console.log('No valid token found, staying logged out');
+        clearAuthData();
         setLoading(false);
         return;
       }
@@ -80,16 +95,34 @@ export const AuthProvider = ({ children }) => {
       const response = await api.get('/api/auth/me');
       if (response.data && response.data.user) {
         setUser(response.data.user);
+        console.log('✅ User authenticated successfully:', response.data.user.email);
       } else {
         throw new Error('Invalid user data received');
       }
     } catch (error) {
       console.error('Auth check failed:', error);
+      
+      // Handle specific demo token rejections
+      if (error.response?.status === 403 && 
+          (error.response?.data?.error?.includes('demo token') || 
+           error.response?.data?.error?.includes('Demo token'))) {
+        console.error('🚨 Backend rejected demo token, forcing cleanup');
+        localStorage.clear();
+        sessionStorage.clear();
+        clearAuthData();
+        window.location.href = '/login';
+        return;
+      }
+      
       // If the API call fails with auth errors, clear everything
       if (error.response?.status === 401 || error.response?.status === 403) {
         console.log('Authentication failed, clearing stored data');
+        clearAuthData();
+        // Redirect to login if we're on a protected route
+        if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+          window.location.href = '/login';
+        }
       }
-      clearAuthData();
     } finally {
       setLoading(false);
     }

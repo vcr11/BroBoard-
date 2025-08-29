@@ -37,7 +37,8 @@ api.interceptors.request.use(
     });
 
     // AGGRESSIVE DEMO TOKEN BLOCKING
-    if (token === 'demo-token') {
+    if (token === 'demo-token' || token === 'test-token' || 
+        (token && (token.startsWith('demo-') || token.startsWith('test-')))) {
       console.error('🚨🚨🚨 CRITICAL: DEMO TOKEN DETECTED IN API INTERCEPTOR');
       console.error('🧹 EMERGENCY CLEARING ALL STORAGE AND CACHES');
       console.trace('Stack trace for demo token detection:');
@@ -62,9 +63,9 @@ api.interceptors.request.use(
       window.dispatchEvent(new CustomEvent('tokenCleared'));
       window.dispatchEvent(new CustomEvent('authReset'));
       
-      // Force hard refresh - bypasses all caches
+      // Force redirect to login instead of reload to prevent loops
       setTimeout(() => {
-        window.location.href = window.location.href + '?nocache=' + Date.now();
+        window.location.href = '/login';
       }, 100);
       
       return Promise.reject(new Error('🚨 DEMO TOKEN EMERGENCY BLOCK'));
@@ -101,16 +102,25 @@ api.interceptors.response.use(
     if (error.response?.status === 401 || error.response?.status === 403) {
       const errorMessage = error.response?.data?.error || '';
 
-      if (errorMessage.includes('demo token') || errorMessage.includes('Invalid token format')) {
-        console.log('Demo token or malformed token detected, clearing auth data');
+      console.log('🚫 API Error Response:', {
+        status: error.response?.status,
+        error: errorMessage,
+        url: error.config?.url
+      });
+
+      if (errorMessage.includes('demo token') || errorMessage.includes('Demo token') || 
+          errorMessage.includes('Invalid token format')) {
+        console.log('🚨 Demo token or malformed token detected, forcing full cleanup');
+        localStorage.clear();
+        sessionStorage.clear();
       } else {
         console.log('Authentication failed, clearing stored token');
+        localStorage.removeItem('token');
       }
-
-      localStorage.removeItem('token');
 
       // Dispatch a custom event to notify auth context
       window.dispatchEvent(new Event('tokenCleared'));
+      window.dispatchEvent(new Event('authReset'));
 
       // Only redirect to login if we're not already on the login page
       if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {

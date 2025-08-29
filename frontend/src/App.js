@@ -78,6 +78,21 @@ function App() {
   // Main effect to manage auth and storage
   React.useEffect(() => {
     console.log('🚀 App component mounted. Initializing cleanup and monitoring.');
+    
+    // Run immediate demo token cleanup
+    const immediateCleanup = () => {
+      const token = localStorage.getItem('token');
+      if (token === 'demo-token' || token === 'test-token' || 
+          (token && (token.startsWith('demo-') || token.startsWith('test-')))) {
+        console.error('🚨 Found demo token on app start, clearing everything');
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.href = '/login';
+        return;
+      }
+    };
+    
+    immediateCleanup();
     forceAuthReset(); // Keep existing auth reset
     clearDemoTokens(); // Add demo token cleanup
     
