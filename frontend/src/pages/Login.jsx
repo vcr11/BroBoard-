@@ -1,150 +1,136 @@
-import React, { useState, useEffect } from 'react';
+
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
-function Login() {
+const Login = () => {
   const navigate = useNavigate();
+  const { login, loading } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
   });
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  // Use auth context directly - AuthProvider should handle any errors
-  const { login, isAuthenticated } = useAuth();
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/dashboard');
-    }
-  }, [isAuthenticated, navigate]);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
+    setFormData(prev => ({
+      ...prev,
       [e.target.name]: e.target.value
-    });
-    setError('');
+    }));
+    // Clear error when user starts typing
+    if (error) setError('');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
 
+    if (!formData.email || !formData.password) {
+      setError('Please fill in all fields');
+      return;
+    }
+
     try {
-      if (!login) {
-        setError('Authentication service unavailable');
-        return;
-      }
-
-      console.log('🔐 Starting login process...');
+      console.log('🔐 Attempting login...');
       const result = await login(formData.email, formData.password);
-
+      
       if (result.success) {
-        console.log('✅ Login successful, user:', result.user);
-        
-        // Small delay to ensure auth state is updated
-        setTimeout(() => {
-          navigate('/dashboard', { replace: true });
-        }, 100);
+        console.log('✅ Login successful, redirecting to dashboard');
+        navigate('/dashboard', { replace: true });
       } else {
         console.error('❌ Login failed:', result.message);
         setError(result.message || 'Login failed');
       }
-    } catch (error) {
-      console.error('❌ Login Error:', error);
-      setError('Login failed. Please try again.');
-    } finally {
-      setLoading(false);
+    } catch (err) {
+      console.error('❌ Login error:', err);
+      setError('An unexpected error occurred');
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-900">
-      <div className="bg-gray-800 p-8 rounded-lg shadow-md w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-white">BroBoard</h1>
-          <p className="text-gray-400 mt-2">Sign in to your account</p>
-        </div>
-
-        {error && (
-          <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded mb-4">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Email
-            </label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              required
-              className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-green-500 focus:outline-none"
-              placeholder="Enter your email"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Password
-            </label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-              className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-green-500 focus:outline-none"
-              placeholder="Enter your password"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading || !login}
-            className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white py-3 rounded-lg font-semibold transition duration-200"
-          >
-            {loading ? 'Signing in...' : 'Sign in'}
-          </button>
-
-          {/* Debug button for token issues */}
-          <button
-            type="button"
-            onClick={() => {
-              localStorage.clear();
-              sessionStorage.clear();
-              window.location.reload();
-            }}
-            className="w-full text-xs text-gray-400 hover:text-gray-300 mt-2 py-1"
-          >
-            Clear all data & refresh (if having login issues)
-          </button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <p className="text-gray-400">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-green-400 hover:text-green-300">
-              Sign up
-            </Link>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-purple-900 to-indigo-900">
+      <div className="max-w-md w-full space-y-8 p-8">
+        <div className="text-center">
+          <h2 className="mt-6 text-3xl font-extrabold text-white">
+            Welcome to BroBoard
+          </h2>
+          <p className="mt-2 text-sm text-gray-300">
+            Sign in to your account
           </p>
         </div>
+        
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="email" className="sr-only">
+                Email address
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                className="relative block w-full px-3 py-2 border border-gray-600 placeholder-gray-400 text-white bg-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Email address"
+                value={formData.email}
+                onChange={handleChange}
+              />
+            </div>
+            <div>
+              <label htmlFor="password" className="sr-only">
+                Password
+              </label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                className="relative block w-full px-3 py-2 border border-gray-600 placeholder-gray-400 text-white bg-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                placeholder="Password"
+                value={formData.password}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
 
-        <div className="mt-4 text-center">
-          <Link to="/forgot-password" className="text-blue-400 hover:text-blue-300 text-sm">
-            Forgot your password?
-          </Link>
-        </div>
+          {error && (
+            <div className="text-red-400 text-sm text-center bg-red-900 bg-opacity-20 p-3 rounded-md">
+              {error}
+            </div>
+          )}
+
+          <div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                <div className="flex items-center">
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  Signing in...
+                </div>
+              ) : (
+                'Sign in'
+              )}
+            </button>
+          </div>
+
+          <div className="text-center">
+            <span className="text-gray-300">Don't have an account? </span>
+            <Link
+              to="/register"
+              className="font-medium text-blue-400 hover:text-blue-300"
+            >
+              Sign up
+            </Link>
+          </div>
+        </form>
       </div>
     </div>
   );
-}
+};
 
 export default Login;
