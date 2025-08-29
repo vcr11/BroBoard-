@@ -115,15 +115,15 @@ const Navbar = () => {
             >
               <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-semibold">
-                  {user?.name?.charAt(0) || localUser?.name?.charAt(0) || 'U'}
+                  {user?.name?.charAt(0) || 'U'}
                 </span>
               </div>
               <div className="hidden sm:flex flex-col items-start">
                 <span className="text-gray-800 text-sm font-medium">
-                  {user?.name || localUser?.name || 'User'}
+                  {user?.name || 'User'}
                 </span>
                 <span className="text-gray-500 text-xs">
-                  {user?.email?.split('@')[0] || localUser?.email?.split('@')[0] || 'user'}
+                  {user?.email?.split('@')[0] || 'user'}
                 </span>
               </div>
               <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -143,12 +143,12 @@ const Navbar = () => {
                     <div className="flex items-center space-x-3">
                       <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                         <span className="text-white font-semibold">
-                          {user?.name?.charAt(0) || localUser?.name?.charAt(0) || 'U'}
+                          {user?.name?.charAt(0) || 'U'}
                         </span>
                       </div>
                       <div>
-                        <p className="text-gray-900 font-semibold">{user?.name || localUser?.name}</p>
-                        <p className="text-gray-500 text-sm">{user?.email || localUser?.email}</p>
+                        <p className="text-gray-900 font-semibold">{user?.name}</p>
+                        <p className="text-gray-500 text-sm">{user?.email}</p>
                       </div>
                     </div>
                   </div>

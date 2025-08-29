@@ -7,6 +7,23 @@ const AIInsights = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const authContext = useAuth();
+  const { user } = authContext;
+
+  useEffect(() => {
+    if (!authContext) {
+      setError('Authentication required');
+      setLoading(false);
+      return;
+    }
+
+    if (!user) {
+      setError('User not authenticated');
+      setLoading(false);
+      return;
+    }
+
+    fetchInsights();
+  }, [user, authContext]);
 
   // Handle missing context gracefully
   if (!authContext) {
@@ -16,18 +33,6 @@ const AIInsights = () => {
       </div>
     );
   }
-
-  const { user } = authContext;
-
-  useEffect(() => {
-    if (!user) {
-      setError('User not authenticated');
-      setLoading(false);
-      return;
-    }
-
-    fetchInsights();
-  }, [user]);
 
   const fetchInsights = async () => {
     try {
