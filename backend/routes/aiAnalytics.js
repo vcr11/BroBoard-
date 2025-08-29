@@ -114,4 +114,172 @@ router.post('/generate-recommendations', protect, async (req, res) => {
   }
 });
 
+// Comprehensive AI analytics endpoint
+router.get('/comprehensive/:timeRange', protect, async (req, res) => {
+  try {
+    const { timeRange } = req.params;
+    const user = req.user;
+    const groupCode = user.group_code;
+
+    const timeRangeMap = {
+      'week': 7,
+      'month': 30,
+      'quarter': 90,
+      'year': 365
+    };
+
+    const days = timeRangeMap[timeRange] || 30;
+
+    // Get comprehensive analytics
+    const [taskInsights, expenseInsights] = await Promise.all([
+      global.queryWithRetry(`
+        SELECT 
+          COUNT(*) as total_tasks,
+          COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_tasks,
+          COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_tasks
+        FROM tasks t
+        JOIN users u ON t.assigned_to = u.id
+        WHERE u.group_code = $1 AND t.created_at >= NOW() - INTERVAL '${days} days'
+      `, [groupCode]),
+
+      global.queryWithRetry(`
+        SELECT 
+          SUM(amount) as total_expenses,
+          AVG(amount) as avg_expense,
+          COUNT(*) as expense_count
+        FROM expenses e
+        JOIN users u ON e.paid_by = u.id
+        WHERE u.group_code = $1 AND e.created_at >= NOW() - INTERVAL '${days} days'
+      `, [groupCode])
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        tasks: taskInsights.rows[0],
+        expenses: expenseInsights.rows[0],
+        timeRange,
+        generatedAt: new Date().toISOString()
+      }
+    });
+
+  } catch (error) {
+    console.error('Error getting comprehensive analytics:', error);
+    res.status(500).json({ success: false, error: 'Failed to get comprehensive analytics' });
+  }
+});
+
+// Harmony score endpoint
+router.get('/harmony-score', protect, async (req, res) => {
+  try {
+    const user = req.user;
+    const groupCode = user.group_code;
+
+    // Calculate harmony score based on task completion and expense fairness
+    const [taskBalance, expenseBalance] = await Promise.all([
+      global.queryWithRetry(`
+        SELECT 
+          u.name,
+          COUNT(t.id) as assigned_tasks,
+          COUNT(CASE WHEN t.status = 'completed' THEN 1 END) as completed_tasks
+        FROM users u
+        LEFT JOIN tasks t ON u.id = t.assigned_to AND t.created_at >= NOW() - INTERVAL '30 days'
+        WHERE u.group_code = $1
+        GROUP BY u.id, u.name
+      `, [groupCode]),
+
+      global.queryWithRetry(`
+        SELECT 
+          u.name,
+          COALESCE(SUM(e.amount), 0) as total_paid
+        FROM users u
+        LEFT JOIN expenses e ON u.id = e.paid_by AND e.created_at >= NOW() - INTERVAL '30 days'
+        WHERE u.group_code = $1
+        GROUP BY u.id, u.name
+      `, [groupCode])
+    ]);
+
+    // Simple harmony calculation (can be made more sophisticated)
+    let harmonyScore = 85; // Base score
+    
+    const taskCompletion = taskBalance.rows.map(row => 
+      row.assigned_tasks > 0 ? row.completed_tasks / row.assigned_tasks : 1
+    );
+    
+    const avgCompletion = taskCompletion.length > 0 ? 
+      taskCompletion.reduce((a, b) => a + b, 0) / taskCompletion.length : 1;
+    
+    harmonyScore = Math.floor(avgCompletion * 100);
+
+    res.json({
+      success: true,
+      data: {
+        harmonyScore: Math.max(50, Math.min(100, harmonyScore)),
+        factors: {
+          taskBalance: taskBalance.rows,
+          expenseBalance: expenseBalance.rows
+        }
+      }
+    });
+
+  } catch (error) {
+    console.error('Error calculating harmony score:', error);
+    res.status(500).json({ success: false, error: 'Failed to calculate harmony score' });
+  }
+});
+
+// Budget recommendations endpoint
+router.get('/budget-recommendations', protect, async (req, res) => {
+  try {
+    const user = req.user;
+    const groupCode = user.group_code;
+
+    // Get recent expense data for recommendations
+    const expenseData = await global.queryWithRetry(`
+      SELECT 
+        category,
+        SUM(amount) as total_amount,
+        COUNT(*) as expense_count,
+        AVG(amount) as avg_amount
+      FROM expenses e
+      JOIN users u ON e.paid_by = u.id
+      WHERE u.group_code = $1 AND e.created_at >= NOW() - INTERVAL '30 days'
+      GROUP BY category
+      ORDER BY total_amount DESC
+    `, [groupCode]);
+
+    const recommendations = [];
+
+    expenseData.rows.forEach(row => {
+      if (row.total_amount > 500) {
+        recommendations.push({
+          type: 'budget_alert',
+          category: row.category,
+          message: `High spending in ${row.category}: $${parseFloat(row.total_amount).toFixed(2)}`,
+          suggestion: `Consider setting a monthly limit of $${(parseFloat(row.total_amount) * 0.8).toFixed(2)}`,
+          priority: 'medium'
+        });
+      }
+    });
+
+    if (recommendations.length === 0) {
+      recommendations.push({
+        type: 'positive',
+        message: 'Your spending patterns look healthy!',
+        suggestion: 'Continue with your current budgeting approach',
+        priority: 'low'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: recommendations
+    });
+
+  } catch (error) {
+    console.error('Error generating budget recommendations:', error);
+    res.status(500).json({ success: false, error: 'Failed to generate recommendations' });
+  }
+});
+
 module.exports = router;

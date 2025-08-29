@@ -307,4 +307,99 @@ router.delete('/:id', authenticateToken, async (req, res) => {
   }
 });
 
+// Task analytics endpoint
+router.get('/analytics/:timeRange', protect, async (req, res) => {
+  try {
+    const { timeRange } = req.params;
+    const user = req.user;
+
+    const timeRangeMap = {
+      'week': 7,
+      'month': 30,
+      'quarter': 90,
+      'year': 365,
+      '7days': 7
+    };
+
+    const days = timeRangeMap[timeRange] || 30;
+    const dateLimit = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    // Get task completion statistics
+    const taskStats = await global.queryWithRetry(`
+      SELECT 
+        COUNT(*) as total_tasks,
+        COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_tasks,
+        COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_tasks,
+        COUNT(CASE WHEN status = 'in_progress' THEN 1 END) as in_progress_tasks,
+        AVG(CASE WHEN status = 'completed' AND completed_at IS NOT NULL 
+            THEN EXTRACT(epoch FROM (completed_at - created_at))/86400 
+            ELSE NULL END) as avg_completion_days
+      FROM tasks t
+      JOIN users u ON t.assigned_to = u.id
+      WHERE u.group_code = $1 AND t.created_at >= $2
+    `, [user.group_code, dateLimit.toISOString()]);
+
+    // Get user performance
+    const userPerformance = await global.queryWithRetry(`
+      SELECT 
+        u.name,
+        u.id,
+        COUNT(t.id) as assigned_tasks,
+        COUNT(CASE WHEN t.status = 'completed' THEN 1 END) as completed_tasks,
+        COUNT(CASE WHEN t.status = 'pending' THEN 1 END) as pending_tasks
+      FROM users u
+      LEFT JOIN tasks t ON u.id = t.assigned_to AND t.created_at >= $2
+      WHERE u.group_code = $1
+      GROUP BY u.id, u.name
+      ORDER BY completed_tasks DESC
+    `, [user.group_code, dateLimit.toISOString()]);
+
+    // Get priority distribution
+    const priorityStats = await global.queryWithRetry(`
+      SELECT 
+        priority,
+        COUNT(*) as count,
+        COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_count
+      FROM tasks t
+      JOIN users u ON t.assigned_to = u.id
+      WHERE u.group_code = $1 AND t.created_at >= $2
+      GROUP BY priority
+    `, [user.group_code, dateLimit.toISOString()]);
+
+    // Get recent task trends
+    const trendData = await global.queryWithRetry(`
+      SELECT 
+        DATE(created_at) as date,
+        COUNT(*) as tasks_created,
+        COUNT(CASE WHEN status = 'completed' THEN 1 END) as tasks_completed
+      FROM tasks t
+      JOIN users u ON t.assigned_to = u.id
+      WHERE u.group_code = $1 AND t.created_at >= $2
+      GROUP BY DATE(created_at)
+      ORDER BY date DESC
+    `, [user.group_code, dateLimit.toISOString()]);
+
+    const analytics = {
+      overview: taskStats.rows[0],
+      userPerformance: userPerformance.rows,
+      priorityDistribution: priorityStats.rows,
+      trends: trendData.rows,
+      timeRange,
+      generatedAt: new Date().toISOString()
+    };
+
+    res.json({
+      success: true,
+      data: analytics
+    });
+
+  } catch (error) {
+    console.error('Error fetching task analytics:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch task analytics'
+    });
+  }
+});
+
 module.exports = router;
