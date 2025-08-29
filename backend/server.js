@@ -208,6 +208,10 @@ app.get('/api/health', async (req, res) => {
 // Serve static files from frontend build
 const frontendBuildPath = path.join(__dirname, '../frontend/build');
 
+// Log the build path for debugging
+console.log('📁 Frontend build path:', frontendBuildPath);
+console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
+
 // Add logging for static file serving
 app.use(express.static(frontendBuildPath, {
   setHeaders: (res, path) => {
@@ -221,10 +225,17 @@ app.use(express.static(frontendBuildPath, {
 app.get('/', (req, res) => {
   const indexPath = path.join(__dirname, '../frontend/build/index.html');
 
+  console.log('🔍 Root route requested');
+  console.log('📁 Looking for index.html at:', indexPath);
+
   if (!fs.existsSync(indexPath)) {
     console.log('⚠️ Frontend build not found at:', indexPath);
     console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
-    console.log('📁 Current directory contents:', fs.readdirSync(__dirname));
+    
+    // List contents of build directory if it exists
+    if (fs.existsSync(frontendBuildPath)) {
+      console.log('📁 Build directory contents:', fs.readdirSync(frontendBuildPath));
+    }
     
     // Try to check if frontend directory exists
     const frontendDir = path.join(__dirname, '../frontend');
@@ -239,17 +250,27 @@ app.get('/', (req, res) => {
         <body style="font-family: Arial; text-align: center; padding: 50px; background: #1f2937; color: white;">
           <h1>🚧 BroBoard is Building...</h1>
           <p>The frontend is being compiled. Please wait a moment and refresh.</p>
-          <p style="font-size: 14px; color: #9CA3AF;">Build path: ${indexPath}</p>
+          <p style="font-size: 14px; color: #9CA3AF;">Expected build path: ${indexPath}</p>
+          <p style="font-size: 14px; color: #9CA3AF;">Build directory exists: ${fs.existsSync(frontendBuildPath)}</p>
           <button onclick="window.location.reload()" style="padding: 10px 20px; background: #059669; color: white; border: none; border-radius: 5px; cursor: pointer;">
             Refresh Page
           </button>
+          <script>
+            // Auto-refresh every 5 seconds if build doesn't exist
+            setTimeout(() => window.location.reload(), 5000);
+          </script>
         </body>
       </html>
     `);
   }
 
   console.log('📄 Serving index.html from:', indexPath);
-  res.sendFile(indexPath);
+  res.sendFile(indexPath, (err) => {
+    if (err) {
+      console.error('❌ Error serving index.html:', err);
+      res.status(500).send('Error serving application');
+    }
+  });
 });
 
 // Catch all handler: send back React's index.html file for any non-API routes
