@@ -1,6 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/api';
+import { validateToken, cleanupInvalidTokens } from '../utils/authUtils';
 
 // Create context with default value
 const AuthContext = createContext(null);
@@ -18,33 +19,20 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(null);
 
+  // Function to clear all authentication data
+  const clearAuthData = () => {
+    localStorage.removeItem('token');
+    setToken(null);
+    setUser(null);
+  };
+
   const checkAuthStatus = async () => {
     try {
+      // First, cleanup any invalid tokens
+      cleanupInvalidTokens();
+      
       const savedToken = localStorage.getItem('token');
-      if (!savedToken || savedToken === 'null' || savedToken === 'undefined' || savedToken.trim() === '') {
-        setLoading(false);
-        return;
-      }
-
-      // Basic token validation - JWT should have 3 parts
-      const tokenParts = savedToken.split('.');
-      if (tokenParts.length !== 3) {
-        console.warn('Invalid JWT token format, removing from storage');
-        localStorage.removeItem('token');
-        setToken(null);
-        setUser(null);
-        setLoading(false);
-        return;
-      }
-
-      // Additional validation - check if token parts are base64
-      try {
-        JSON.parse(atob(tokenParts[1])); // Decode payload
-      } catch (decodeError) {
-        console.warn('Invalid JWT token payload, removing from storage');
-        localStorage.removeItem('token');
-        setToken(null);
-        setUser(null);
+      if (!savedToken || !validateToken(savedToken)) {
         setLoading(false);
         return;
       }
@@ -59,9 +47,11 @@ export const AuthProvider = ({ children }) => {
       }
     } catch (error) {
       console.error('Auth check failed:', error);
-      localStorage.removeItem('token');
-      setToken(null);
-      setUser(null);
+      // If the API call fails with auth errors, clear everything
+      if (error.response?.status === 401 || error.response?.status === 403) {
+        console.log('Authentication failed, clearing stored data');
+      }
+      clearAuthData();
     } finally {
       setLoading(false);
     }
@@ -77,7 +67,7 @@ export const AuthProvider = ({ children }) => {
       const { token: newToken, user: userData } = response.data;
 
       // Validate token format before storing
-      if (newToken && newToken.split('.').length === 3) {
+      if (newToken && validateToken(newToken)) {
         localStorage.setItem('token', newToken);
         setToken(newToken);
         setUser(userData);
@@ -99,9 +89,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    setToken(null);
-    setUser(null);
+    clearAuthData();
   };
 
   const register = async (userData) => {
@@ -124,7 +112,8 @@ export const AuthProvider = ({ children }) => {
     logout,
     register,
     loading,
-    isAuthenticated: !!user && !!token
+    isAuthenticated: !!user && !!token,
+    clearAuthData
   };
 
   return (
