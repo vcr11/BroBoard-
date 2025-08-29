@@ -114,14 +114,6 @@ const testConnection = async (maxRetries = 3) => {
   }
 };
 
-if (!process.env.JWT_SECRET) {
-  console.error('❌ JWT_SECRET environment variable is required');
-  console.log('Please add a JWT_SECRET to the Secrets tool in Replit');
-  console.log('⚠️  Server will continue with a temporary secret for development');
-  process.env.JWT_SECRET = 'temporary-dev-secret-please-add-real-secret';
-}
-
-
 // 🔧 Middleware
 
 // Production security and performance middleware
@@ -140,11 +132,11 @@ app.use(monitoring.logRequest.bind(monitoring));
 
 app.use(cors({
   origin: [
-    'http://localhost:3000', 
-    'http://localhost:3001', 
+    'http://localhost:3000',
+    'http://localhost:3001',
     'http://localhost:5000',
     'https://3000-workspace.vchandrashekarr.replit.dev',
-    'https://3001-workspace.vchandrashekarr.replit.dev', 
+    'https://3001-workspace.vchandrashekarr.replit.dev',
     /https:\/\/.*\.replit\.dev$/
   ],
   credentials: true,
@@ -216,8 +208,8 @@ app.get('/api/health', async (req, res) => {
     dbStatus = 'error: ' + error.message;
   }
 
-  res.json({ 
-    success: true, 
+  res.json({
+    success: true,
     message: 'Server is running',
     timestamp: new Date().toISOString(),
     database: dbStatus
@@ -400,15 +392,17 @@ async function initializeDatabase() {
 const startServer = async () => {
   console.log('🚀 Starting BroBoard Server...');
 
-  // Test database connection
-  console.log('🔍 Testing PostgreSQL database connection...');
-  try {
-    await pool.query('SELECT 1');
-    console.log('✅ Database connection successful!');
-  } catch (error) {
-    console.error('❌ Database connection failed:', error.message);
-    console.log('⚠️  Server will continue but database operations may fail');
+  // Validate JWT_SECRET
+  if (!process.env.JWT_SECRET) {
+    console.error('❌ JWT_SECRET environment variable is not set!');
+    process.exit(1);
+  } else {
+    console.log('✅ JWT_SECRET is configured');
   }
+
+  // Test database connection
+  const testDatabaseConnection = require('./test-database');
+  await testDatabaseConnection();
 
   // Initialize Neural Network Service
   console.log('🧠 Initializing AI services...');

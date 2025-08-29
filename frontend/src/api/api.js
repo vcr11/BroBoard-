@@ -62,6 +62,9 @@ api.interceptors.request.use(
     const currentToken = getAuthToken();
     if (currentToken) {
       config.headers.Authorization = `Bearer ${currentToken}`;
+      console.log('🔐 API Request with token:', currentToken.substring(0, 20) + '...');
+    } else {
+      console.log('⚠️ API Request without token');
     }
     return config;
   },

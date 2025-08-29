@@ -38,19 +38,28 @@ export const AuthProvider = ({ children }) => {
       setLoading(true);
       clearAuthData();
 
+      console.log('🔐 Attempting login for:', email);
       const response = await api.post('/auth/login', { email, password });
+      console.log('✅ Login response received:', response.data);
+      
       const { token: newToken, user: userData } = response.data;
 
       if (newToken && userData) {
+        console.log('🔑 Setting new token and user data');
         setToken(newToken);
         setUser(userData);
         setAuthToken(newToken);
+        
+        // Verify token was set correctly
+        const storedToken = getAuthToken();
+        console.log('✓ Token stored successfully:', !!storedToken);
+        
         return { success: true, user: userData };
       } else {
         throw new Error('Invalid response from server');
       }
     } catch (error) {
-      console.error('Login failed:', error);
+      console.error('❌ Login failed:', error);
       clearAuthData();
       return { 
         success: false, 
