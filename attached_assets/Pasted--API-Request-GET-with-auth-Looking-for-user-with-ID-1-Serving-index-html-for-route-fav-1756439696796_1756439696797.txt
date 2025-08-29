@@ -1,0 +1,165 @@
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📄 Serving index.html for route: /favicon.ico
+GET /favicon.ico 304 1.048 ms - -
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+GET /api/expenses/analytics/7days 304 259.780 ms - -
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+GET /api/tasks/analytics/7days 404 59.238 ms - 34
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📄 Serving index.html for route: /favicon.ico
+GET /favicon.ico 304 0.798 ms - -
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+👤 Getting profile for user: 1
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ User found: vchandrashekarreddy2001@gmail.com Group: 302
+GET /api/auth/me 304 115.995 ms - -
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+📋 Fetching tasks for user: 1
+🔍 Fetching tasks from database for user: 1
+✅ Found 3 tasks for user: 1
+GET /api/tasks/my 304 175.208 ms - -
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📄 Serving index.html for route: /favicon.ico
+GET /favicon.ico 304 1.148 ms - -
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Fetching tasks from database for group: 302
+📡 API Request: GET / with auth
+GET /api/tasks 200 176.418 ms - 2209
+GET /api/health 200 57.760 ms - 108
+📡 API Request: POST / with auth
+POST /api/assign-tasks/existing 404 1.694 ms - 165
+📡 API Request: POST / with auth
+POST /api/assign-tasks/existing 404 0.772 ms - 165
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📄 Serving index.html for route: /favicon.ico
+GET /favicon.ico 304 0.918 ms - -
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+GET /api/recurring-tasks 304 176.194 ms - -
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📄 Serving index.html for route: /favicon.ico
+GET /favicon.ico 304 2.013 ms - -
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Getting availability for user: 1
+GET /api/availability 304 179.241 ms - -
+📡 API Request: GET / with auth
+GET /api/health 200 56.502 ms - 108
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📄 Serving index.html for route: /favicon.ico
+GET /favicon.ico 304 1.037 ms - -
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📡 API Request: GET / with auth
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+📋 Fetching group users for user: 1
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+💰 Getting balances for user: 1 group: 302
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ Current user found: vchandrashekarreddy2001@gmail.com Group: 302
+📋 Found 4 users in group: 302
+GET /api/group/users 304 231.947 ms - -
+💰 Calculated balances: 4 users
+GET /api/expenses/balances 304 232.272 ms - -
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+🔍 Authenticated user: 1 vchandrashekarreddy2001@gmail.com
+📊 Getting expenses for user: 1 group: 302
+📊 Found expenses: 3
+GET /api/expenses 304 534.146 ms - -
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.588 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.691 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.861 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.739 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.594 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.537 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.571 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.624 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.874 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 2.214 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.657 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.591 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.777 ms - 34
+📡 API Request: GET / with auth
+GET /api/expense/analysis/month 404 0.617 ms - 34
+📡 API Request: GET / with auth
+GET /api/health 200 58.026 ms - 108
