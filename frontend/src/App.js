@@ -1,6 +1,28 @@
 
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import Navbar from './components/Navbar';
+import Dashboard from './pages/Dashboard';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import VerifyEmail from './pages/VerifyEmail';
+import CreateTask from './pages/CreateTask';
+import AllTasks from './pages/AllTasks';
+import Expenses from './pages/Expenses';
+import Analytics from './pages/Analytics';
+import AIInsights from './pages/AIInsights';
+import Settlement from './pages/Settlement';
+import Communication from './pages/Communication';
+import Availability from './pages/Availability';
+import JoinGroup from './pages/JoinGroup';
+import GroupMembers from './pages/GroupMembers';
+import BusinessIntelligence from './pages/BusinessIntelligence';
+import SmartAutomation from './pages/SmartAutomation';
+import Budget from './pages/Budget';
+import RecurringTasks from './pages/RecurringTasks';
+import './index.css';
 
 // Error boundary component
 class ErrorBoundary extends React.Component {
@@ -39,28 +61,6 @@ class ErrorBoundary extends React.Component {
     return this.props.children;
   }
 }
-import { AnimatePresence, motion } from 'framer-motion';
-import Navbar from './components/Navbar';
-import Dashboard from './pages/Dashboard';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
-import VerifyEmail from './pages/VerifyEmail';
-import CreateTask from './pages/CreateTask';
-import AllTasks from './pages/AllTasks';
-import Expenses from './pages/Expenses';
-import Analytics from './pages/Analytics';
-import AIInsights from './pages/AIInsights';
-import Settlement from './pages/Settlement';
-import Communication from './pages/Communication';
-import Availability from './pages/Availability';
-import JoinGroup from './pages/JoinGroup';
-import GroupMembers from './pages/GroupMembers';
-import BusinessIntelligence from './pages/BusinessIntelligence';
-import SmartAutomation from './pages/SmartAutomation';
-import Budget from './pages/Budget';
-import RecurringTasks from './pages/RecurringTasks';
-import './index.css';
 
 // Page transition animations
 const pageVariants = {
