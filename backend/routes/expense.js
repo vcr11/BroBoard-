@@ -261,12 +261,12 @@ router.get('/analytics/:timeRange', protect, async (req, res) => {
         u.name as payer_name,
         u.id as payer_id
       FROM expenses e
-      JOIN users u ON e.payer_id = u.id
+      JOIN users u ON e.paid_by = u.id
       WHERE u.group_code = $1 ${dateFilter}
       GROUP BY e.category, u.id, u.name
     `;
 
-    const result = await pool.query(analyticsQuery, [user.groupCode]);
+    const result = await global.pool.query(analyticsQuery, [user.group_code]);
 
     // Process results
     let totalExpenses = 0;
@@ -311,59 +311,7 @@ router.get('/analytics/:timeRange', protect, async (req, res) => {
   }
 });
 
-// Get group balances for settlement
-router.get('/balances', protect, async (req, res) => {
-  try {
-    const userId = req.user.id;
 
-    // Get user for group info
-    const user = await User.findById(userId);
-    if (!user || !user.groupCode) {
-      return res.status(400).json({ error: 'User not in a group' });
-    }
-
-    // Calculate balances
-    const balanceQuery = `
-      SELECT 
-        u.id,
-        u.name,
-        COALESCE(paid.total_paid, 0) - COALESCE(owed.total_owed, 0) as balance
-      FROM users u
-      LEFT JOIN (
-        SELECT payer_id, SUM(amount) as total_paid
-        FROM expenses e
-        JOIN users u ON e.payer_id = u.id
-        WHERE u.group_code = $1
-        GROUP BY payer_id
-      ) paid ON u.id = paid.payer_id
-      LEFT JOIN (
-        SELECT es.user_id, SUM(es.amount) as total_owed
-        FROM expense_splits es
-        JOIN expenses e ON es.expense_id = e.id
-        JOIN users u ON e.payer_id = u.id
-        WHERE u.group_code = $1
-        GROUP BY es.user_id
-      ) owed ON u.id = owed.user_id
-      WHERE u.group_code = $1
-    `;
-
-    const result = await pool.query(balanceQuery, [user.groupCode]);
-
-    const balances = {};
-    result.rows.forEach(row => {
-      balances[row.id] = parseFloat(row.balance || 0);
-    });
-
-    res.json({
-      success: true,
-      data: { balances }
-    });
-
-  } catch (error) {
-    console.error('Error calculating balances:', error);
-    res.status(500).json({ error: 'Failed to calculate balances' });
-  }
-});
 
 module.exports = router;
 // AI Expense categorization endpoint
