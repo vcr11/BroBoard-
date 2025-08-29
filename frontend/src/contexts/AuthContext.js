@@ -1,5 +1,6 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../api/api';
+import api, { setAuthToken, clearAuthToken, getAuthToken } from '../api/api';
 
 // Create context with proper default structure
 const AuthContext = createContext({
@@ -15,39 +16,49 @@ const AuthContext = createContext({
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  // Always return the context - it will have defaults from createContext
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
   return context;
 };
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(false); // Start with false to prevent loops
+  const [loading, setLoading] = useState(false);
   const [token, setToken] = useState(null);
 
   // Function to clear all authentication data
   const clearAuthData = () => {
     setToken(null);
     setUser(null);
+    clearAuthToken();
   };
 
-  // Simplified auth check - no storage manipulation
+  // Initialize auth state
   useEffect(() => {
-    // Just set loading to false immediately - no persistent auth
+    const currentToken = getAuthToken();
+    if (currentToken && currentToken !== 'demo-token' && currentToken.length > 10) {
+      setToken(currentToken);
+      // Optionally verify token with backend here
+    }
     setLoading(false);
   }, []);
 
   const login = async (email, password) => {
     try {
       setLoading(true);
-      const response = await api.post('/api/auth/login', { email, password });
+      clearAuthData(); // Clear any existing auth data first
+
+      const response = await api.post('/auth/login', { email, password });
       const { token: newToken, user: userData } = response.data;
 
-      if (newToken && userData) {
+      if (newToken && userData && newToken !== 'demo-token' && newToken.length > 10) {
         setToken(newToken);
         setUser(userData);
+        setAuthToken(newToken); // Set token in API client
         return { success: true, user: userData };
       } else {
-        throw new Error('Invalid response from server');
+        throw new Error('Invalid token received from server');
       }
     } catch (error) {
       console.error('Login failed:', error);
@@ -68,7 +79,7 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     try {
       setLoading(true);
-      const response = await api.post('/api/auth/register', userData);
+      const response = await api.post('/auth/register', userData);
       return { success: true, data: response.data };
     } catch (error) {
       console.error('Registration failed:', error);
@@ -88,7 +99,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     register,
     loading,
-    isAuthenticated: !!user && !!token,
+    isAuthenticated: !!user && !!token && token !== 'demo-token',
     clearAuthData
   };
 

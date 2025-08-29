@@ -1,23 +1,64 @@
 import axios from 'axios';
 
-// Get base URL from environment or use relative path for production
-const getBaseURL = () => {
-  // In development, use localhost:3000 if available, otherwise use relative path
-  if (process.env.NODE_ENV === 'development') {
-    return process.env.REACT_APP_API_URL || 'http://localhost:3000';
-  }
-  // In production, use relative path (same origin)
-  return '';
-};
+const API_BASE_URL = process.env.NODE_ENV === 'production'
+  ? '/api'
+  : 'http://localhost:3000/api';
 
-// Create axios instance with dynamic base URL - NO INTERCEPTORS
+// Create axios instance
 const api = axios.create({
-  baseURL: getBaseURL(),
-  timeout: 10000,
+  baseURL: API_BASE_URL,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
-  }
+  },
 });
+
+// Token management with proper storage
+let authToken = null;
+
+export const setAuthToken = (token) => {
+  if (token && token !== 'demo-token' && token.length > 10) {
+    authToken = token;
+    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+  } else {
+    authToken = null;
+    delete api.defaults.headers.common['Authorization'];
+  }
+};
+
+export const getAuthToken = () => authToken;
+
+export const clearAuthToken = () => {
+  authToken = null;
+  delete api.defaults.headers.common['Authorization'];
+};
+
+// Request interceptor to ensure proper token handling
+api.interceptors.request.use(
+  (config) => {
+    // Only add auth header if we have a valid token
+    if (authToken && authToken !== 'demo-token' && authToken.length > 10) {
+      config.headers.Authorization = `Bearer ${authToken}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// Response interceptor for auth errors
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      // Clear invalid token and redirect to login
+      clearAuthToken();
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 export default api;
 

@@ -32,9 +32,31 @@ const ForgotPassword = React.lazy(() => import('./pages/ForgotPassword'));
 const VerifyEmail = React.lazy(() => import('./pages/VerifyEmail'));
 const JoinGroup = React.lazy(() => import('./pages/JoinGroup'));
 
+// Protected Route Component
+const ProtectedRoute = ({ children }) => {
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return <LoadingSpinner />;
+  }
+
+  return isAuthenticated ? children : <Navigate to="/login" replace />;
+};
+
+// Public Route Component
+const PublicRoute = ({ children }) => {
+  const { isAuthenticated, loading } = useAuth();
+
+  if (loading) {
+    return <LoadingSpinner />;
+  }
+
+  return isAuthenticated ? <Navigate to="/dashboard" replace /> : children;
+};
+
 // Main App component
 function App() {
-  const { isAuthenticated, loading } = useAuth();
+  const { loading } = useAuth();
 
   if (loading) {
     return <LoadingSpinner />;
@@ -48,10 +70,14 @@ function App() {
             <Routes>
               {/* Public Routes */}
               <Route path="/login" element={
-                isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login />
+                <PublicRoute>
+                  <Login />
+                </PublicRoute>
               } />
               <Route path="/register" element={
-                isAuthenticated ? <Navigate to="/dashboard" replace /> : <Register />
+                <PublicRoute>
+                  <Register />
+                </PublicRoute>
               } />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/verify-email" element={<VerifyEmail />} />
@@ -59,46 +85,74 @@ function App() {
 
               {/* Protected Routes */}
               <Route path="/dashboard" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <Dashboard />
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
               } />
               <Route path="/tasks" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <AllTasks />
+                <ProtectedRoute>
+                  <AllTasks />
+                </ProtectedRoute>
               } />
               <Route path="/create-task" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <CreateTask />
+                <ProtectedRoute>
+                  <CreateTask />
+                </ProtectedRoute>
               } />
               <Route path="/analytics" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <Analytics />
+                <ProtectedRoute>
+                  <Analytics />
+                </ProtectedRoute>
               } />
               <Route path="/expenses" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <Expenses />
+                <ProtectedRoute>
+                  <Expenses />
+                </ProtectedRoute>
               } />
               <Route path="/group" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <GroupMembers />
+                <ProtectedRoute>
+                  <GroupMembers />
+                </ProtectedRoute>
               } />
               <Route path="/budget" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <Budget />
+                <ProtectedRoute>
+                  <Budget />
+                </ProtectedRoute>
               } />
               <Route path="/availability" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <Availability />
+                <ProtectedRoute>
+                  <Availability />
+                </ProtectedRoute>
               } />
               <Route path="/communication" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <Communication />
+                <ProtectedRoute>
+                  <Communication />
+                </ProtectedRoute>
               } />
               <Route path="/settlement" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <Settlement />
+                <ProtectedRoute>
+                  <Settlement />
+                </ProtectedRoute>
               } />
               <Route path="/recurring-tasks" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <RecurringTasks />
+                <ProtectedRoute>
+                  <RecurringTasks />
+                </ProtectedRoute>
               } />
               <Route path="/smart-automation" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <SmartAutomation />
+                <ProtectedRoute>
+                  <SmartAutomation />
+                </ProtectedRoute>
               } />
               <Route path="/ai-insights" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <AIInsights />
+                <ProtectedRoute>
+                  <AIInsights />
+                </ProtectedRoute>
               } />
               <Route path="/business-intelligence" element={
-                !isAuthenticated ? <Navigate to="/login" replace /> : <BusinessIntelligence />
+                <ProtectedRoute>
+                  <BusinessIntelligence />
+                </ProtectedRoute>
               } />
 
               {/* Default redirects */}
