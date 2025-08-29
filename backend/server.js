@@ -175,13 +175,14 @@ app.get('/api/test', (req, res) => {
 console.log('🔗 Mounting API routes...');
 app.use('/api/auth', authRoutes);
 app.use('/api/tasks', authenticateToken, taskRoutes);
+app.use('/api/expenses', authenticateToken, expenseRoutes);
 app.use('/api/availability', authenticateToken, availabilityRoutes);
 app.use('/api/group', authenticateToken, groupRoutes);
-app.use('/api/expenses', authenticateToken, expenseRoutes);
-app.use('/api/analytics', authenticateToken, require('./routes/analytics')); // Assuming analyticsRoutes is defined here
 app.use('/api/notifications', authenticateToken, notificationRoutes);
 app.use('/api/announcements', authenticateToken, require('./routes/announcements')); // Assuming announcementRoutes is defined here
+app.use('/api/analytics', authenticateToken, require('./routes/analytics')); // Assuming analyticsRoutes is defined here
 app.use('/api/recurring-tasks', authenticateToken, recurringTaskRoutes);
+app.use('/api/assign-tasks', require('./routes/assignTasks'));
 console.log('✅ API routes mounted successfully');
 
 
