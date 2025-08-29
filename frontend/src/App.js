@@ -1,6 +1,44 @@
 
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+
+// Error boundary component
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('React Error Boundary caught an error:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+          <div className="glass-card p-8 max-w-md text-center">
+            <h1 className="text-2xl font-bold text-red-500 mb-4">⚠️ App Error</h1>
+            <p className="text-gray-600 mb-4">Something went wrong with the application.</p>
+            <p className="text-sm text-gray-500 mb-6">{this.state.error?.message}</p>
+            <button 
+              onClick={() => window.location.reload()}
+              className="btn-primary"
+            >
+              Reload App
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Dashboard from './pages/Dashboard';
@@ -231,11 +269,13 @@ function AnimatedRoutes() {
 
 function App() {
   return (
-    <Router>
-      <div className="App">
-        <AnimatedRoutes />
-      </div>
-    </Router>
+    <ErrorBoundary>
+      <Router>
+        <div className="App">
+          <AnimatedRoutes />
+        </div>
+      </Router>
+    </ErrorBoundary>
   );
 }
 
