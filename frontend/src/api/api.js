@@ -47,4 +47,41 @@ api.interceptors.response.use(
   }
 );
 
+// Export the main api instance
 export default api;
+
+// Task API functions
+export const taskAPI = {
+  getAllTasks: () => api.get('/api/task'),
+  getTaskById: (id) => api.get(`/api/task/${id}`),
+  createTask: (taskData) => api.post('/api/task', taskData),
+  updateTask: (id, taskData) => api.put(`/api/task/${id}`, taskData),
+  deleteTask: (id) => api.delete(`/api/task/${id}`),
+  completeTask: (id) => api.put(`/api/task/${id}/complete`),
+  assignTask: (id, assigneeId) => api.put(`/api/task/${id}/assign`, { assigneeId })
+};
+
+// Auth API functions
+export const authAPI = {
+  login: (credentials) => api.post('/api/auth/login', credentials),
+  register: (userData) => api.post('/api/auth/register', userData),
+  logout: () => api.post('/api/auth/logout'),
+  forgotPassword: (email) => api.post('/api/auth/forgot-password', { email }),
+  resetPassword: (token, password) => api.post('/api/auth/reset-password', { token, password }),
+  verifyEmail: (token) => api.post('/api/auth/verify-email', { token })
+};
+
+// Expense API functions
+export const expenseAPI = {
+  getAllExpenses: () => api.get('/api/expense'),
+  createExpense: (expenseData) => api.post('/api/expense', expenseData),
+  updateExpense: (id, expenseData) => api.put(`/api/expense/${id}`, expenseData),
+  deleteExpense: (id) => api.delete(`/api/expense/${id}`)
+};
+
+// Group API functions
+export const groupAPI = {
+  getMembers: () => api.get('/api/group/members'),
+  inviteMember: (email) => api.post('/api/group/invite', { email }),
+  removeMember: (userId) => api.delete(`/api/group/member/${userId}`)
+};
