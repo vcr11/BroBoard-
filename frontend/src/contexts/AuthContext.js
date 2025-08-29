@@ -1,24 +1,14 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/api';
-import { validateToken, cleanupInvalidTokens } from '../utils/authUtils';
 
-// Create context with a proper default value structure
-const AuthContext = createContext({
-  user: null,
-  token: null,
-  login: () => {},
-  logout: () => {},
-  register: () => {},
-  loading: true,
-  isAuthenticated: false,
-  clearAuthData: () => {}
-});
+// Create context with null as default - will be properly initialized by provider
+const AuthContext = createContext(null);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    console.warn('⚠️ AuthContext is null. Are you outside <AuthProvider>?');
+  if (!context) {
+    console.warn('⚠️ useAuth must be used within an AuthProvider');
     // Return safe defaults to prevent crashes
     return {
       user: null,
@@ -50,79 +40,17 @@ export const AuthProvider = ({ children }) => {
     try {
       console.log('🔍 AuthContext checkAuthStatus - START');
       
-      // First, cleanup any invalid tokens
-      const cleanupPerformed = cleanupInvalidTokens();
-      if (cleanupPerformed) {
-        console.log('Invalid token was cleaned up');
-      }
+      // Always start fresh - no token persistence
+      localStorage.clear();
+      sessionStorage.clear();
       
-      const savedToken = localStorage.getItem('token');
-      console.log('🔍 AuthContext Debug:', {
-        hasToken: !!savedToken,
-        tokenPreview: savedToken ? `${savedToken.substring(0, 10)}...` : 'NO_TOKEN',
-        allLocalStorage: Object.keys(localStorage).reduce((acc, key) => {
-          acc[key] = localStorage.getItem(key);
-          return acc;
-        }, {}),
-        timestamp: new Date().toISOString()
-      });
-      
-      // Check for demo tokens and remove them immediately
-      if (savedToken === 'demo-token' || savedToken === 'test-token' || 
-          (savedToken && (savedToken.startsWith('demo-') || savedToken.startsWith('test-')))) {
-        console.error('🚨 DEMO TOKEN DETECTED IN AUTH CONTEXT:', savedToken);
-        console.log('🧹 Demo/test token detected, clearing and redirecting...');
-        localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
-        clearAuthData();
-        setLoading(false);
-        // Force redirect to login if we're on a protected route
-        if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
-          window.location.href = '/login';
-        }
-        return;
-      }
-      
-      if (!savedToken || !validateToken(savedToken)) {
-        console.log('No valid token found, staying logged out');
-        clearAuthData();
-        setLoading(false);
-        return;
-      }
-
-      setToken(savedToken);
-
-      const response = await api.get('/api/auth/me');
-      if (response.data && response.data.user) {
-        setUser(response.data.user);
-        console.log('✅ User authenticated successfully:', response.data.user.email);
-      } else {
-        throw new Error('Invalid user data received');
-      }
+      console.log('🧹 Storage cleared, user must login');
+      clearAuthData();
+      setLoading(false);
+      return;
     } catch (error) {
       console.error('Auth check failed:', error);
-      
-      // Handle specific demo token rejections
-      if (error.response?.status === 403 && 
-          (error.response?.data?.error?.includes('demo token') || 
-           error.response?.data?.error?.includes('Demo token'))) {
-        console.error('🚨 Backend rejected demo token, forcing cleanup');
-        localStorage.clear();
-        sessionStorage.clear();
-        clearAuthData();
-        window.location.href = '/login';
-        return;
-      }
-      
-      // If the API call fails with auth errors, clear everything
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        console.log('Authentication failed, clearing stored data');
-        clearAuthData();
-        // Redirect to login if we're on a protected route
-        if (window.location.pathname !== '/login' && window.location.pathname !== '/register') {
-          window.location.href = '/login';
-        }
-      }
+      clearAuthData();
     } finally {
       setLoading(false);
     }
@@ -130,26 +58,6 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     checkAuthStatus();
-    
-    // Listen for token cleanup events from the API interceptor
-    const handleTokenCleared = () => {
-      console.log('Token cleared event received, updating auth state');
-      clearAuthData();
-    };
-    
-    // Listen for force auth reset events
-    const handleAuthReset = () => {
-      console.log('Auth reset event received, clearing auth state');
-      clearAuthData();
-    };
-    
-    window.addEventListener('tokenCleared', handleTokenCleared);
-    window.addEventListener('authReset', handleAuthReset);
-    
-    return () => {
-      window.removeEventListener('tokenCleared', handleTokenCleared);
-      window.removeEventListener('authReset', handleAuthReset);
-    };
   }, []);
 
   const login = async (email, password) => {
@@ -157,21 +65,17 @@ export const AuthProvider = ({ children }) => {
       const response = await api.post('/api/auth/login', { email, password });
       const { token: newToken, user: userData } = response.data;
 
-      // Validate token format before storing
-      if (newToken && validateToken(newToken)) {
-        localStorage.setItem('token', newToken);
+      // NO TOKEN STORAGE - only in memory for this session
+      if (newToken && userData) {
         setToken(newToken);
         setUser(userData);
         return { success: true, user: userData };
       } else {
-        throw new Error('Invalid token received from server');
+        throw new Error('Invalid response from server');
       }
     } catch (error) {
       console.error('Login failed:', error);
-      // Clear any invalid tokens
-      localStorage.removeItem('token');
-      setToken(null);
-      setUser(null);
+      clearAuthData();
       return { 
         success: false, 
         message: error.response?.data?.message || 'Login failed' 
