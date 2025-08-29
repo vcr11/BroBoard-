@@ -59,7 +59,14 @@ router.post('/join', protect, async (req, res) => {
 // @route   GET /api/group/users
 router.get('/users', protect, async (req, res) => {
   try {
-    const groupCode = req.user.group_code;
+    // Handle both possible field names for compatibility
+    const groupCode = req.user.group_code || req.user.groupCode;
+
+    console.log('🔍 User data in group route:', {
+      userId: req.user.id,
+      groupCode: groupCode,
+      userObject: req.user
+    });
 
     if (!groupCode) {
       return res.status(400).json({
@@ -109,7 +116,8 @@ router.get('/users', protect, async (req, res) => {
 // @route   GET /api/group/info
 router.get('/info', protect, async (req, res) => {
   try {
-    const groupCode = req.user.group_code;
+    // Handle both possible field names for compatibility
+    const groupCode = req.user.group_code || req.user.groupCode;
 
     if (!groupCode) {
       return res.status(400).json({
