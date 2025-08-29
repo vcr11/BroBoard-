@@ -2,10 +2,10 @@
 class AITaskAssignmentService {
   constructor() {
     this.skillPreferences = {
-      'cleaning': ['kitchen', 'bathroom', 'living room'],
-      'maintenance': ['repair', 'fix', 'replace'],
-      'shopping': ['groceries', 'household items'],
-      'organization': ['declutter', 'organize', 'sort']
+      'cleaning': ['kitchen', 'bathroom', 'living room', 'clean', 'wash', 'scrub', 'mop'],
+      'maintenance': ['repair', 'fix', 'replace', 'maintenance', 'check'],
+      'shopping': ['groceries', 'household items', 'buy', 'shop', 'purchase'],
+      'organization': ['declutter', 'organize', 'sort', 'arrange', 'tidy']
     };
   }
 
@@ -32,13 +32,13 @@ class AITaskAssignmentService {
           completionRate: 0,
           avgCompletionTime: 24,
           preferredTaskTypes: [],
-          reliabilityScore: 50
+          reliabilityScore: 70 // Give new users a fair chance
         };
       }
       
       const data = result.rows[0];
       const completionRate = (data.completed_tasks / data.total_tasks) * 100;
-      const reliabilityScore = Math.min(100, completionRate + (data.total_tasks * 2));
+      const reliabilityScore = Math.min(100, Math.max(50, completionRate + (data.total_tasks * 2)));
       
       return {
         completionRate: completionRate || 0,
@@ -48,7 +48,12 @@ class AITaskAssignmentService {
       };
     } catch (error) {
       console.error('Error analyzing user performance:', error);
-      return { completionRate: 50, avgCompletionTime: 24, preferredTaskTypes: [], reliabilityScore: 50 };
+      return { 
+        completionRate: 70, 
+        avgCompletionTime: 24, 
+        preferredTaskTypes: [], 
+        reliabilityScore: 70 
+      };
     }
   }
 
@@ -56,13 +61,14 @@ class AITaskAssignmentService {
   extractTaskTypes(taskTitles) {
     const categories = {};
     const keywords = {
-      'cleaning': ['clean', 'wash', 'scrub', 'mop', 'vacuum', 'dust'],
+      'cleaning': ['clean', 'wash', 'scrub', 'mop', 'vacuum', 'dust', 'kitchen', 'bathroom'],
       'maintenance': ['fix', 'repair', 'replace', 'maintenance', 'check'],
       'shopping': ['buy', 'shop', 'groceries', 'purchase', 'get'],
       'organization': ['organize', 'sort', 'arrange', 'declutter', 'tidy']
     };
 
     taskTitles.forEach(title => {
+      if (!title) return;
       const lowerTitle = title.toLowerCase();
       Object.entries(keywords).forEach(([category, words]) => {
         if (words.some(word => lowerTitle.includes(word))) {
@@ -99,10 +105,10 @@ class AITaskAssignmentService {
       return result.rows.map(row => ({
         userId: row.id,
         name: row.name,
-        workloadScore: parseInt(row.active_tasks) + (parseInt(row.high_priority_tasks) * 1.5),
-        activeTasks: parseInt(row.active_tasks),
-        pendingTasks: parseInt(row.pending_tasks),
-        inProgressTasks: parseInt(row.in_progress_tasks)
+        workloadScore: parseInt(row.active_tasks || 0) + (parseInt(row.high_priority_tasks || 0) * 1.5),
+        activeTasks: parseInt(row.active_tasks || 0),
+        pendingTasks: parseInt(row.pending_tasks || 0),
+        inProgressTasks: parseInt(row.in_progress_tasks || 0)
       }));
     } catch (error) {
       console.error('Error calculating workload balance:', error);
@@ -113,6 +119,9 @@ class AITaskAssignmentService {
   // AI-powered task assignment
   async assignTaskIntelligently(task, groupMembers, availabilityData) {
     try {
+      console.log('🤖 Starting intelligent task assignment for:', task.title);
+      console.log('👥 Group members:', groupMembers.map(m => m.name));
+      
       const scores = [];
       
       for (const member of groupMembers) {
@@ -127,12 +136,12 @@ class AITaskAssignmentService {
         // Calculate skill match score
         const skillScore = this.calculateSkillMatch(task.title, performance.preferredTaskTypes);
         
-        // Calculate final score
+        // Calculate final score with balanced weights
         const finalScore = 
-          (performance.reliabilityScore * 0.3) +
-          (availabilityScore * 0.25) +
+          (performance.reliabilityScore * 0.25) +
+          (availabilityScore * 0.30) +
           (skillScore * 0.25) +
-          ((100 - memberWorkload.workloadScore) * 0.2); // Less workload = higher score
+          ((100 - Math.min(100, memberWorkload.workloadScore * 10)) * 0.20);
         
         scores.push({
           userId: member.id,
@@ -142,9 +151,11 @@ class AITaskAssignmentService {
             reliability: performance.reliabilityScore,
             availability: availabilityScore,
             skillMatch: skillScore,
-            workloadBalance: 100 - memberWorkload.workloadScore
+            workloadBalance: 100 - Math.min(100, memberWorkload.workloadScore * 10)
           }
         });
+        
+        console.log(`📊 ${member.name}: Score ${finalScore.toFixed(1)} (R:${performance.reliabilityScore}, A:${availabilityScore}, S:${skillScore}, W:${100 - Math.min(100, memberWorkload.workloadScore * 10)})`);
       }
       
       // Sort by score and return best match
@@ -158,61 +169,99 @@ class AITaskAssignmentService {
       
     } catch (error) {
       console.error('Error in AI task assignment:', error);
-      return { assignedTo: groupMembers[0], allScores: [], reasoning: 'Random assignment due to error' };
+      // Return first member as fallback
+      return { 
+        assignedTo: {
+          userId: groupMembers[0]?.id,
+          name: groupMembers[0]?.name,
+          score: 50
+        }, 
+        allScores: [], 
+        reasoning: 'Fallback assignment due to error' 
+      };
     }
   }
 
   calculateAvailabilityScore(availability) {
-    if (!availability) return 30; // Default low score
+    if (!availability || !availability.availability_data) {
+      return 60; // Default score for users without availability data
+    }
+    
+    let availabilityData = availability.availability_data;
+    if (typeof availabilityData === 'string') {
+      try {
+        availabilityData = JSON.parse(availabilityData);
+      } catch (e) {
+        return 60;
+      }
+    }
     
     const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
     const timeSlots = ['morning', 'afternoon', 'evening'];
     
     let availableSlots = 0;
     days.forEach(day => {
-      if (availability[day]) {
+      if (availabilityData[day]) {
         timeSlots.forEach(slot => {
-          if (availability[day][slot]) availableSlots++;
+          if (availabilityData[day][slot]) availableSlots++;
         });
       }
     });
     
-    return Math.min(100, (availableSlots / 21) * 100); // 21 total possible slots
+    // Calculate score: at least 30 for having some availability, up to 100 for full availability
+    const maxSlots = 21; // 7 days * 3 slots
+    const baseScore = availableSlots > 0 ? 30 : 20;
+    const additionalScore = (availableSlots / maxSlots) * 70;
+    
+    return Math.min(100, baseScore + additionalScore);
   }
 
   calculateSkillMatch(taskTitle, preferredTypes) {
-    const lowerTitle = taskTitle.toLowerCase();
-    let matchScore = 0;
+    if (!taskTitle) return 50;
     
-    preferredTypes.forEach((type, index) => {
-      const keywords = this.skillPreferences[type] || [];
-      if (keywords.some(keyword => lowerTitle.includes(keyword))) {
-        matchScore += (3 - index) * 20; // Higher score for preferred types
+    const lowerTitle = taskTitle.toLowerCase();
+    let matchScore = 30; // Base score
+    
+    // Check direct keyword matches
+    Object.entries(this.skillPreferences).forEach(([category, keywords]) => {
+      const hasMatch = keywords.some(keyword => lowerTitle.includes(keyword));
+      if (hasMatch) {
+        matchScore += 25;
+        // Bonus if it's in user's preferred types
+        if (preferredTypes.includes(category)) {
+          matchScore += 15;
+        }
       }
     });
     
-    return Math.min(100, matchScore || 20); // Minimum 20 for no clear match
+    return Math.min(100, matchScore);
   }
 
   generateAssignmentReasoning(assignment) {
+    if (!assignment || !assignment.breakdown) {
+      return `Assigned to ${assignment?.name || 'user'}`;
+    }
+    
     const reasons = [];
     
-    if (assignment.breakdown.reliability > 80) {
-      reasons.push("high reliability score");
+    if (assignment.breakdown.reliability > 75) {
+      reasons.push("high reliability");
     }
     if (assignment.breakdown.availability > 70) {
       reasons.push("good availability");
     }
     if (assignment.breakdown.skillMatch > 60) {
-      reasons.push("skill match for this task type");
+      reasons.push("skill match");
     }
-    if (assignment.breakdown.workloadBalance > 60) {
-      reasons.push("balanced workload distribution");
+    if (assignment.breakdown.workloadBalance > 70) {
+      reasons.push("balanced workload");
     }
     
-    return reasons.length > 0 
-      ? `Assigned to ${assignment.name} based on: ${reasons.join(', ')}`
-      : `Assigned to ${assignment.name}`;
+    if (reasons.length === 0) {
+      reasons.push("general suitability");
+    }
+    
+    return `Assigned to ${assignment.name} based on: ${reasons.join(', ')}`;
   }
 
   // Predict optimal task timing

@@ -25,8 +25,8 @@ router.post('/', authenticateToken, async (req, res) => {
       });
     }
 
-    // Get all group members
-    const groupUsers = await User.findByGroupCode(userGroupCode);
+    // Get all group members using the correct method
+    const groupUsers = await User.find({ group_code: userGroupCode });
     console.log('👥 Found group members:', groupUsers.length);
 
     if (groupUsers.length === 0) {
@@ -41,7 +41,7 @@ router.post('/', authenticateToken, async (req, res) => {
     for (const user of groupUsers) {
       try {
         const availability = await Availability.findByUserId(user.id);
-        userAvailability[user.id] = availability || null;
+        userAvailability[user.id] = availability[0] || null; // findByUserId returns array
       } catch (error) {
         console.warn(`Could not fetch availability for user ${user.id}:`, error);
         userAvailability[user.id] = null;
@@ -64,44 +64,62 @@ router.post('/', authenticateToken, async (req, res) => {
 
     // Use AI-powered task assignment
     for (const taskDetail of taskDetails) {
-      const taskForAssignment = {
-        title: taskDetail.title,
-        description: taskDetail.description,
-        priority: taskDetail.priority,
-        estimatedTime: taskDetail.estimatedTime,
-        groupCode: userGroupCode
-      };
+      try {
+        const taskForAssignment = {
+          title: taskDetail.title,
+          description: taskDetail.description,
+          priority: taskDetail.priority,
+          estimatedTime: taskDetail.estimatedTime,
+          groupCode: userGroupCode
+        };
 
-      // Get AI assignment recommendation
-      const aiAssignment = await AITaskAssignmentService.assignTaskIntelligently(
-        taskForAssignment, 
-        groupUsers, 
-        userAvailability
-      );
+        // Get AI assignment recommendation
+        const aiAssignment = await AITaskAssignmentService.assignTaskIntelligently(
+          taskForAssignment, 
+          groupUsers, 
+          userAvailability
+        );
 
-      const selectedUser = aiAssignment.assignedTo;
+        const selectedUser = aiAssignment.assignedTo;
 
-      console.log(`🤖 AI Assignment: "${taskDetail.title}" to ${selectedUser.name}`);
-      console.log(`📊 Reasoning: ${aiAssignment.reasoning}`);
+        if (!selectedUser || !selectedUser.userId) {
+          console.error('Invalid assignment result:', aiAssignment);
+          continue;
+        }
 
-      const task = await Task.create({
-        title: taskDetail.title,
-        description: taskDetail.description,
-        priority: taskDetail.priority,
-        createdBy: currentUser.id,
-        assignedTo: selectedUser.userId || selectedUser.id,
-        groupCode: userGroupCode,
-        status: 'pending'
-      });
+        console.log(`🤖 AI Assignment: "${taskDetail.title}" to ${selectedUser.name}`);
+        console.log(`📊 Reasoning: ${aiAssignment.reasoning}`);
 
-      assignedTasks.push({
-        ...task,
-        aiAssignmentReasoning: aiAssignment.reasoning,
-        assignmentScores: aiAssignment.allScores
-      });
+        const task = await Task.create({
+          title: taskDetail.title,
+          description: taskDetail.description,
+          priority: taskDetail.priority,
+          createdBy: currentUser.id,
+          assignedTo: selectedUser.userId,
+          groupCode: userGroupCode,
+          status: 'pending'
+        });
+
+        assignedTasks.push({
+          ...task,
+          aiAssignmentReasoning: aiAssignment.reasoning,
+          assignmentScores: aiAssignment.allScores
+        });
+
+      } catch (taskError) {
+        console.error(`Error creating task "${taskDetail.title}":`, taskError);
+        // Continue with other tasks instead of failing completely
+      }
     }
 
-    console.log('✅ Tasks assigned successfully based on availability:', assignedTasks.length);
+    console.log('✅ Tasks assigned successfully:', assignedTasks.length);
+
+    if (assignedTasks.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Failed to assign any tasks. Please check group members and try again.'
+      });
+    }
 
     res.json({
       success: true,
@@ -109,7 +127,7 @@ router.post('/', authenticateToken, async (req, res) => {
       assignedTasks: assignedTasks.map(task => ({
         id: task.id,
         title: task.title,
-        assignedTo: task.assignedTo,
+        assignedTo: task.assigned_to,
         reasoning: task.aiAssignmentReasoning
       })),
       taskCount: assignedTasks.length
@@ -117,6 +135,7 @@ router.post('/', authenticateToken, async (req, res) => {
 
   } catch (err) {
     console.error('Error in assigning tasks:', err);
+    console.error('Stack trace:', err.stack);
     res.status(500).json({ 
       success: false,
       error: 'Server error during task assignment. Please try again.'
