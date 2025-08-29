@@ -74,7 +74,12 @@ router.post('/register', async (req, res) => {
     }
 
     // Create new user (password will be hashed inside User.create)
-    const user = await User.create({ name, email, password, groupCode });
+    const user = await User.create({ 
+      name, 
+      email, 
+      password, 
+      group_code: groupCode 
+    });
     const token = generateToken(user.id || user._id);
 
     console.log('✅ User registered successfully:', user._id);
@@ -87,7 +92,8 @@ router.post('/register', async (req, res) => {
         id: user.id || user._id,
         name: user.name,
         email: user.email,
-        groupCode: user.group_code
+        groupCode: user.group_code,
+        group_code: user.group_code
       }
     });
 

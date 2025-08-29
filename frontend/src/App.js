@@ -4,29 +4,31 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ErrorBoundary from './components/ErrorBoundary';
 
-// Import pages
+// Import all pages
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import AllTasks from './pages/AllTasks';
 import CreateTask from './pages/CreateTask';
-import Expenses from './pages/Expenses';
-import Settlement from './pages/Settlement';
-import GroupMembers from './pages/GroupMembers';
-import Availability from './pages/Availability';
-import RecurringTasks from './pages/RecurringTasks';
 import Analytics from './pages/Analytics';
+import Expenses from './pages/Expenses';
+import GroupMembers from './pages/GroupMembers';
+import Budget from './pages/Budget';
+import Availability from './pages/Availability';
+import Communication from './pages/Communication';
+import Settlement from './pages/Settlement';
+import RecurringTasks from './pages/RecurringTasks';
+import SmartAutomation from './pages/SmartAutomation';
 import AIInsights from './pages/AIInsights';
+import BusinessIntelligence from './pages/BusinessIntelligence';
 import ForgotPassword from './pages/ForgotPassword';
 import VerifyEmail from './pages/VerifyEmail';
+import JoinGroup from './pages/JoinGroup';
 
-// Loading component
+// Loading spinner component
 const LoadingSpinner = () => (
-  <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-    <div className="text-center">
-      <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
-      <p className="text-white mt-2">Loading...</p>
-    </div>
+  <div className="min-h-screen flex items-center justify-center bg-gray-900">
+    <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-green-500"></div>
   </div>
 );
 
@@ -38,7 +40,7 @@ const ProtectedRoute = ({ children }) => {
     return <LoadingSpinner />;
   }
 
-  return isAuthenticated ? children : <Navigate to="/login" />;
+  return isAuthenticated ? children : <Navigate to="/login" replace />;
 };
 
 // Public Route component (redirects to dashboard if authenticated)
@@ -49,14 +51,14 @@ const PublicRoute = ({ children }) => {
     return <LoadingSpinner />;
   }
 
-  return !isAuthenticated ? children : <Navigate to="/dashboard" />;
+  return !isAuthenticated ? children : <Navigate to="/dashboard" replace />;
 };
 
 // App Routes component
 const AppRoutes = () => {
   return (
     <Routes>
-      {/* Public routes */}
+      {/* Public Routes */}
       <Route path="/login" element={
         <PublicRoute>
           <Login />
@@ -72,9 +74,18 @@ const AppRoutes = () => {
           <ForgotPassword />
         </PublicRoute>
       } />
-      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/verify-email" element={
+        <PublicRoute>
+          <VerifyEmail />
+        </PublicRoute>
+      } />
+      <Route path="/join-group" element={
+        <PublicRoute>
+          <JoinGroup />
+        </PublicRoute>
+      } />
 
-      {/* Protected routes */}
+      {/* Protected Routes */}
       <Route path="/dashboard" element={
         <ProtectedRoute>
           <Dashboard />
@@ -90,14 +101,14 @@ const AppRoutes = () => {
           <CreateTask />
         </ProtectedRoute>
       } />
+      <Route path="/analytics" element={
+        <ProtectedRoute>
+          <Analytics />
+        </ProtectedRoute>
+      } />
       <Route path="/expenses" element={
         <ProtectedRoute>
           <Expenses />
-        </ProtectedRoute>
-      } />
-      <Route path="/settlement" element={
-        <ProtectedRoute>
-          <Settlement />
         </ProtectedRoute>
       } />
       <Route path="/group" element={
@@ -105,9 +116,24 @@ const AppRoutes = () => {
           <GroupMembers />
         </ProtectedRoute>
       } />
+      <Route path="/budget" element={
+        <ProtectedRoute>
+          <Budget />
+        </ProtectedRoute>
+      } />
       <Route path="/availability" element={
         <ProtectedRoute>
           <Availability />
+        </ProtectedRoute>
+      } />
+      <Route path="/communication" element={
+        <ProtectedRoute>
+          <Communication />
+        </ProtectedRoute>
+      } />
+      <Route path="/settlement" element={
+        <ProtectedRoute>
+          <Settlement />
         </ProtectedRoute>
       } />
       <Route path="/recurring-tasks" element={
@@ -115,9 +141,9 @@ const AppRoutes = () => {
           <RecurringTasks />
         </ProtectedRoute>
       } />
-      <Route path="/analytics" element={
+      <Route path="/smart-automation" element={
         <ProtectedRoute>
-          <Analytics />
+          <SmartAutomation />
         </ProtectedRoute>
       } />
       <Route path="/ai-insights" element={
@@ -125,16 +151,23 @@ const AppRoutes = () => {
           <AIInsights />
         </ProtectedRoute>
       } />
+      <Route path="/business-intelligence" element={
+        <ProtectedRoute>
+          <BusinessIntelligence />
+        </ProtectedRoute>
+      } />
 
       {/* Default redirect */}
-      <Route path="/" element={<Navigate to="/dashboard" />} />
-      <Route path="*" element={<Navigate to="/dashboard" />} />
+      <Route path="/" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 };
 
 // Main App component
-const App = () => {
+function App() {
+  console.log('✅ React app initialized successfully');
+  
   return (
     <ErrorBoundary>
       <AuthProvider>
@@ -146,6 +179,6 @@ const App = () => {
       </AuthProvider>
     </ErrorBoundary>
   );
-};
+}
 
 export default App;
