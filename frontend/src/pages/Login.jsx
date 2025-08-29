@@ -1,14 +1,33 @@
-import React, { useState } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 
 function Login() {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+
+  // Safe auth context usage with error handling
+  let auth;
+  try {
+    auth = useAuth();
+  } catch (err) {
+    console.error('Auth context error:', err);
+    auth = { login: null, isAuthenticated: false };
+  }
+
+  const { login, isAuthenticated } = auth;
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard');
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleChange = (e) => {
     setFormData({
@@ -24,14 +43,21 @@ function Login() {
     setError('');
 
     try {
-      console.log('Attempting login with:', formData.email);
+      if (!login) {
+        setError('Authentication service unavailable');
+        return;
+      }
+
+      const result = await login(formData.email, formData.password);
       
-      // Simple mock login - just redirect to dashboard
-      localStorage.setItem('token', 'demo-token');
-      navigate('/dashboard');
+      if (result.success) {
+        navigate('/dashboard');
+      } else {
+        setError(result.message || 'Login failed');
+      }
     } catch (error) {
       console.error('Login Error:', error);
-      setError('An unexpected error occurred. Please try again.');
+      setError('Login failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -84,10 +110,10 @@ function Login() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !login}
             className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white py-3 rounded-lg font-semibold transition duration-200"
           >
-            {loading ? 'Signing In...' : 'Sign In'}
+            {loading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 

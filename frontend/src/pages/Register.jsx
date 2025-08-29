@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 
 function Register() {
-  const { register, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -14,7 +14,17 @@ function Register() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
+
+  // Safe auth context usage with error handling
+  let auth;
+  try {
+    auth = useAuth();
+  } catch (err) {
+    console.error('Auth context error:', err);
+    auth = { register: null, isAuthenticated: false };
+  }
+
+  const { register, isAuthenticated } = auth;
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -49,6 +59,11 @@ function Register() {
     }
 
     try {
+      if (!register) {
+        setError('Authentication service unavailable');
+        return;
+      }
+
       console.log('Attempting registration with:', {
         name: formData.name,
         email: formData.email,
@@ -170,7 +185,7 @@ function Register() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !register}
             className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white py-3 rounded-lg font-semibold transition duration-200"
           >
             {loading ? 'Creating Account...' : 'Create Account'}

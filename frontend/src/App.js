@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
+import { AuthProvider } from './contexts/AuthContext';
 
 // Loading component
 const LoadingSpinner = () => (
@@ -36,38 +37,40 @@ function App() {
   return (
     <ErrorBoundary>
         <Router>
-          <div className="App">
-            <Suspense fallback={<LoadingSpinner />}>
-              <Routes>
-                {/* Public Routes */}
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/verify-email" element={<VerifyEmail />} />
-                <Route path="/join-group" element={<JoinGroup />} />
+          <AuthProvider>
+            <div className="App">
+              <Suspense fallback={<LoadingSpinner />}>
+                <Routes>
+                  {/* Public Routes */}
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/register" element={<Register />} />
+                  <Route path="/forgot-password" element={<ForgotPassword />} />
+                  <Route path="/verify-email" element={<VerifyEmail />} />
+                  <Route path="/join-group" element={<JoinGroup />} />
 
-                {/* Protected Routes */}
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/tasks" element={<AllTasks />} />
-                <Route path="/create-task" element={<CreateTask />} />
-                <Route path="/analytics" element={<Analytics />} />
-                <Route path="/expenses" element={<Expenses />} />
-                <Route path="/group" element={<GroupMembers />} />
-                <Route path="/budget" element={<Budget />} />
-                <Route path="/availability" element={<Availability />} />
-                <Route path="/communication" element={<Communication />} />
-                <Route path="/settlement" element={<Settlement />} />
-                <Route path="/recurring-tasks" element={<RecurringTasks />} />
-                <Route path="/smart-automation" element={<SmartAutomation />} />
-                <Route path="/ai-insights" element={<AIInsights />} />
-                <Route path="/business-intelligence" element={<BusinessIntelligence />} />
+                  {/* Protected Routes */}
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/tasks" element={<AllTasks />} />
+                  <Route path="/create-task" element={<CreateTask />} />
+                  <Route path="/analytics" element={<Analytics />} />
+                  <Route path="/expenses" element={<Expenses />} />
+                  <Route path="/group" element={<GroupMembers />} />
+                  <Route path="/budget" element={<Budget />} />
+                  <Route path="/availability" element={<Availability />} />
+                  <Route path="/communication" element={<Communication />} />
+                  <Route path="/settlement" element={<Settlement />} />
+                  <Route path="/recurring-tasks" element={<RecurringTasks />} />
+                  <Route path="/smart-automation" element={<SmartAutomation />} />
+                  <Route path="/ai-insights" element={<AIInsights />} />
+                  <Route path="/business-intelligence" element={<BusinessIntelligence />} />
 
-                {/* Default redirects */}
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                <Route path="*" element={<Navigate to="/dashboard" replace />} />
-              </Routes>
-            </Suspense>
-          </div>
+                  {/* Default redirects */}
+                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                  <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                </Routes>
+              </Suspense>
+            </div>
+          </AuthProvider>
         </Router>
     </ErrorBoundary>
   );
