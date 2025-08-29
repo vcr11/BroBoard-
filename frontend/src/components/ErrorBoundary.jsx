@@ -1,3 +1,4 @@
+
 import React from 'react';
 
 class ErrorBoundary extends React.Component {
@@ -7,58 +8,82 @@ class ErrorBoundary extends React.Component {
   }
 
   static getDerivedStateFromError(error) {
+    // Update state so the next render will show the fallback UI
     return { hasError: true };
   }
 
   componentDidCatch(error, errorInfo) {
-    console.error('🚨 Error caught by ErrorBoundary:', error);
-    console.error('🔍 Error details:', errorInfo);
-
-    // Log error details for debugging
-    console.error('📍 Component stack:', errorInfo.componentStack);
-
-    this.setState({ error, errorInfo });
+    // Log the error details
+    console.error('ErrorBoundary caught an error:', error);
+    console.error('Error info:', errorInfo);
+    
+    this.setState({
+      error: error,
+      errorInfo: errorInfo
+    });
   }
 
-  handleRetry = () => {
-    console.log('🔄 Retrying after error...');
-    this.setState({ hasError: false, error: null, errorInfo: null });
+  handleReset = () => {
+    // Clear error state and try to recover
+    this.setState({ 
+      hasError: false, 
+      error: null, 
+      errorInfo: null 
+    });
+  };
+
+  handleResetAndLogin = () => {
+    // Clear all auth data and redirect to login
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    sessionStorage.clear();
+    this.setState({ 
+      hasError: false, 
+      error: null, 
+      errorInfo: null 
+    });
+    window.location.href = '/login';
   };
 
   render() {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
-          <div className="bg-gray-800 p-8 rounded-xl shadow-xl text-center max-w-lg">
+          <div className="bg-gray-800 rounded-lg p-8 max-w-md w-full text-center">
             <div className="text-red-400 text-6xl mb-4">⚠️</div>
             <h1 className="text-2xl font-bold text-white mb-4">Something went wrong</h1>
             <p className="text-gray-300 mb-6">
               We're sorry, but something unexpected happened. This might be a temporary issue.
             </p>
-
+            
             {process.env.NODE_ENV === 'development' && this.state.error && (
-              <details className="text-left mb-6 bg-gray-900 p-4 rounded border border-red-400">
-                <summary className="text-red-400 cursor-pointer mb-2">Error Details (Dev Mode)</summary>
-                <pre className="text-xs text-red-300 overflow-auto">
-                  {this.state.error.toString()}
-                  {this.state.errorInfo?.componentStack}
-                </pre>
+              <details className="mb-6 text-left">
+                <summary className="text-sm text-gray-400 cursor-pointer mb-2">
+                  Error Details (Development)
+                </summary>
+                <div className="bg-gray-900 p-3 rounded text-xs text-red-300 overflow-auto max-h-32">
+                  <div className="font-bold">Error:</div>
+                  <div>{this.state.error.toString()}</div>
+                  {this.state.errorInfo && (
+                    <>
+                      <div className="font-bold mt-2">Stack Trace:</div>
+                      <div className="whitespace-pre-wrap">{this.state.errorInfo.componentStack}</div>
+                    </>
+                  )}
+                </div>
               </details>
             )}
-
-            <div className="space-x-4">
+            
+            <div className="flex flex-col sm:flex-row gap-3">
               <button
-                onClick={this.handleRetry}
-                className="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors"
+                onClick={this.handleReset}
+                className="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-3 px-6 rounded-lg font-semibold transition duration-200"
               >
                 Try Again
               </button>
               <button
-                onClick={() => {
-                  localStorage.clear();
-                  window.location.href = '/login';
-                }}
-                className="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+                onClick={this.handleResetAndLogin}
+                className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-3 px-6 rounded-lg font-semibold transition duration-200"
               >
                 Reset & Login
               </button>
