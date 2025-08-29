@@ -81,69 +81,6 @@ function Expenses() {
     }
   };
 
-  const handleAddExpense = async (e) => {
-    e.preventDefault();
-    // Basic validation for description and amount
-    if (!newExpense.description.trim() || !newExpense.amount || parseFloat(newExpense.amount) <= 0) {
-      setError('Description and a valid amount are required.');
-      window.showToast?.('Description and a valid amount are required.', 'error');
-      return;
-    }
-
-    try {
-      const expenseData = {
-        description: newExpense.description.trim(),
-        amount: parseFloat(newExpense.amount), // Ensure amount is a number
-        category: newExpense.category,
-        splitType: newExpense.splitType,
-        splitWith: newExpense.splitWith,
-        customSplits: newExpense.customSplits,
-        notes: newExpense.notes
-      };
-
-      console.log('Sending expense data:', expenseData);
-      await expenseAPI.createExpense(expenseData);
-      setShowAddExpense(false);
-      setNewExpense({
-        description: '',
-        amount: '',
-        category: 'household',
-        splitWith: [],
-        splitType: 'equal',
-        customSplits: {},
-        notes: '',
-        receipt: null
-      });
-      fetchData();
-      window.showToast?.('Expense added successfully!', 'success');
-    } catch (error) {
-      console.error('Error adding expense:', error);
-      // Check if the error is from the API indicating missing fields
-      if (error.response && error.response.data && error.response.data.error) {
-        setError(error.response.data.error);
-        window.showToast?.(error.response.data.error, 'error');
-      } else {
-        setError('Failed to add expense');
-        window.showToast?.('Failed to add expense', 'error');
-      }
-    }
-  };
-
-  const handleEditExpense = (expense) => {
-    setEditingExpense(expense);
-    setNewExpense({
-      description: expense.description,
-      amount: expense.amount.toString(),
-      category: expense.category,
-      splitWith: expense.split_with || [],
-      splitType: expense.split_type,
-      customSplits: expense.custom_splits || {},
-      notes: expense.notes || '',
-      receipt: null // Reset receipt for edit
-    });
-    setShowEditExpense(true);
-  };
-
   const handleUpdateExpense = async (e) => {
     e.preventDefault();
     // Basic validation for description and amount
