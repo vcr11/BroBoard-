@@ -1,223 +1,240 @@
-import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import Navbar from './components/Navbar';
+import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
-import CreateTask from './pages/CreateTask';
-import Availability from './pages/Availability';
-import GroupMembers from './pages/GroupMembers';
-import JoinGroup from './pages/JoinGroup';
 import ForgotPassword from './pages/ForgotPassword';
 import VerifyEmail from './pages/VerifyEmail';
-import Navbar from './components/Navbar';
-import AllTasks from './pages/AllTasks'; // Import the new AllTasks page
-import Expenses from './pages/Expenses'; // Import the new Expenses page
-import Settlement from './pages/Settlement'; // Import the Settlement page
-import Analytics from './pages/Analytics'; // Import the new Analytics page
+import CreateTask from './pages/CreateTask';
+import AllTasks from './pages/AllTasks';
+import Expenses from './pages/Expenses';
+import Analytics from './pages/Analytics';
 import AIInsights from './pages/AIInsights';
+import Settlement from './pages/Settlement';
+import Communication from './pages/Communication';
+import Availability from './pages/Availability';
+import JoinGroup from './pages/JoinGroup';
+import GroupMembers from './pages/GroupMembers';
+import BusinessIntelligence from './pages/BusinessIntelligence';
+import SmartAutomation from './pages/SmartAutomation';
 import Budget from './pages/Budget';
 import RecurringTasks from './pages/RecurringTasks';
-import Communication from './pages/Communication';
 import './index.css';
-import { ToastContainer } from 'react-toastify'; // Import ToastContainer
-import 'react-toastify/dist/ReactToastify.css'; // Import Toastify CSS
-import NeuralNetworkDashboard from './components/NeuralNetworkDashboard';
 
-// Helper component for protected routes
-const ProtectedRoute = ({ element }) => {
-  const token = localStorage.getItem('token');
-  return token ? element : <Navigate to="/login" replace />;
+// Page transition animations
+const pageVariants = {
+  initial: {
+    opacity: 0,
+    y: 20,
+    scale: 0.98
+  },
+  in: {
+    opacity: 1,
+    y: 0,
+    scale: 1
+  },
+  out: {
+    opacity: 0,
+    y: -20,
+    scale: 1.02
+  }
 };
 
-function App() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [loading, setLoading] = useState(true);
+const pageTransition = {
+  type: "tween",
+  ease: "anticipate",
+  duration: 0.4
+};
 
-  useEffect(() => {
-    const validateSession = async () => {
-      const token = localStorage.getItem('token');
-      const user = localStorage.getItem('user');
+// Animated page wrapper component
+function AnimatedPage({ children }) {
+  return (
+    <motion.div
+      initial="initial"
+      animate="in"
+      exit="out"
+      variants={pageVariants}
+      transition={pageTransition}
+      className="min-h-screen"
+    >
+      {children}
+    </motion.div>
+  );
+}
 
-      console.log('🔍 Validating session..., token exists:', !!token, 'user exists:', !!user);
-
-      if (token && user) {
-        try {
-          // Validate token by making a request to /me endpoint
-          const response = await fetch('/api/auth/me', {
-            headers: {
-              'Authorization': `Bearer ${token}`,
-              'Content-Type': 'application/json'
-            }
-          });
-
-          console.log('🔍 Session validation response status:', response.status);
-
-          if (response.ok) {
-            const data = await response.json();
-            if (data.success && data.user) {
-              // Update user data in case anything changed
-              localStorage.setItem('user', JSON.stringify(data.user));
-              setIsAuthenticated(true);
-              console.log('✅ Session validated successfully');
-            } else {
-              throw new Error('Invalid user data');
-            }
-          } else if (response.status === 401) {
-            console.log('🔄 Token invalid, attempting refresh...');
-            // Token expired or invalid, try to refresh
-            try {
-              const userData = JSON.parse(user);
-              const refreshResponse = await fetch('/api/auth/refresh', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ userId: userData.id })
-              });
-
-              if (refreshResponse.ok) {
-                const refreshData = await refreshResponse.json();
-                if (refreshData.success && refreshData.token) {
-                  localStorage.setItem('token', refreshData.token);
-                  localStorage.setItem('user', JSON.stringify(refreshData.user));
-                  setIsAuthenticated(true);
-                  console.log('✅ Session restored with refreshed token');
-                } else {
-                  throw new Error('Token refresh failed');
-                }
-              } else {
-                throw new Error('Token refresh failed');
-              }
-            } catch (refreshError) {
-              console.log('❌ Token refresh failed:', refreshError.message);
-              throw refreshError;
-            }
-          } else {
-            throw new Error(`Session validation failed: ${response.status}`);
-          }
-        } catch (error) {
-          console.log('❌ Session validation failed:', error.message);
-          localStorage.removeItem('token');
-          localStorage.removeItem('user');
-          setIsAuthenticated(false);
-        }
-      } else {
-        console.log('ℹ️ No stored session found');
-        setIsAuthenticated(false);
-      }
-      setLoading(false);
-    };
-
-    validateSession();
-  }, []);
-
-  // Function to handle logout
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setIsAuthenticated(false);
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
-      </div>
-    );
-  }
+// Main routing component
+function AnimatedRoutes() {
+  const location = useLocation();
+  const token = localStorage.getItem('authToken');
 
   return (
-    <Router>
-      <div className="min-h-screen bg-gray-900 text-white">
-        {isAuthenticated && (
-          <Navbar
-            isAuthenticated={isAuthenticated}
-            setIsAuthenticated={setIsAuthenticated}
-            onLogout={handleLogout}
-          />
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname}>
+        <Route path="/login" element={
+          <AnimatedPage>
+            <Login />
+          </AnimatedPage>
+        } />
+        <Route path="/register" element={
+          <AnimatedPage>
+            <Register />
+          </AnimatedPage>
+        } />
+        <Route path="/forgot-password" element={
+          <AnimatedPage>
+            <ForgotPassword />
+          </AnimatedPage>
+        } />
+        <Route path="/verify-email" element={
+          <AnimatedPage>
+            <VerifyEmail />
+          </AnimatedPage>
+        } />
+        <Route path="/join-group" element={
+          <AnimatedPage>
+            <JoinGroup />
+          </AnimatedPage>
+        } />
+        
+        {/* Protected Routes with Navbar */}
+        {token && (
+          <>
+            <Route path="/" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <Dashboard />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/dashboard" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <Dashboard />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/create-task" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <CreateTask />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/all-tasks" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <AllTasks />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/expenses" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-emerald-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <Expenses />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/analytics" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-cyan-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <Analytics />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/ai-insights" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <AIInsights />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/business-intelligence" element={
+              <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+                <Navbar />
+                <AnimatedPage>
+                  <BusinessIntelligence />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/smart-automation" element={
+              <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900">
+                <Navbar />
+                <AnimatedPage>
+                  <SmartAutomation />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/settlement" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-teal-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <Settlement />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/communication" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-rose-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <Communication />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/availability" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-orange-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <Availability />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/group-members" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-violet-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <GroupMembers />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/budget" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-green-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <Budget />
+                </AnimatedPage>
+              </div>
+            } />
+            <Route path="/recurring-tasks" element={
+              <div className="min-h-screen bg-gradient-to-br from-slate-900 via-amber-900 to-slate-900">
+                <Navbar />
+                <AnimatedPage>
+                  <RecurringTasks />
+                </AnimatedPage>
+              </div>
+            } />
+          </>
         )}
+      </Routes>
+    </AnimatePresence>
+  );
+}
 
-        <Routes>
-          {/* Public Routes */}
-          <Route
-            path="/login"
-            element={
-              !isAuthenticated ?
-                <Login setIsAuthenticated={setIsAuthenticated} /> :
-                <Navigate to="/dashboard" replace />
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              !isAuthenticated ?
-                <Register setIsAuthenticated={setIsAuthenticated} /> :
-                <Navigate to="/dashboard" replace />
-            }
-          />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route path="/verify-email" element={<VerifyEmail />} />
-
-          {/* Protected Routes */}
-          <Route
-            path="/dashboard"
-            element={
-              <ProtectedRoute element={<Dashboard />} />
-            }
-          />
-          <Route
-            path="/create-task"
-            element={
-              <ProtectedRoute element={<CreateTask />} />
-            }
-          />
-          <Route
-            path="/availability"
-            element={
-              <ProtectedRoute element={<Availability />} />
-            }
-          />
-          <Route
-            path="/group-members"
-            element={
-              <ProtectedRoute element={<GroupMembers />} />
-            }
-          />
-          <Route
-            path="/join-group"
-            element={
-              <ProtectedRoute element={<JoinGroup />} />
-            }
-          />
-          <Route
-            path="/all-tasks"
-            element={
-              <ProtectedRoute element={<AllTasks />} />
-            }
-          />
-          <Route
-            path="/expenses"
-            element={
-              <ProtectedRoute element={<Expenses />} />
-            }
-          />
-          <Route
-            path="/settlement"
-            element={<ProtectedRoute element={<Settlement />} />}
-          />
-          <Route
-            path="/analytics"
-            element={<ProtectedRoute element={<Analytics />} />}
-          />
-          <Route
-            path="/ai-insights"
-            element={<ProtectedRoute element={<AIInsights />} />}
-          />
-          <Route path="/neural-ai" element={<NeuralNetworkDashboard />} />
-              <Route path="/communication" element={<Communication />} />
-            </Routes>
+function App() {
+  return (
+    <Router>
+      <div className="App">
+        <AnimatedRoutes />
       </div>
-      <ToastContainer />
     </Router>
   );
 }
