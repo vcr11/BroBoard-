@@ -13,32 +13,59 @@ const api = axios.create({
   },
 });
 
-// Token management with proper storage
-let authToken = null;
+// Token management with localStorage persistence
+const TOKEN_KEY = 'broboard_auth_token';
 
 export const setAuthToken = (token) => {
   if (token && token !== 'demo-token' && token.length > 10) {
-    authToken = token;
-    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+      api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    } catch (error) {
+      console.error('Failed to store token:', error);
+    }
   } else {
-    authToken = null;
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+    } catch (error) {
+      console.error('Failed to remove token:', error);
+    }
     delete api.defaults.headers.common['Authorization'];
   }
 };
 
-export const getAuthToken = () => authToken;
+export const getAuthToken = () => {
+  try {
+    const token = localStorage.getItem(TOKEN_KEY);
+    return token && token !== 'demo-token' && token.length > 10 ? token : null;
+  } catch (error) {
+    console.error('Failed to retrieve token:', error);
+    return null;
+  }
+};
 
 export const clearAuthToken = () => {
-  authToken = null;
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch (error) {
+    console.error('Failed to clear token:', error);
+  }
   delete api.defaults.headers.common['Authorization'];
 };
+
+// Initialize token on load
+const initToken = getAuthToken();
+if (initToken) {
+  api.defaults.headers.common['Authorization'] = `Bearer ${initToken}`;
+}
 
 // Request interceptor to ensure proper token handling
 api.interceptors.request.use(
   (config) => {
-    // Only add auth header if we have a valid token
-    if (authToken && authToken !== 'demo-token' && authToken.length > 10) {
-      config.headers.Authorization = `Bearer ${authToken}`;
+    // Get the latest token from storage
+    const currentToken = getAuthToken();
+    if (currentToken && currentToken !== 'demo-token' && currentToken.length > 10) {
+      config.headers.Authorization = `Bearer ${currentToken}`;
     }
     return config;
   },

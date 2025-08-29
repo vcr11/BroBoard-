@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api, { setAuthToken, clearAuthToken, getAuthToken } from '../api/api';
 
@@ -109,5 +108,3 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   );
 };
-
-export default AuthContext;
