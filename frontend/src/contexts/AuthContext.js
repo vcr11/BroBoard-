@@ -37,6 +37,8 @@ export const AuthProvider = ({ children }) => {
 
   const checkAuthStatus = async () => {
     try {
+      console.log('🔍 AuthContext checkAuthStatus - START');
+      
       // First, cleanup any invalid tokens
       const cleanupPerformed = cleanupInvalidTokens();
       if (cleanupPerformed) {
@@ -44,12 +46,25 @@ export const AuthProvider = ({ children }) => {
       }
       
       const savedToken = localStorage.getItem('token');
-      console.log('Checking token:', savedToken ? 'Token exists' : 'No token found');
+      console.log('🔍 AuthContext Debug:', {
+        hasToken: !!savedToken,
+        tokenPreview: savedToken ? `${savedToken.substring(0, 10)}...` : 'NO_TOKEN',
+        fullToken: savedToken, // Temporary for debugging
+        allLocalStorage: Object.keys(localStorage).reduce((acc, key) => {
+          acc[key] = localStorage.getItem(key);
+          return acc;
+        }, {}),
+        timestamp: new Date().toISOString()
+      });
       
       // Check for demo tokens and remove them
-      if (savedToken === 'demo-token' || savedToken === 'test-token') {
-        console.log('Demo/test token detected, clearing...');
+      if (savedToken === 'demo-token' || savedToken === 'test-token' || 
+          (savedToken && (savedToken.startsWith('demo-') || savedToken.startsWith('test-')))) {
+        console.error('🚨 DEMO TOKEN DETECTED IN AUTH CONTEXT:', savedToken);
+        console.log('🧹 Demo/test token detected, clearing...');
         localStorage.removeItem('token');
+        sessionStorage.removeItem('token');
+        clearAuthData();
         setLoading(false);
         return;
       }

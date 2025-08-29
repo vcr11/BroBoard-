@@ -21,31 +21,36 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
-    
-    if (token && token !== 'null' && token !== 'undefined' && token.trim() !== '') {
-      // Ensure token is properly formatted (3 parts separated by dots for JWT)
-      const tokenParts = token.split('.');
-      if (tokenParts.length === 3) {
-        // Additional validation - check if each part is valid base64
-        try {
-          atob(tokenParts[0]);
-          atob(tokenParts[1]);
-          // Third part is signature, don't need to decode
-          config.headers.Authorization = `Bearer ${token}`;
-          console.log('Adding valid token to request:', config.url);
-        } catch (error) {
-          console.warn('Token contains invalid base64, removing from storage:', error.message);
-          localStorage.removeItem('token');
-          window.dispatchEvent(new CustomEvent('tokenCleared'));
-        }
-      } else {
-        console.warn('Invalid token format detected, removing from storage. Token parts:', tokenParts.length, 'Token preview:', token.substring(0, 20) + '...');
-        localStorage.removeItem('token');
-        // Also clear from the context
-        window.dispatchEvent(new CustomEvent('tokenCleared'));
-      }
+
+    // COMPREHENSIVE DEBUG LOGGING
+    console.log('🔍 API Request Debug:', {
+      url: config.url,
+      method: config.method?.toUpperCase(),
+      hasToken: !!token,
+      tokenPreview: token ? `${token.substring(0, 10)}...` : 'NO_TOKEN',
+      fullToken: token, // Temporary for debugging
+      localStorage: Object.keys(localStorage).reduce((acc, key) => {
+        acc[key] = localStorage.getItem(key)?.substring(0, 20) + '...';
+        return acc;
+      }, {}),
+      timestamp: new Date().toISOString()
+    });
+
+    // Block demo tokens at the source
+    if (token && (token === 'demo-token' || token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-'))) {
+      console.error('🚨 DEMO TOKEN DETECTED IN API INTERCEPTOR:', token);
+      console.error('🧹 Clearing demo token immediately');
+      localStorage.removeItem('token');
+      sessionStorage.removeItem('token');
+      window.dispatchEvent(new CustomEvent('tokenCleared'));
+      return Promise.reject(new Error('Demo token blocked at request level'));
+    }
+
+    if (token) {
+      console.log('🔐 Adding token to request:', config.url);
+      config.headers.Authorization = `Bearer ${token}`;
     } else {
-      console.log('No token available for request:', config.url);
+      console.log('🔓 No token found for request:', config.url);
     }
     return config;
   },

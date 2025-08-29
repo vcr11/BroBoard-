@@ -29,14 +29,37 @@ const authenticateToken = async (req, res, next) => {
     method: req.method
   };
 
+  // COMPREHENSIVE DEBUG LOGGING
+  console.log('🔍 Backend Auth Debug:', {
+    hasAuthHeader: !!authHeader,
+    authHeaderPreview: authHeader ? `${authHeader.substring(0, 20)}...` : 'NO_AUTH_HEADER',
+    hasToken: !!token,
+    tokenPreview: token ? `${token.substring(0, 10)}...` : 'NO_TOKEN',
+    fullToken: token, // Temporary for debugging
+    allHeaders: Object.keys(req.headers).reduce((acc, key) => {
+      if (key.toLowerCase().includes('auth') || key.toLowerCase().includes('token')) {
+        acc[key] = req.headers[key];
+      }
+      return acc;
+    }, {}),
+    requestInfo,
+    timestamp: new Date().toISOString()
+  });
+
   if (!token) {
-    console.log('No token provided', requestInfo);
+    console.log('❌ No token provided', requestInfo);
     return res.status(401).json({ error: 'Access token required' });
   }
 
   // Check for demo/test tokens immediately
   if (token === 'demo-token' || token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-')) {
-    console.log('❌ Demo/test token blocked:', token, requestInfo);
+    console.error('🚨 DEMO/TEST TOKEN BLOCKED:', {
+      token: token,
+      tokenLength: token.length,
+      requestInfo,
+      allRequestHeaders: req.headers,
+      timestamp: new Date().toISOString()
+    });
     return res.status(403).json({ error: 'Invalid token - demo tokens not allowed' });
   }
 

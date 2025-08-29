@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import ErrorBoundary from './components/ErrorBoundary';
 import { AuthProvider } from './contexts/AuthContext';
 import { forceAuthReset } from './utils/authUtils';
+import { initStorageMonitor, logCurrentStorage } from './utils/storageMonitor'; // Import storage monitor
 
 // Loading component
 const LoadingSpinner = () => (
@@ -39,7 +40,10 @@ function App() {
   const clearDemoTokens = () => {
     console.log('🧹 Starting comprehensive demo token cleanup');
     let foundDemoData = false;
-    
+
+    // Log current storage before any potential clearing
+    logCurrentStorage();
+
     // Check all localStorage keys for demo/test data
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
@@ -52,24 +56,35 @@ function App() {
         value.includes('demo') ||
         value.includes('test')
       )) {
-        console.log('🧹 Found demo data:', key, '=', value);
+        console.log('❌ Found demo data:', key, '=', value);
         foundDemoData = true;
+        // Log specific problematic item
+        console.log(`😈 Potential demo token found: Key='${key}', Value='${value}'`);
       }
     }
-    
+
     if (foundDemoData) {
       console.log('🧹 Clearing ALL storage due to demo data');
       localStorage.clear();
       sessionStorage.clear();
+      console.log('✅ Storage cleared.');
+    } else {
+      console.log('✅ No demo data found to clear.');
     }
-    
+
     console.log('✅ Demo token cleanup completed');
   };
 
-  // Force clear all authentication data on app startup to prevent malformed token issues
+  // Main effect to manage auth and storage
   React.useEffect(() => {
+    console.log('🚀 App component mounted. Initializing cleanup and monitoring.');
     forceAuthReset(); // Keep existing auth reset
     clearDemoTokens(); // Add demo token cleanup
+    
+    // Initialize storage monitor for real-time logging
+    initStorageMonitor();
+    console.log('📦 Storage monitor initialized.');
+
   }, []);
 
   return (
