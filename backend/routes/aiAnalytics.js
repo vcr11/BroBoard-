@@ -286,20 +286,95 @@ router.get('/predict/tasks/:userId', auth, async (req, res) => {
       return res.json({ success: true, data: [] });
     }
 
-    // Analyze task patterns
-    const taskPatterns = await global.queryWithRetry(`
+    // Get task patterns for predictions
+    const taskQuery = `
       SELECT 
+        title,
+        description,
         priority,
-        category,
-        EXTRACT(DOW FROM created_at) as day_of_week,
-        COUNT(*) as frequency
+        assigned_to,
+        created_at,
+        due_date,
+        completed_at,
+        created_by
       FROM tasks 
       WHERE group_code = $1 
-        AND created_at >= NOW() - INTERVAL '30 days'
-      GROUP BY priority, category, EXTRACT(DOW FROM created_at)
-      ORDER BY frequency DESC
-      LIMIT 10
-    `, [groupCode]);
+      AND created_at >= NOW() - INTERVAL '3 months'
+      ORDER BY created_at DESC
+    `;
+
+    const taskResult = await global.queryWithRetry(taskQuery, [groupCode]);
+
+    // Generate predictions based on patterns
+    const predictions = [];
+
+    if (taskResult.rows.length > 0) {
+      // Analyze task patterns
+      const tasksByPriority = {};
+      const tasksByAssignee = {};
+      const tasksByKeyword = {};
+
+      taskResult.rows.forEach(task => {
+        // Group by priority
+        if (!tasksByPriority[task.priority]) {
+          tasksByPriority[task.priority] = [];
+        }
+        tasksByPriority[task.priority].push(task);
+
+        // Group by assignee
+        if (!tasksByAssignee[task.assigned_to]) {
+          tasksByAssignee[task.assigned_to] = [];
+        }
+        tasksByAssignee[task.assigned_to].push(task);
+
+        // Group by keywords in title/description
+        const keywords = (task.title + ' ' + (task.description || '')).toLowerCase().split(' ');
+        keywords.forEach(keyword => {
+          if (keyword.length > 3) { // Only meaningful keywords
+            if (!tasksByKeyword[keyword]) {
+              tasksByKeyword[keyword] = [];
+            }
+            tasksByKeyword[keyword].push(task);
+          }
+        });
+      });
+
+      // Generate priority-based predictions
+      Object.keys(tasksByPriority).forEach(priority => {
+        if (tasksByPriority[priority].length >= 3) {
+          predictions.push({
+            suggestion: `Consider focusing on ${priority} tasks, as they appear frequently in your recent activity.`,
+            confidence: Math.min(95, tasksByPriority[priority].length * 10),
+            priority: priority,
+            type: 'priority_pattern'
+          });
+        }
+      });
+
+      // Generate assignee-based predictions
+      Object.keys(tasksByAssignee).forEach(assigneeId => {
+        if (tasksByAssignee[assigneeId].length >= 4) {
+          predictions.push({
+            suggestion: `You've been assigned a significant number of tasks recently. Ensure proper time management.`,
+            confidence: Math.min(90, tasksByAssignee[assigneeId].length * 8),
+            assigned_to: assigneeId,
+            type: 'assignee_pattern'
+          });
+        }
+      });
+
+      // Generate keyword-based predictions
+      Object.keys(tasksByKeyword).forEach(keyword => {
+        if (tasksByKeyword[keyword].length >= 3) {
+          predictions.push({
+            suggestion: `Consider creating tasks related to "${keyword}" based on recent patterns`,
+            confidence: Math.min(85, tasksByKeyword[keyword].length * 12),
+            category: 'keyword_pattern',
+            type: 'keyword_pattern'
+          });
+        }
+      });
+    }
 
     // Get upcoming tasks that need attention
     const upcomingTasks = await global.queryWithRetry(`
@@ -311,15 +386,6 @@ router.get('/predict/tasks/:userId', auth, async (req, res) => {
       ORDER BY due_date ASC
       LIMIT 5
     `, [groupCode]);
-
-    // Generate AI predictions based on patterns
-    const predictions = taskPatterns.rows.map(pattern => ({
-      type: 'task_suggestion',
-      priority: pattern.priority,
-      category: pattern.category || 'general',
-      confidence: Math.min(pattern.frequency * 10, 95),
-      suggestion: `Based on your patterns, consider scheduling ${pattern.category || 'general'} tasks on ${getDayName(pattern.day_of_week)}s`
-    }));
 
     res.json({
       success: true,
