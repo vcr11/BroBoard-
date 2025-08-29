@@ -32,9 +32,40 @@ function Dashboard() {
   }, []);
 
   useEffect(() => {
-    fetchUserData();
-    fetchTasks();
+    initializeDashboard();
   }, []);
+
+  const initializeDashboard = async () => {
+    try {
+      // Get user from localStorage first
+      const userData = localStorage.getItem('user');
+      if (userData) {
+        const parsedUser = JSON.parse(userData);
+        setUser(parsedUser);
+        console.log('📊 Dashboard user data:', parsedUser);
+      }
+
+      // Fetch fresh user data from API to ensure group info is current
+      try {
+        const userResponse = await userAPI.getMe();
+        if (userResponse.data.success && userResponse.data.user) {
+          const freshUser = userResponse.data.user;
+          setUser(freshUser);
+          // Update localStorage with fresh data
+          localStorage.setItem('user', JSON.stringify(freshUser));
+          console.log('📊 Updated user data:', freshUser);
+        }
+      } catch (userError) {
+        console.warn('Could not fetch fresh user data:', userError);
+      }
+
+      // Fetch tasks
+      await fetchTasks();
+    } catch (error) {
+      console.error('❌ Error initializing dashboard:', error);
+      setError('Failed to initialize dashboard');
+    }
+  };
 
   // Update widgets when tasks change
   useEffect(() => {
@@ -90,12 +121,12 @@ function Dashboard() {
 
   const fetchTasks = async () => {
     try {
-      console.log('📋 Fetching user tasks...');
+      console.log('📊 Fetching user tasks...');
       const response = await taskAPI.getMyTasks();
-      console.log('✅ Tasks fetched:', response.data);
 
       const userTasks = response.data.tasks || [];
       console.log('📊 Number of tasks:', userTasks.length);
+      console.log('📊 Task data:', userTasks);
       setTasks(userTasks);
     } catch (error) {
       console.error('❌ Error fetching tasks:', error);

@@ -197,27 +197,40 @@ router.get('/verify', protect, async (req, res) => {
   }
 });
 
-// Get current user profile
+// @desc    Get current user profile
+// @route   GET /api/auth/me
 router.get('/me', protect, async (req, res) => {
   try {
-    const user = await User.findById(req.user.id);
+    const userId = req.user.id || req.user._id;
+    const user = await User.findById(userId);
+
     if (!user) {
-      return res.status(404).json({ success: false, message: 'User not found' });
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
     }
+
+    // Don't send password
+    const { password, ...userWithoutPassword } = user;
+
+    // Ensure group_code is available as both groupCode and group_code
+    const userData = {
+      ...userWithoutPassword,
+      groupCode: user.group_code,
+      group_code: user.group_code
+    };
 
     res.json({
       success: true,
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        groupCode: user.groupCode,
-        createdAt: user.createdAt
-      }
+      user: userData
     });
   } catch (error) {
-    console.error('Get user profile error:', error);
-    res.status(500).json({ success: false, message: 'Server error' });
+    console.error('Get profile error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error'
+    });
   }
 });
 
