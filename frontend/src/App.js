@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -47,19 +46,8 @@ const PublicRoute = ({ children }) => {
   return !isAuthenticated ? children : <Navigate to="/dashboard" replace />;
 };
 
-function App() {
-  return (
-    <AuthProvider>
-      <Router>
-        <div className="App min-h-screen bg-gray-900">
-          <AppContent />
-        </div>
-      </Router>
-    </AuthProvider>
-  );
-}
-
-function AppContent() {
+// Inner app component that uses Auth context
+const AppContent = () => {
   const { isAuthenticated } = useAuth();
 
   return (
@@ -141,6 +129,18 @@ function AppContent() {
         } />
       </Routes>
     </>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <Router>
+        <div className="App min-h-screen bg-gray-900">
+          <AppContent />
+        </div>
+      </Router>
+    </AuthProvider>
   );
 }
 
