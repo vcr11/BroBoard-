@@ -10,24 +10,29 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
       setLoading(true);
       const token = localStorage.getItem('authToken');
 
-      const response = await fetch(`${config.API_BASE_URL}/ai-analytics/predict/tasks/${userId}`, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      // Fetch both predictions and comprehensive AI data
+      const [predictionResponse, comprehensiveResponse] = await Promise.all([
+        fetch(`${config.API_BASE_URL}/ai-analytics/predict/tasks/${userId}`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        }),
+        fetch(`${config.API_BASE_URL}/ai-analytics/comprehensive/month`, {
+          headers: { 'Authorization': `Bearer ${token}` }
+        })
+      ]);
 
-      if (response.ok) {
-        const data = await response.json();
-        setSuggestions(generateTaskSuggestions(data.data));
-      }
+      const predictionData = predictionResponse.ok ? await predictionResponse.json() : null;
+      const comprehensiveData = comprehensiveResponse.ok ? await comprehensiveResponse.json() : null;
+
+      setSuggestions(generateTaskSuggestions(predictionData?.data, comprehensiveData?.data));
     } catch (error) {
       console.error('Error fetching AI task suggestions:', error);
+      setSuggestions(generateFallbackSuggestions());
     } finally {
       setLoading(false);
     }
   }, [userId]);
 
-  const generateTaskSuggestions = (predictionData) => {
+  const generateTaskSuggestions = (predictionData, comprehensiveData) => {
     const baseSuggestions = [
       {
         title: 'Clean Kitchen',
@@ -35,7 +40,8 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
         priority: 'high',
         estimatedTime: 45,
         aiReason: 'High-priority task matching your cleaning performance history',
-        icon: '🍳'
+        icon: '🍳',
+        category: 'cleaning'
       },
       {
         title: 'Organize Living Room',
@@ -43,7 +49,8 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
         priority: 'medium',
         estimatedTime: 30,
         aiReason: 'Suggested based on your weekend availability pattern',
-        icon: '🛋️'
+        icon: '🛋️',
+        category: 'organization'
       },
       {
         title: 'Take Out Trash',
@@ -51,7 +58,8 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
         priority: 'medium',
         estimatedTime: 15,
         aiReason: 'Quick task suitable for your current workload',
-        icon: '🗑️'
+        icon: '🗑️',
+        category: 'maintenance'
       },
       {
         title: 'Do Laundry',
@@ -59,18 +67,70 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
         priority: 'low',
         estimatedTime: 120,
         aiReason: 'Long-term task fitting your schedule preferences',
-        icon: '👕'
+        icon: '👕',
+        category: 'cleaning'
+      },
+      {
+        title: 'Grocery Shopping',
+        description: 'Buy weekly groceries and household supplies',
+        priority: 'high',
+        estimatedTime: 60,
+        aiReason: 'Essential task for household maintenance',
+        icon: '🛒',
+        category: 'shopping'
+      },
+      {
+        title: 'Check Smoke Detectors',
+        description: 'Test smoke detectors and replace batteries',
+        priority: 'high',
+        estimatedTime: 30,
+        aiReason: 'Safety-critical maintenance task',
+        icon: '🚨',
+        category: 'maintenance'
       }
     ];
 
-    // Add timing suggestions based on AI prediction
-    if (predictionData.suggestion) {
+    // Enhance suggestions with AI data
+    if (predictionData?.suggestion) {
       baseSuggestions.forEach(suggestion => {
         suggestion.timingSuggestion = predictionData.suggestion;
       });
     }
 
+    // Add insights from comprehensive data
+    if (comprehensiveData?.expenses?.patterns?.byCategory) {
+      const topSpendingCategory = Object.entries(comprehensiveData.expenses.patterns.byCategory)
+        .sort(([,a], [,b]) => b - a)[0];
+      
+      if (topSpendingCategory?.[0] === 'groceries') {
+        baseSuggestions.find(s => s.category === 'shopping').aiReason = 
+          'High grocery spending detected - consider bulk buying';
+      }
+    }
+
+    if (comprehensiveData?.tasks?.completionRate < 70) {
+      baseSuggestions.forEach(suggestion => {
+        if (suggestion.priority === 'high') {
+          suggestion.aiReason += ' (Focus on high-priority to improve completion rate)';
+        }
+      });
+    }
+
     return baseSuggestions;
+  };
+
+  const generateFallbackSuggestions = () => {
+    return [
+      {
+        title: 'Quick Clean',
+        description: 'Light cleaning and tidying up',
+        priority: 'medium',
+        estimatedTime: 30,
+        aiReason: 'General maintenance task',
+        icon: '🧹',
+        category: 'cleaning'
+      }
+    ];
   };
 
   useEffect(() => {

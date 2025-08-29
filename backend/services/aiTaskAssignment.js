@@ -2,16 +2,18 @@
 class AITaskAssignmentService {
   constructor() {
     this.skillPreferences = {
-      'cleaning': ['kitchen', 'bathroom', 'living room', 'clean', 'wash', 'scrub', 'mop'],
-      'maintenance': ['repair', 'fix', 'replace', 'maintenance', 'check'],
-      'shopping': ['groceries', 'household items', 'buy', 'shop', 'purchase'],
-      'organization': ['declutter', 'organize', 'sort', 'arrange', 'tidy']
+      'cleaning': ['kitchen', 'bathroom', 'living room', 'clean', 'wash', 'scrub', 'mop', 'vacuum', 'dust'],
+      'maintenance': ['repair', 'fix', 'replace', 'maintenance', 'check', 'install', 'setup'],
+      'shopping': ['groceries', 'household items', 'buy', 'shop', 'purchase', 'store', 'market'],
+      'organization': ['declutter', 'organize', 'sort', 'arrange', 'tidy', 'filing', 'storage'],
+      'cooking': ['cook', 'meal', 'dinner', 'lunch', 'breakfast', 'food', 'kitchen'],
+      'outdoor': ['garden', 'lawn', 'yard', 'outdoor', 'trash', 'recycling']
     };
   }
 
-  // Analyze user performance history
   async analyzeUserPerformance(userId, timeRange = 30) {
     try {
+      const pool = require('../models/database');
       const query = `
         SELECT 
           COUNT(*) as total_tasks,
@@ -25,14 +27,14 @@ class AITaskAssignmentService {
         GROUP BY assigned_to
       `;
       
-      const result = await global.pool.query(query, [userId]);
+      const result = await pool.query(query, [userId]);
       
       if (result.rows.length === 0) {
         return {
           completionRate: 0,
           avgCompletionTime: 24,
           preferredTaskTypes: [],
-          reliabilityScore: 70 // Give new users a fair chance
+          reliabilityScore: 70
         };
       }
       
@@ -57,20 +59,13 @@ class AITaskAssignmentService {
     }
   }
 
-  // Extract task categories from task titles using basic NLP
   extractTaskTypes(taskTitles) {
     const categories = {};
-    const keywords = {
-      'cleaning': ['clean', 'wash', 'scrub', 'mop', 'vacuum', 'dust', 'kitchen', 'bathroom'],
-      'maintenance': ['fix', 'repair', 'replace', 'maintenance', 'check'],
-      'shopping': ['buy', 'shop', 'groceries', 'purchase', 'get'],
-      'organization': ['organize', 'sort', 'arrange', 'declutter', 'tidy']
-    };
-
+    
     taskTitles.forEach(title => {
       if (!title) return;
       const lowerTitle = title.toLowerCase();
-      Object.entries(keywords).forEach(([category, words]) => {
+      Object.entries(this.skillPreferences).forEach(([category, words]) => {
         if (words.some(word => lowerTitle.includes(word))) {
           categories[category] = (categories[category] || 0) + 1;
         }
@@ -83,9 +78,9 @@ class AITaskAssignmentService {
       .slice(0, 3);
   }
 
-  // Calculate workload balance
   async calculateWorkloadBalance(groupCode) {
     try {
+      const pool = require('../models/database');
       const query = `
         SELECT 
           u.id,
@@ -100,7 +95,7 @@ class AITaskAssignmentService {
         GROUP BY u.id, u.name
       `;
       
-      const result = await global.pool.query(query, [groupCode]);
+      const result = await pool.query(query, [groupCode]);
       
       return result.rows.map(row => ({
         userId: row.id,
@@ -116,27 +111,21 @@ class AITaskAssignmentService {
     }
   }
 
-  // AI-powered task assignment
   async assignTaskIntelligently(task, groupMembers, availabilityData) {
     try {
       console.log('🤖 Starting intelligent task assignment for:', task.title);
-      console.log('👥 Group members:', groupMembers.map(m => m.name));
       
       const scores = [];
+      const workloadData = await this.calculateWorkloadBalance(task.groupCode);
       
       for (const member of groupMembers) {
         const performance = await this.analyzeUserPerformance(member.id);
-        const workload = await this.calculateWorkloadBalance(task.groupCode);
-        const memberWorkload = workload.find(w => w.userId === member.id) || { workloadScore: 0 };
+        const memberWorkload = workloadData.find(w => w.userId === member.id) || { workloadScore: 0 };
         
-        // Calculate availability score
         const availability = availabilityData[member.id];
         const availabilityScore = this.calculateAvailabilityScore(availability);
-        
-        // Calculate skill match score
         const skillScore = this.calculateSkillMatch(task.title, performance.preferredTaskTypes);
         
-        // Calculate final score with balanced weights
         const finalScore = 
           (performance.reliabilityScore * 0.25) +
           (availabilityScore * 0.30) +
@@ -154,11 +143,8 @@ class AITaskAssignmentService {
             workloadBalance: 100 - Math.min(100, memberWorkload.workloadScore * 10)
           }
         });
-        
-        console.log(`📊 ${member.name}: Score ${finalScore.toFixed(1)} (R:${performance.reliabilityScore}, A:${availabilityScore}, S:${skillScore}, W:${100 - Math.min(100, memberWorkload.workloadScore * 10)})`);
       }
       
-      // Sort by score and return best match
       scores.sort((a, b) => b.score - a.score);
       
       return {
@@ -169,7 +155,6 @@ class AITaskAssignmentService {
       
     } catch (error) {
       console.error('Error in AI task assignment:', error);
-      // Return first member as fallback
       return { 
         assignedTo: {
           userId: groupMembers[0]?.id,
@@ -184,7 +169,7 @@ class AITaskAssignmentService {
 
   calculateAvailabilityScore(availability) {
     if (!availability || !availability.availability_data) {
-      return 60; // Default score for users without availability data
+      return 60;
     }
     
     let availabilityData = availability.availability_data;
@@ -208,8 +193,7 @@ class AITaskAssignmentService {
       }
     });
     
-    // Calculate score: at least 30 for having some availability, up to 100 for full availability
-    const maxSlots = 21; // 7 days * 3 slots
+    const maxSlots = 21;
     const baseScore = availableSlots > 0 ? 30 : 20;
     const additionalScore = (availableSlots / maxSlots) * 70;
     
@@ -220,14 +204,12 @@ class AITaskAssignmentService {
     if (!taskTitle) return 50;
     
     const lowerTitle = taskTitle.toLowerCase();
-    let matchScore = 30; // Base score
+    let matchScore = 30;
     
-    // Check direct keyword matches
     Object.entries(this.skillPreferences).forEach(([category, keywords]) => {
       const hasMatch = keywords.some(keyword => lowerTitle.includes(keyword));
       if (hasMatch) {
         matchScore += 25;
-        // Bonus if it's in user's preferred types
         if (preferredTypes.includes(category)) {
           matchScore += 15;
         }
@@ -264,9 +246,9 @@ class AITaskAssignmentService {
     return `Assigned to ${assignment.name} based on: ${reasons.join(', ')}`;
   }
 
-  // Predict optimal task timing
   async predictOptimalTiming(userId, taskType) {
     try {
+      const pool = require('../models/database');
       const query = `
         SELECT 
           EXTRACT(HOUR FROM created_at) as hour,
@@ -282,7 +264,7 @@ class AITaskAssignmentService {
         LIMIT 3
       `;
       
-      const result = await global.pool.query(query, [userId]);
+      const result = await pool.query(query, [userId]);
       
       if (result.rows.length > 0) {
         const bestTimes = result.rows.map(row => ({
@@ -306,6 +288,79 @@ class AITaskAssignmentService {
       console.error('Error predicting optimal timing:', error);
       return { recommendedTimes: [], suggestion: "Unable to predict optimal timing" };
     }
+  }
+
+  // New method: Generate smart task recommendations
+  async generateTaskRecommendations(groupCode, userId) {
+    try {
+      const pool = require('../models/database');
+      
+      // Get user's task history and preferences
+      const userHistory = await this.analyzeUserPerformance(userId, 60);
+      
+      // Get group's common tasks
+      const commonTasksQuery = `
+        SELECT title, COUNT(*) as frequency
+        FROM tasks t
+        JOIN users u ON t.assigned_to = u.id
+        WHERE u.group_code = $1
+        AND t.created_at >= NOW() - INTERVAL '90 days'
+        GROUP BY title
+        ORDER BY frequency DESC
+        LIMIT 10
+      `;
+      
+      const commonTasks = await pool.query(commonTasksQuery, [groupCode]);
+      
+      // Generate personalized recommendations
+      const recommendations = [];
+      
+      userHistory.preferredTaskTypes.forEach(category => {
+        const taskSuggestions = this.generateTaskSuggestionsForCategory(category);
+        recommendations.push(...taskSuggestions);
+      });
+      
+      return {
+        personalizedTasks: recommendations.slice(0, 5),
+        commonTasks: commonTasks.rows,
+        userPreferences: userHistory.preferredTaskTypes
+      };
+      
+    } catch (error) {
+      console.error('Error generating task recommendations:', error);
+      return {
+        personalizedTasks: [],
+        commonTasks: [],
+        userPreferences: []
+      };
+    }
+  }
+
+  generateTaskSuggestionsForCategory(category) {
+    const suggestions = {
+      'cleaning': [
+        { title: 'Clean Kitchen', description: 'Deep clean kitchen surfaces and appliances', priority: 'high' },
+        { title: 'Vacuum Living Room', description: 'Vacuum carpets and clean furniture', priority: 'medium' },
+        { title: 'Clean Bathroom', description: 'Scrub bathroom surfaces and restock supplies', priority: 'high' }
+      ],
+      'maintenance': [
+        { title: 'Check Smoke Detectors', description: 'Test and replace batteries if needed', priority: 'high' },
+        { title: 'Inspect HVAC Filter', description: 'Check and replace air filter', priority: 'medium' },
+        { title: 'Check Plumbing', description: 'Look for leaks and issues', priority: 'low' }
+      ],
+      'shopping': [
+        { title: 'Grocery Shopping', description: 'Buy weekly groceries and household items', priority: 'high' },
+        { title: 'Pharmacy Run', description: 'Pick up medications and health supplies', priority: 'medium' },
+        { title: 'Hardware Store', description: 'Get maintenance and repair supplies', priority: 'low' }
+      ],
+      'organization': [
+        { title: 'Organize Closet', description: 'Sort and organize bedroom closets', priority: 'low' },
+        { title: 'File Documents', description: 'Organize important papers and documents', priority: 'medium' },
+        { title: 'Declutter Living Space', description: 'Remove unnecessary items and organize', priority: 'medium' }
+      ]
+    };
+    
+    return suggestions[category] || [];
   }
 }
 

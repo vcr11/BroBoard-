@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import config from '../config/config';
+import AIDashboard from '../components/AIDashboard';
 
 function AIInsights() {
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('month');
+  const [activeView, setActiveView] = useState('dashboard');
 
   const fetchAIInsights = useCallback(async () => {
 
@@ -85,6 +87,10 @@ function AIInsights() {
     );
   }
 
+  if (activeView === 'dashboard') {
+    return <AIDashboard />;
+  }
+
   return (
     <div className="min-h-screen bg-gray-900 p-6">
       <div className="max-w-6xl mx-auto">
@@ -94,6 +100,29 @@ function AIInsights() {
               🤖 AI Insights Dashboard
             </h1>
             <p className="text-gray-400 mt-2">Intelligent analysis of your household data</p>
+          </div>
+
+          <div className="flex items-center space-x-4">
+            <button
+              onClick={() => setActiveView('dashboard')}
+              className={`px-4 py-2 rounded-lg transition-colors ${
+                activeView === 'dashboard' 
+                  ? 'bg-purple-600 text-white' 
+                  : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+              }`}
+            >
+              🎛️ AI Dashboard
+            </button>
+            <button
+              onClick={() => setActiveView('detailed')}
+              className={`px-4 py-2 rounded-lg transition-colors ${
+                activeView === 'detailed' 
+                  ? 'bg-purple-600 text-white' 
+                  : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
+              }`}
+            >
+              📊 Detailed View
+            </button>
           </div>
 
           <select

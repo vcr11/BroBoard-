@@ -191,10 +191,8 @@ function generateCrossDomainInsights(expenseData, taskData) {
 
 async function generatePredictions(groupCode, expenseData, taskData) {
   try {
-    // Simple prediction algorithm
     const avgMonthlySpending = expenseData.totalSpending || 0;
-    const projectedSpending = avgMonthlySpending * 1.1; // 10% increase prediction
-    
+    const projectedSpending = avgMonthlySpending * 1.1;
     const taskEfficiency = Math.min(95, (taskData.completionRate || 0) + 5);
     
     return {
@@ -217,8 +215,6 @@ async function generatePredictions(groupCode, expenseData, taskData) {
 }
 
 // Routes
-
-// Comprehensive AI analysis endpoint
 router.get('/comprehensive/:timeRange', protect, async (req, res) => {
   try {
     const { timeRange } = req.params;
@@ -233,7 +229,6 @@ router.get('/comprehensive/:timeRange', protect, async (req, res) => {
 
     const days = timeRangeMap[timeRange] || 30;
 
-    // Get analytics data
     const [expenseAnalysis, taskAnalysis, taskDistribution, expenseDistribution] = await Promise.all([
       getExpenseAnalytics(user.group_code, days),
       getTaskAnalytics(user.group_code, days),
@@ -241,7 +236,6 @@ router.get('/comprehensive/:timeRange', protect, async (req, res) => {
       calculateExpenseDistribution(user.group_code)
     ]);
 
-    // Generate insights
     const crossDomainInsights = generateCrossDomainInsights(expenseAnalysis, taskAnalysis);
     const predictions = await generatePredictions(user.group_code, expenseAnalysis, taskAnalysis);
 
@@ -270,7 +264,6 @@ router.get('/comprehensive/:timeRange', protect, async (req, res) => {
   }
 });
 
-// Harmony score endpoint
 router.get('/harmony-score', protect, async (req, res) => {
   try {
     const user = req.user;
@@ -280,7 +273,6 @@ router.get('/harmony-score', protect, async (req, res) => {
       calculateExpenseDistribution(user.group_code)
     ]);
 
-    // Calculate harmony score based on distribution balance
     const taskValues = Object.values(taskDistribution).map(t => t.total);
     const expenseValues = Object.values(expenseDistribution);
     
@@ -305,7 +297,7 @@ router.get('/harmony-score', protect, async (req, res) => {
         breakdown: {
           taskBalance: Math.max(0, 100 - taskVariance),
           expenseBalance: Math.max(0, 100 - expenseVariance),
-          productivity: 75 // Default value
+          productivity: 75
         },
         recommendations: [
           overallScore < 70 ? 'Focus on better task and expense distribution' : 'Great team harmony!',
@@ -324,12 +316,10 @@ router.get('/harmony-score', protect, async (req, res) => {
   }
 });
 
-// Task performance prediction endpoint
 router.get('/predict/tasks/:userId', protect, async (req, res) => {
   try {
     const { userId } = req.params;
     
-    // Simple prediction for now
     const prediction = {
       optimalTime: 'morning',
       confidence: 0.85,
@@ -350,6 +340,121 @@ router.get('/predict/tasks/:userId', protect, async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Failed to predict task performance'
+    });
+  }
+});
+
+// New AI-powered smart task assignment endpoint
+router.post('/assign-task', protect, async (req, res) => {
+  try {
+    const { taskTitle, taskDescription, priority, dueDate } = req.body;
+    const user = req.user;
+
+    // Get group members
+    const groupResult = await pool.query(
+      'SELECT id, name FROM users WHERE group_code = $1',
+      [user.group_code]
+    );
+
+    if (groupResult.rows.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'No group members found'
+      });
+    }
+
+    // Get availability data for all members
+    const availabilityResult = await pool.query(
+      'SELECT user_id, availability_data FROM availability WHERE user_id = ANY($1)',
+      [groupResult.rows.map(u => u.id)]
+    );
+
+    const availabilityData = {};
+    availabilityResult.rows.forEach(row => {
+      availabilityData[row.user_id] = {
+        availability_data: row.availability_data
+      };
+    });
+
+    // Use AI task assignment service
+    const aiTaskAssignment = require('../services/aiTaskAssignment');
+    const assignment = await aiTaskAssignment.assignTaskIntelligently(
+      { title: taskTitle, groupCode: user.group_code },
+      groupResult.rows,
+      availabilityData
+    );
+
+    res.json({
+      success: true,
+      data: {
+        assignedTo: assignment.assignedTo,
+        reasoning: assignment.reasoning,
+        allScores: assignment.allScores
+      }
+    });
+
+  } catch (error) {
+    console.error('Error in AI task assignment:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to assign task using AI'
+    });
+  }
+});
+
+// Expense pattern analysis endpoint
+router.get('/expense-patterns/:timeRange', protect, async (req, res) => {
+  try {
+    const { timeRange } = req.params;
+    const user = req.user;
+    
+    const timeRangeMap = {
+      'week': 7,
+      'month': 30,
+      'quarter': 90,
+      'year': 365
+    };
+
+    const days = timeRangeMap[timeRange] || 30;
+    const aiExpenseService = require('../services/aiExpenseService');
+    
+    const analysis = await aiExpenseService.analyzeSpendingPatternsFromDB(user.group_code, days);
+
+    res.json({
+      success: true,
+      data: analysis
+    });
+
+  } catch (error) {
+    console.error('Error analyzing expense patterns:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to analyze expense patterns'
+    });
+  }
+});
+
+// Smart budget recommendations
+router.get('/budget-recommendations', protect, async (req, res) => {
+  try {
+    const user = req.user;
+    const aiExpenseService = require('../services/aiExpenseService');
+    
+    const recommendations = await aiExpenseService.generateExpenseRecommendations(user.group_code);
+
+    res.json({
+      success: true,
+      data: {
+        recommendations,
+        generatedAt: new Date().toISOString()
+      }
+    });
+
+  } catch (error) {
+    console.error('Error generating budget recommendations:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate budget recommendations'
     });
   }
 });

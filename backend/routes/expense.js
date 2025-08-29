@@ -78,14 +78,14 @@ router.get('/', protect, async (req, res) => {
   try {
     const user = req.user;
     console.log('📊 Getting expenses for user:', user.id, 'group:', user.group_code);
-    
+
     if (!user.group_code) {
       return res.status(400).json({
         success: false,
         error: 'User is not part of any group'
       });
     }
-    
+
     const expenses = await Expense.findByGroupCode(user.group_code);
     console.log('📊 Found expenses:', expenses.length);
 
@@ -109,14 +109,14 @@ router.get('/balances', protect, async (req, res) => {
   try {
     const user = req.user;
     console.log('💰 Getting balances for user:', user.id, 'group:', user.group_code);
-    
+
     if (!user.group_code) {
       return res.status(400).json({
         success: false,
         error: 'User is not part of any group'
       });
     }
-    
+
     const balances = await Expense.getGroupBalances(user.group_code);
     console.log('💰 Calculated balances:', Object.keys(balances).length, 'users');
 
@@ -319,18 +319,45 @@ router.post('/categorize', protect, async (req, res) => {
     if (!description) {
       return res.status(400).json({
         success: false,
-        error: 'Description is required for categorization'
+        error: 'Description is required'
       });
     }
 
-    const categorization = AIExpenseService.categorizeExpense(description, amount || 0);
+    const category = AIExpenseService.categorizeExpense(description);
+
+    // Get additional AI insights for the expense
+    const insights = [];
+    const numericAmount = parseFloat(amount);
+
+    if (numericAmount > 100) {
+      insights.push({
+        type: 'high_amount',
+        message: `This is a high amount for ${category}. Consider if this is necessary.`,
+        severity: 'warning'
+      });
+    }
+
+    if (category === 'entertainment' && numericAmount > 50) {
+      insights.push({
+        type: 'entertainment_spending',
+        message: 'Entertainment expenses are adding up. Consider setting a monthly limit.',
+        severity: 'info'
+      });
+    }
 
     res.json({
       success: true,
-      data: categorization
+      data: {
+        suggestedCategory: category,
+        confidence: 0.85,
+        alternatives: ['other'],
+        insights: insights,
+        recommendation: `Categorized as '${category}' based on AI analysis`
+      }
     });
+
   } catch (error) {
-    console.error('Error in expense categorization:', error);
+    console.error('Error categorizing expense:', error);
     res.status(500).json({
       success: false,
       error: 'Failed to categorize expense'
@@ -421,7 +448,7 @@ router.get('/budgets', protect, async (req, res) => {
 router.post('/budgets', protect, async (req, res) => {
   try {
     const { category, amount, period } = req.body;
-    
+
     res.json({
       success: true,
       message: 'Budget created successfully'
