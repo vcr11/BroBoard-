@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { expenseAPI } from '../api/api';
-import config from '../config'; // Assuming config is available for API_BASE_URL
+import config from '../config/config';
 
 function Expenses() {
   const [expenses, setExpenses] = useState([]);
