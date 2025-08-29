@@ -8,7 +8,7 @@ channel = "stable-25_05"
 run = ["sh", "-c", "node index.js"]
 
 [workflows]
-runButton = "Start BroBoard App Fixed"
+runButton = "BroBoard Full Stack"
 
 [[workflows.workflow]]
 name = "Run Backend Server"
@@ -131,6 +131,19 @@ args = "cd frontend && npm install"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd frontend && npm run build"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend && npm install && node server.js"
+
+[[workflows.workflow]]
+name = "BroBoard Full Stack"
+author = 46978082
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm install && npm run build"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
