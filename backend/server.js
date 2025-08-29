@@ -195,6 +195,13 @@ app.get('/', (req, res) => {
     console.log('⚠️ Frontend build not found at:', indexPath);
     console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
     console.log('📁 Current directory contents:', fs.readdirSync(__dirname));
+    
+    // Try to check if frontend directory exists
+    const frontendDir = path.join(__dirname, '../frontend');
+    console.log('📁 Frontend directory exists:', fs.existsSync(frontendDir));
+    if (fs.existsSync(frontendDir)) {
+      console.log('📁 Frontend directory contents:', fs.readdirSync(frontendDir));
+    }
 
     return res.status(503).send(`
       <html>
@@ -202,6 +209,7 @@ app.get('/', (req, res) => {
         <body style="font-family: Arial; text-align: center; padding: 50px; background: #1f2937; color: white;">
           <h1>🚧 BroBoard is Building...</h1>
           <p>The frontend is being compiled. Please wait a moment and refresh.</p>
+          <p style="font-size: 14px; color: #9CA3AF;">Build path: ${indexPath}</p>
           <button onclick="window.location.reload()" style="padding: 10px 20px; background: #059669; color: white; border: none; border-radius: 5px; cursor: pointer;">
             Refresh Page
           </button>
