@@ -62,8 +62,29 @@ const pool = new Pool({
   createRetryIntervalMillis: 200, // Retry creating connection every 200ms
 });
 
-// Make pool available globally for models
+// Database query wrapper with automatic reconnection
+const queryWithRetry = async (text, params, retries = 3) => {
+  for (let i = 0; i < retries; i++) {
+    try {
+      const result = await pool.query(text, params);
+      return result;
+    } catch (error) {
+      console.log(`Database query attempt ${i + 1} failed:`, error.message);
+      
+      // If it's a connection error and we have retries left, wait and try again
+      if ((error.code === '57P01' || error.message?.includes('terminating connection')) && i < retries - 1) {
+        console.log(`🔄 Retrying query in 2 seconds... (${i + 1}/${retries})`);
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        continue;
+      }
+      throw error;
+    }
+  }
+};
+
+// Make pool and query wrapper available globally for models
 global.pool = pool;
+global.queryWithRetry = queryWithRetry;
 
 // Test database connection with better error handling
 const testConnection = async (maxRetries = 3) => {
@@ -165,12 +186,21 @@ console.log('✅ API routes mounted successfully');
 
 
 // Health check endpoint
-app.get('/api/health', (req, res) => {
+app.get('/api/health', async (req, res) => {
+  let dbStatus = 'disconnected';
+  try {
+    const result = await pool.query('SELECT NOW()');
+    dbStatus = 'connected';
+  } catch (error) {
+    console.log('Database health check failed:', error.message);
+    dbStatus = 'error: ' + error.message;
+  }
+
   res.json({ 
     success: true, 
     message: 'Server is running',
     timestamp: new Date().toISOString(),
-    database: global.pool ? 'connected' : 'disconnected'
+    database: dbStatus
   });
 });
 
@@ -343,7 +373,7 @@ const startServer = async () => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 BroBoard Server running on port ${PORT}`);
       console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
-      console.log(`🔗 Access your app at: https://${PORT}-${process.env.REPL_SLUG || 'app'}.${process.env.REPL_OWNER || 'user'}.replit.dev`);
+      console.log(`🔗 Access your app at: https://${PORT}-workspace.${process.env.REPL_OWNER || 'user'}.replit.dev`);
 
       if (!connectionSuccessful) {
         console.log('⚠️ Note: Some features may not work until database connection is established');
@@ -384,8 +414,7 @@ process.on('uncaughtException', (err) => {
   // If it's a database connection error, handle it gracefully
   if (err.code === '57P01' || err.message?.includes('terminating connection')) {
     console.log('🔄 Database connection interrupted (Neon compute sleep), will reconnect on next query');
-    // Clear any stale connections
-    pool.on('error', () => {}); // Prevent further error propagation
+    // Don't exit the process, let the pool handle reconnection
     return;
   }
 

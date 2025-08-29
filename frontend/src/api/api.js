@@ -1,14 +1,11 @@
 import axios from 'axios';
 
-// Base API configuration
-const API_BASE_URL = process.env.REACT_APP_API_URL || 
-  (window.location.hostname.includes('replit.dev')
-    ? `${window.location.protocol}//${window.location.host}/api`
-    : 'http://localhost:3000/api'
-  );
+// Always use relative URL for API calls since backend serves frontend
+const API_BASE_URL = '/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
