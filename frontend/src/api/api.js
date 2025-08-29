@@ -119,15 +119,7 @@ const taskAPI = {
   updateTaskStatus: (taskId, status) => api.patch(`/tasks/${taskId}/status`, { status }),
 
   // Assign existing tasks
-  assignExistingTasks: async () => {
-    try {
-      const response = await api.post('/assign-tasks/existing');
-      return response;
-    } catch (error) {
-      console.error('Error in assignExistingTasks:', error);
-      throw error;
-    }
-  },
+  assignExistingTasks: () => api.post('/assign-tasks'),
 
   // Enhanced Task API with analytics
   getTaskAnalytics: (timeRange) => api.get(`/tasks/analytics/${timeRange}`)
