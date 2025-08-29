@@ -5,6 +5,10 @@ import { useAppContext } from '../App';
 
 function AIInsights() {
   const context = useAppContext();
+  const [insights, setInsights] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [timeRange, setTimeRange] = useState('month');
+  const [activeView, setActiveView] = useState('dashboard');
 
   // Handle missing context gracefully
   if (!context) {
@@ -16,10 +20,6 @@ function AIInsights() {
   }
 
   const { user } = context;
-  const [insights, setInsights] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [timeRange, setTimeRange] = useState('month');
-  const [activeView, setActiveView] = useState('dashboard');
 
   const fetchAIInsights = useCallback(async () => {
     try {

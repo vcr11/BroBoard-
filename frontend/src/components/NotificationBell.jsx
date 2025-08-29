@@ -4,6 +4,8 @@ import { useAppContext } from '../App';
 
 const NotificationBell = () => {
   const context = useAppContext();
+  const [isOpen, setIsOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   // Return null if context is not available
   if (!context) {
@@ -11,8 +13,6 @@ const NotificationBell = () => {
   }
 
   const { notifications = [], setNotifications = () => {} } = context;
-  const [isOpen, setIsOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
     // Mock notifications for now
