@@ -21,6 +21,15 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
+    
+    // Immediately reject demo/test tokens
+    if (token && (token === 'demo-token' || token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-'))) {
+      console.warn('🚫 Demo token detected in request interceptor, clearing storage');
+      localStorage.removeItem('token');
+      window.dispatchEvent(new CustomEvent('tokenCleared'));
+      return config; // Return config without auth header
+    }
+    
     if (token && token !== 'null' && token !== 'undefined' && token.trim() !== '') {
       // Ensure token is properly formatted (3 parts separated by dots for JWT)
       const tokenParts = token.split('.');

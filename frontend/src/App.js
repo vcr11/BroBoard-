@@ -35,9 +35,20 @@ const JoinGroup = React.lazy(() => import('./pages/JoinGroup'));
 
 // Main App component
 function App() {
+  // Immediate demo token cleanup
+  const clearDemoTokens = () => {
+    const token = localStorage.getItem('token');
+    if (token && (token === 'demo-token' || token === 'test-token' || token.startsWith('demo-') || token.startsWith('test-'))) {
+      console.log('🧹 Clearing demo token on app startup:', token);
+      localStorage.removeItem('token');
+      localStorage.clear(); // Clear everything to be safe
+    }
+  };
+
   // Force clear all authentication data on app startup to prevent malformed token issues
   React.useEffect(() => {
-    forceAuthReset();
+    forceAuthReset(); // Keep existing auth reset
+    clearDemoTokens(); // Add demo token cleanup
   }, []);
 
   return (
