@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -25,17 +26,15 @@ const ProtectedRoute = ({ children }) => {
 
 // Component to handle routing logic within AuthProvider
 const AppContent = () => {
-  const authContext = useAuth();
+  const { user, loading } = useAuth();
 
-  if (!authContext) {
-    return <div>Loading authentication...</div>;
-  }
-
-  const { user, loading } = authContext;
-
-  // Optionally, you can show a loading indicator if auth state is not ready
+  // Show loading indicator if auth state is not ready
   if (loading) {
-    return <div>Loading...</div>;
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
   }
 
   return (
@@ -128,7 +127,7 @@ const AppContent = () => {
           </ProtectedRoute>
         } />
 
-        <Route path="/group" element={
+        <Route path="/group-members" element={
           <ProtectedRoute>
             <div>
               <Navbar />
@@ -136,14 +135,10 @@ const AppContent = () => {
             </div>
           </ProtectedRoute>
         } />
-
-        {/* Fallback route */}
-        <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </div>
   );
-}
-
+};
 
 function App() {
   console.log('✅ React app initialized successfully');
