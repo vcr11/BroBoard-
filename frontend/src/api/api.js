@@ -200,11 +200,6 @@ const userAPI = {
   getProfile: () => api.get('/auth/profile')
 };
 
-// Helper function to get token
-const getToken = () => {
-  return localStorage.getItem('token');
-};
-
 // Export all APIs
 export {
   authAPI,

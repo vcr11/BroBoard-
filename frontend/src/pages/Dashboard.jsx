@@ -33,7 +33,7 @@ function Dashboard() {
 
   useEffect(() => {
     initializeDashboard();
-  }, []);
+  }, [initializeDashboard]);
 
   const initializeDashboard = async () => {
     try {
