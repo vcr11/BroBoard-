@@ -1,4 +1,5 @@
-import React, { createContext, useContext } from 'react';
+
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
@@ -23,31 +24,121 @@ import Budget from './pages/Budget';
 import RecurringTasks from './pages/RecurringTasks';
 import './index.css';
 
-// Create app context with default values
-const AppContext = createContext(null);
+// Default context values
+const defaultContextValue = {
+  user: null,
+  setUser: () => {},
+  theme: 'dark',
+  setTheme: () => {},
+  notifications: [],
+  setNotifications: () => {},
+  isInitialized: false
+};
 
-// Custom hook to use app context safely
+// Create app context with default values
+const AppContext = createContext(defaultContextValue);
+
+// Custom hook to use app context safely with comprehensive error handling
 export const useAppContext = () => {
-  const context = useContext(AppContext);
-  if (!context) {
-    // Return default values if context is null
-    return {
-      user: null,
-      setUser: () => {},
-      theme: 'dark',
-      setTheme: () => {},
-      notifications: [],
-      setNotifications: () => {}
-    };
+  try {
+    const context = useContext(AppContext);
+    
+    // Always return a valid object, even if context is null
+    if (!context) {
+      console.warn('useAppContext called outside of AppContext.Provider, using default values');
+      return defaultContextValue;
+    }
+    
+    return context;
+  } catch (error) {
+    console.error('Error in useAppContext:', error);
+    return defaultContextValue;
   }
-  return context;
+};
+
+// Context Provider Component
+const AppContextProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [theme, setTheme] = useState('dark');
+  const [notifications, setNotifications] = useState([]);
+  const [isInitialized, setIsInitialized] = useState(false);
+
+  // Initialize context on mount
+  useEffect(() => {
+    try {
+      // Check for stored user data
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        const userData = JSON.parse(storedUser);
+        setUser(userData);
+      }
+      
+      // Check for stored theme
+      const storedTheme = localStorage.getItem('theme');
+      if (storedTheme) {
+        setTheme(storedTheme);
+      }
+      
+      setIsInitialized(true);
+    } catch (error) {
+      console.error('Error initializing app context:', error);
+      setIsInitialized(true); // Still mark as initialized to prevent infinite loading
+    }
+  }, []);
+
+  const contextValue = useMemo(() => ({
+    user,
+    setUser: (newUser) => {
+      try {
+        setUser(newUser);
+        if (newUser) {
+          localStorage.setItem('user', JSON.stringify(newUser));
+        } else {
+          localStorage.removeItem('user');
+        }
+      } catch (error) {
+        console.error('Error setting user:', error);
+      }
+    },
+    theme,
+    setTheme: (newTheme) => {
+      try {
+        setTheme(newTheme);
+        localStorage.setItem('theme', newTheme);
+      } catch (error) {
+        console.error('Error setting theme:', error);
+      }
+    },
+    notifications,
+    setNotifications: (newNotifications) => {
+      try {
+        if (typeof newNotifications === 'function') {
+          setNotifications(prev => {
+            const result = newNotifications(prev || []);
+            return Array.isArray(result) ? result : [];
+          });
+        } else {
+          setNotifications(Array.isArray(newNotifications) ? newNotifications : []);
+        }
+      } catch (error) {
+        console.error('Error setting notifications:', error);
+      }
+    },
+    isInitialized
+  }), [user, theme, notifications, isInitialized]);
+
+  return (
+    <AppContext.Provider value={contextValue}>
+      {children}
+    </AppContext.Provider>
+  );
 };
 
 // Error boundary component
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false, error: null, errorInfo: null };
   }
 
   static getDerivedStateFromError(error) {
@@ -56,22 +147,34 @@ class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('React Error Boundary caught an error:', error, errorInfo);
+    this.setState({ errorInfo });
   }
 
   render() {
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
-          <div className="glass-card p-8 max-w-md text-center">
-            <h1 className="text-2xl font-bold text-red-500 mb-4">⚠️ App Error</h1>
-            <p className="text-gray-600 mb-4">Something went wrong with the application.</p>
-            <p className="text-sm text-gray-500 mb-6">{this.state.error?.message}</p>
-            <button 
-              onClick={() => window.location.reload()}
-              className="btn-primary"
-            >
-              Reload App
-            </button>
+          <div className="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl p-8 max-w-md text-center">
+            <h1 className="text-2xl font-bold text-red-400 mb-4">⚠️ App Error</h1>
+            <p className="text-gray-300 mb-4">Something went wrong with the application.</p>
+            <p className="text-sm text-gray-400 mb-6">{this.state.error?.message}</p>
+            <div className="space-y-2">
+              <button 
+                onClick={() => window.location.reload()}
+                className="w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors"
+              >
+                Reload App
+              </button>
+              <button 
+                onClick={() => {
+                  localStorage.clear();
+                  window.location.reload();
+                }}
+                className="w-full bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors text-sm"
+              >
+                Clear Data & Reload
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -96,10 +199,28 @@ function AnimatedPage({ children }) {
   );
 }
 
+// Loading component
+function AppLoading() {
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+      <div className="text-center">
+        <div className="animate-spin w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full mx-auto mb-4"></div>
+        <div className="text-white text-lg font-semibold">Loading BroBoard...</div>
+        <div className="text-purple-300 text-sm mt-2">Initializing your workspace</div>
+      </div>
+    </div>
+  );
+}
+
 // Main routing component
 function AppRoutes() {
   const location = useLocation();
+  const { isInitialized } = useAppContext();
   const token = localStorage.getItem('authToken');
+
+  if (!isInitialized) {
+    return <AppLoading />;
+  }
 
   return (
     <AnimatePresence mode="wait">
@@ -268,28 +389,15 @@ function AppRoutes() {
 }
 
 function App() {
-  const [user, setUser] = React.useState(null);
-  const [theme, setTheme] = React.useState('dark');
-  const [notifications, setNotifications] = React.useState([]);
-
-  const contextValue = React.useMemo(() => ({
-    user: user || null,
-    setUser: setUser || (() => {}),
-    theme: theme || 'dark',
-    setTheme: setTheme || (() => {}),
-    notifications: notifications || [],
-    setNotifications: setNotifications || (() => {})
-  }), [user, theme, notifications]);
-
   return (
     <ErrorBoundary>
-      <AppContext.Provider value={contextValue}>
+      <AppContextProvider>
         <Router>
           <div className="App">
             <AppRoutes />
           </div>
         </Router>
-      </AppContext.Provider>
+      </AppContextProvider>
     </ErrorBoundary>
   );
 }
