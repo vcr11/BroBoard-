@@ -1,4 +1,3 @@
-
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
@@ -148,16 +147,18 @@ router.post('/login', async (req, res) => {
     }
 
     // Generate JWT token
-    const token = generateToken(user.id || user._id);
+    const jwtSecret = process.env.JWT_SECRET || 'temporary-dev-secret-please-add-real-secret';
+    const token = jwt.sign({ id: user.id }, jwtSecret, { expiresIn: '30d' });
 
-    console.log('✅ User logged in successfully:', email);
+    console.log('✅ Login successful for user:', user.email);
+    console.log('🔑 Token generated successfully');
 
-    res.status(200).json({
+    res.json({
       success: true,
       message: 'Login successful',
       token,
       user: {
-        id: user.id || user._id,
+        id: user.id,
         name: user.name,
         email: user.email,
         groupCode: user.group_code

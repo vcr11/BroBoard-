@@ -4,9 +4,6 @@ const dotenv = require('dotenv');
 const path = require('path');
 const fs = require('fs');
 const morgan = require('morgan'); // Imported morgan for logging
-const helmet = require('helmet');
-const compression = require('compression');
-// const Database = require('@replit/database'); // Imported Database - Replaced with pg
 const multer = require('multer'); // Added multer
 
 // Import pg for PostgreSQL
@@ -104,14 +101,6 @@ if (!process.env.JWT_SECRET) {
 
 // 🔧 Middleware
 
-// Security middleware
-app.use(helmet({
-  crossOriginEmbedderPolicy: false // Required for Replit
-}));
-
-// Compression middleware
-app.use(compression());
-
 // Initialize app without rate limiting
 
 app.use(cors({
@@ -149,6 +138,9 @@ const upload = multer({
 // Debug middleware to log all API requests
 app.use('/api/*', (req, res, next) => {
   console.log(`📡 API Request: ${req.method} ${req.path}`, req.headers.authorization ? 'with auth' : 'no auth');
+  if (req.body && Object.keys(req.body).length > 0) {
+    console.log('📦 Request body:', req.body);
+  }
   next();
 });
 
