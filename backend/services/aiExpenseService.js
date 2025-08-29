@@ -1,285 +1,258 @@
-
 class AIExpenseService {
-  constructor() {
-    this.categoryKeywords = {
-      groceries: ['grocery', 'food', 'supermarket', 'walmart', 'costco', 'trader joe', 'whole foods', 'safeway'],
-      utilities: ['electric', 'gas', 'water', 'internet', 'phone', 'cable', 'utility', 'pge', 'comcast'],
-      transportation: ['gas', 'uber', 'lyft', 'bus', 'train', 'parking', 'metro', 'taxi'],
-      entertainment: ['movie', 'netflix', 'spotify', 'game', 'concert', 'bar', 'restaurant'],
-      healthcare: ['pharmacy', 'doctor', 'hospital', 'medical', 'dental', 'cvs', 'walgreens'],
-      shopping: ['amazon', 'target', 'mall', 'store', 'clothing', 'shoes'],
-      rent: ['rent', 'mortgage', 'housing'],
-      other: []
-    };
-  }
-
-  categorizeExpense(description) {
-    const desc = description.toLowerCase();
-    
-    for (const [category, keywords] of Object.entries(this.categoryKeywords)) {
-      if (keywords.some(keyword => desc.includes(keyword))) {
-        return category;
-      }
+  static categorizeExpense(description) {
+    if (!description || typeof description !== 'string') {
+      return 'other';
     }
-    
+
+    const desc = description.toLowerCase();
+
+    // Food & Dining
+    if (desc.includes('restaurant') || desc.includes('food') || desc.includes('grocery') || 
+        desc.includes('dining') || desc.includes('lunch') || desc.includes('dinner') ||
+        desc.includes('breakfast') || desc.includes('coffee') || desc.includes('pizza') ||
+        desc.includes('mcdonalds') || desc.includes('subway') || desc.includes('starbucks') ||
+        desc.includes('supermarket') || desc.includes('market')) {
+      return 'food';
+    }
+
+    // Transportation
+    if (desc.includes('gas') || desc.includes('fuel') || desc.includes('uber') || 
+        desc.includes('lyft') || desc.includes('taxi') || desc.includes('bus') ||
+        desc.includes('train') || desc.includes('parking') || desc.includes('metro') ||
+        desc.includes('transport')) {
+      return 'transportation';
+    }
+
+    // Utilities
+    if (desc.includes('electric') || desc.includes('water') || desc.includes('internet') ||
+        desc.includes('phone') || desc.includes('utility') || desc.includes('bill') ||
+        desc.includes('rent') || desc.includes('mortgage') || desc.includes('heating') ||
+        desc.includes('cooling')) {
+      return 'utilities';
+    }
+
+    // Entertainment
+    if (desc.includes('movie') || desc.includes('cinema') || desc.includes('netflix') ||
+        desc.includes('spotify') || desc.includes('game') || desc.includes('entertainment') ||
+        desc.includes('concert') || desc.includes('theater') || desc.includes('club') ||
+        desc.includes('bar') || desc.includes('party')) {
+      return 'entertainment';
+    }
+
+    // Shopping
+    if (desc.includes('amazon') || desc.includes('store') || desc.includes('shop') ||
+        desc.includes('clothes') || desc.includes('clothing') || desc.includes('mall') ||
+        desc.includes('purchase') || desc.includes('buy')) {
+      return 'shopping';
+    }
+
+    // Health & Medical
+    if (desc.includes('doctor') || desc.includes('hospital') || desc.includes('medical') ||
+        desc.includes('pharmacy') || desc.includes('medicine') || desc.includes('health') ||
+        desc.includes('dental') || desc.includes('clinic')) {
+      return 'health';
+    }
+
     return 'other';
   }
 
-  analyzeSpendingPatterns(expenses) {
-    const analysis = {
-      totalSpent: 0,
-      categoryBreakdown: {},
-      monthlyTrends: {},
-      insights: [],
-      recommendations: []
-    };
-
-    // Calculate totals and breakdowns
-    expenses.forEach(expense => {
-      const amount = parseFloat(expense.amount);
-      const category = this.categorizeExpense(expense.description);
-      
-      analysis.totalSpent += amount;
-      
-      if (!analysis.categoryBreakdown[category]) {
-        analysis.categoryBreakdown[category] = 0;
-      }
-      analysis.categoryBreakdown[category] += amount;
-    });
-
-    // Generate insights
-    analysis.insights = this.generateInsights(analysis);
-    analysis.recommendations = this.generateRecommendations(analysis);
-
-    return analysis;
-  }
-
-  generateInsights(analysis) {
-    const insights = [];
-    const { categoryBreakdown, totalSpent } = analysis;
-
-    // High spending categories
-    Object.entries(categoryBreakdown).forEach(([category, amount]) => {
-      const percentage = (amount / totalSpent) * 100;
-      
-      if (percentage > 30) {
-        insights.push({
-          type: 'high_spending',
-          category,
-          message: `${category} accounts for ${percentage.toFixed(1)}% of total spending`,
-          severity: 'warning'
-        });
-      }
-    });
-
-    // Spending anomalies
-    const avgCategorySpending = totalSpent / Object.keys(categoryBreakdown).length;
-    Object.entries(categoryBreakdown).forEach(([category, amount]) => {
-      if (amount > avgCategorySpending * 2) {
-        insights.push({
-          type: 'anomaly',
-          category,
-          message: `Unusually high spending in ${category}: $${amount.toFixed(2)}`,
-          severity: 'info'
-        });
-      }
-    });
-
-    return insights;
-  }
-
-  generateRecommendations(analysis) {
-    const recommendations = [];
-    const { categoryBreakdown, totalSpent } = analysis;
-
-    // Budget recommendations
-    Object.entries(categoryBreakdown).forEach(([category, amount]) => {
-      const percentage = (amount / totalSpent) * 100;
-      
-      if (category === 'entertainment' && percentage > 20) {
-        recommendations.push({
-          type: 'budget_optimization',
-          category,
-          message: `Consider reducing entertainment spending by 10-15%`,
-          currentAmount: amount,
-          suggestedAmount: amount * 0.85,
-          potentialSavings: amount * 0.15
-        });
-      }
-      
-      if (category === 'groceries' && percentage > 25) {
-        recommendations.push({
-          type: 'budget_optimization',
-          category,
-          message: `Try meal planning and bulk buying to reduce grocery costs`,
-          currentAmount: amount,
-          suggestedAmount: amount * 0.9,
-          potentialSavings: amount * 0.1
-        });
-      }
-    });
-
-    return recommendations;
-  }
-
-  detectSpendingAnomalies(data) {
-    const anomalies = [];
-    const categoryAverages = {};
-    
-    // Calculate average spending per category
-    data.forEach(row => {
-      const category = row.category;
-      const amount = parseFloat(row.avg_amount);
-      
-      if (!categoryAverages[category]) {
-        categoryAverages[category] = { total: 0, count: 0, amounts: [] };
-      }
-      
-      categoryAverages[category].total += amount;
-      categoryAverages[category].count += 1;
-      categoryAverages[category].amounts.push(amount);
-    });
-    
-    // Detect unusual spending
-    Object.entries(categoryAverages).forEach(([category, data]) => {
-      const avg = data.total / data.count;
-      const sortedAmounts = data.amounts.sort((a, b) => b - a);
-      const highest = sortedAmounts[0];
-      
-      if (highest > avg * 2.5) { // 250% above average
-        anomalies.push({
-          type: 'unusual_spending',
-          category,
-          message: `Unusually high ${category} expense: $${highest.toFixed(2)} (avg: $${avg.toFixed(2)})`,
-          severity: 'warning'
-        });
-      }
-    });
-    
-    return anomalies;
-  }
-
-  predictFutureSpending(historicalData, timeframe = 'month') {
-    // Simple trend-based prediction
-    if (historicalData.length < 2) {
-      return { prediction: 0, confidence: 'low' };
-    }
-
-    const totalSpending = historicalData.reduce((sum, expense) => sum + parseFloat(expense.amount), 0);
-    const avgMonthlySpending = totalSpending / (historicalData.length / 30); // Assuming daily data
-
-    let multiplier = 1;
-    if (timeframe === 'week') multiplier = 0.25;
-    if (timeframe === 'quarter') multiplier = 3;
-    if (timeframe === 'year') multiplier = 12;
-
-    return {
-      prediction: avgMonthlySpending * multiplier,
-      confidence: historicalData.length > 90 ? 'high' : 'medium',
-      trend: this.calculateTrend(historicalData)
-    };
-  }
-
-  calculateTrend(data) {
-    if (data.length < 7) return 'stable';
-    
-    const recent = data.slice(-7).reduce((sum, exp) => sum + parseFloat(exp.amount), 0);
-    const previous = data.slice(-14, -7).reduce((sum, exp) => sum + parseFloat(exp.amount), 0);
-    
-    const change = ((recent - previous) / previous) * 100;
-    
-    if (change > 10) return 'increasing';
-    if (change < -10) return 'decreasing';
-    return 'stable';
-  }
-
-  // Method used by aiAnalytics route for database queries
-  async analyzeSpendingPatternsFromDB(groupCode, days = 30) {
+  static async analyzeSpendingPatternsFromDB(groupCode, days = 30) {
     try {
       const pool = require('../models/database');
+
       const result = await pool.query(`
         SELECT 
-          e.id,
+          e.category,
           e.amount,
           e.description,
-          e.category,
           e.created_at,
           u.name as payer_name
         FROM expenses e
         JOIN users u ON e.payer_id = u.id
-        WHERE u.group_code = $1
+        WHERE u.group_code = $1 
         AND e.created_at >= NOW() - INTERVAL '${days} days'
         ORDER BY e.created_at DESC
       `, [groupCode]);
 
       const expenses = result.rows;
       const analysis = this.analyzeSpendingPatterns(expenses);
-      
-      return {
-        ...analysis,
-        patterns: {
-          byCategory: analysis.categoryBreakdown,
-          trends: this.calculateTrend(expenses)
-        },
-        anomalies: this.detectSpendingAnomalies(expenses),
-        predictions: this.predictFutureSpending(expenses)
-      };
+
+      return analysis;
     } catch (error) {
-      console.error('Error analyzing spending patterns:', error);
+      console.error('Error analyzing spending patterns from DB:', error);
       return {
-        totalSpent: 0,
-        categoryBreakdown: {},
-        insights: [],
-        recommendations: [],
-        patterns: { byCategory: {} },
-        anomalies: [],
-        predictions: { prediction: 0, confidence: 'low' }
+        patterns: {},
+        insights: [{
+          type: 'error',
+          message: 'Failed to analyze spending patterns',
+          severity: 'error'
+        }],
+        predictions: {},
+        anomalies: []
       };
     }
   }
 
-  // Method used by expense routes
-  async generateExpenseRecommendations(groupCode) {
+  static analyzeSpendingPatterns(expenses) {
+    const patterns = {};
+    const insights = [];
+    const anomalies = [];
+
+    if (!expenses || expenses.length === 0) {
+      return {
+        patterns,
+        insights: [{
+          type: 'no_data',
+          message: 'No expense data available for analysis',
+          severity: 'info'
+        }],
+        predictions: {},
+        anomalies
+      };
+    }
+
+    // Analyze spending by category
+    expenses.forEach(expense => {
+      const category = expense.category || 'other';
+      const amount = parseFloat(expense.amount) || 0;
+
+      if (!patterns[category]) {
+        patterns[category] = {
+          total: 0,
+          count: 0,
+          average: 0,
+          transactions: []
+        };
+      }
+
+      patterns[category].total += amount;
+      patterns[category].count += 1;
+      patterns[category].transactions.push({
+        amount,
+        date: expense.created_at,
+        description: expense.description
+      });
+    });
+
+    // Calculate averages
+    Object.keys(patterns).forEach(category => {
+      patterns[category].average = patterns[category].count > 0 ? patterns[category].total / patterns[category].count : 0;
+    });
+
+    // Generate insights
+    const totalSpending = Object.values(patterns).reduce((sum, pattern) => sum + pattern.total, 0);
+    const avgDailySpending = totalSpending / 30; // Assuming data is for the last 30 days
+
+    if (totalSpending > 1000) {
+      insights.push({
+        type: 'high_spending',
+        message: `High spending detected: $${totalSpending.toFixed(2)} in the last 30 days`,
+        severity: 'warning'
+      });
+    }
+
+    if (avgDailySpending > 50) {
+      insights.push({
+        type: 'daily_spending',
+        message: `Average daily spending is $${avgDailySpending.toFixed(2)}`,
+        severity: 'info'
+      });
+    }
+
+    // Find top spending category
+    const sortedCategories = Object.entries(patterns).sort((a, b) => b[1].total - a[1].total);
+    const topCategory = sortedCategories.length > 0 ? sortedCategories[0] : null;
+
+    if (topCategory) {
+      insights.push({
+        type: 'top_category',
+        message: `Highest spending category: ${topCategory[0]} ($${topCategory[1].total.toFixed(2)})`,
+        severity: 'info'
+      });
+    }
+
+    // Detect anomalies (unusually high expenses)
+    expenses.forEach(expense => {
+      const amount = parseFloat(expense.amount) || 0;
+      const category = expense.category || 'other';
+      const categoryPattern = patterns[category];
+
+      if (categoryPattern && amount > (categoryPattern.average * 3)) {
+        anomalies.push({
+          type: 'unusual_expense',
+          message: `Unusually high ${category} expense: $${amount.toFixed(2)} (${expense.description})`,
+          severity: 'warning',
+          amount,
+          category,
+          description: expense.description
+        });
+      }
+    });
+
+    // Generate predictions
+    const predictions = {
+      nextMonthSpending: totalSpending * 1.05, // 5% increase prediction
+      topCategories: sortedCategories
+        .slice(0, 3)
+        .map(([category, data]) => ({
+          category,
+          predictedAmount: data.total * 1.05,
+          confidence: 0.75
+        }))
+    };
+
+    return {
+      patterns,
+      insights,
+      predictions,
+      anomalies,
+      totalSpending,
+      avgDailySpending
+    };
+  }
+
+  static async generateExpenseRecommendations(groupCode) {
     try {
       const analysis = await this.analyzeSpendingPatternsFromDB(groupCode, 30);
-      return analysis.recommendations;
+      const recommendations = [];
+
+      // Budget recommendations based on spending patterns
+      Object.entries(analysis.patterns).forEach(([category, data]) => {
+        if (data.total > 300) {
+          recommendations.push({
+            type: 'budget_limit',
+            category,
+            message: `Consider setting a monthly budget of $${(data.total * 0.9).toFixed(2)} for ${category}`,
+            currentAmount: data.total,
+            suggestedAmount: data.total * 0.9,
+            priority: 'medium'
+          });
+        }
+      });
+
+      // General recommendations
+      if (analysis.totalSpending > 1000) {
+        recommendations.push({
+          type: 'general',
+          message: 'Consider reviewing your spending habits to identify potential savings',
+          priority: 'high'
+        });
+      }
+
+      if (analysis.anomalies.length > 0) {
+        recommendations.push({
+          type: 'anomaly_review',
+          message: `Review ${analysis.anomalies.length} unusual expenses detected this month`,
+          priority: 'medium'
+        });
+      }
+
+      return recommendations;
     } catch (error) {
       console.error('Error generating expense recommendations:', error);
       return [];
     }
   }
-
-  // Method used by expense routes  
-  async processReceiptData(receiptText) {
-    // Simple receipt processing simulation
-    const lines = receiptText.split('\n').filter(line => line.trim());
-    const items = [];
-    let total = 0;
-
-    for (const line of lines) {
-      // Look for price patterns like $XX.XX or XX.XX
-      const priceMatch = line.match(/\$?(\d+\.\d{2})/);
-      if (priceMatch) {
-        const amount = parseFloat(priceMatch[1]);
-        const itemName = line.replace(priceMatch[0], '').trim();
-        
-        if (itemName && amount > 0) {
-          items.push({
-            name: itemName,
-            amount: amount,
-            category: this.categorizeExpense(itemName)
-          });
-          total += amount;
-        }
-      }
-    }
-
-    return {
-      items,
-      total,
-      suggestedCategory: items.length > 0 ? items[0].category : 'other'
-    };
-  }
 }
 
-module.exports = new AIExpenseService();
+module.exports = AIExpenseService;
