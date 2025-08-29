@@ -6,19 +6,12 @@ const AIInsights = () => {
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const authContext = useAuth();
-  const { user } = authContext;
+  const { user, isAuthenticated, token } = useAuth();
 
   // Function to fetch insights, memoized or stable reference needed for dependency array
   const fetchInsights = React.useCallback(async () => {
-    if (!authContext) {
+    if (!isAuthenticated || !user || !token) {
       setError('Authentication required');
-      setLoading(false);
-      return;
-    }
-
-    if (!user) {
-      setError('User not authenticated');
       setLoading(false);
       return;
     }
@@ -52,20 +45,11 @@ const AIInsights = () => {
     } finally {
       setLoading(false);
     }
-  }, [authContext, user]); // Include dependencies of fetchInsights
+  }, [isAuthenticated, user, token]);
 
   useEffect(() => {
     fetchInsights();
-  }, [fetchInsights]); // Add fetchInsights to dependency array
-
-  // Handle missing context gracefully
-  if (!authContext) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-xl">Authentication required. Please log in.</div>
-      </div>
-    );
-  }
+  }, [fetchInsights]);
 
   const generateCombinedInsights = (expenseData, taskData) => {
     const insights = [];

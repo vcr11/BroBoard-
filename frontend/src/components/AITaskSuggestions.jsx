@@ -307,7 +307,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
 
       return matchesSearch && matchesCategory;
     });
-  }, [suggestions, searchInput, category, searchQuery, selectedCategory]);
+  }, [suggestions, searchInput, category]);
 
 
   if (loading) {
