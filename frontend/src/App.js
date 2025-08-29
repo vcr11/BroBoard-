@@ -20,6 +20,7 @@ import RecurringTasks from './pages/RecurringTasks';
 import './index.css';
 import { ToastContainer } from 'react-toastify'; // Import ToastContainer
 import 'react-toastify/dist/ReactToastify.css'; // Import Toastify CSS
+import NeuralNetworkDashboard from './components/NeuralNetworkDashboard';
 
 // Helper component for protected routes
 const ProtectedRoute = ({ element }) => {
@@ -211,23 +212,9 @@ function App() {
             path="/ai-insights"
             element={<ProtectedRoute element={<AIInsights />} />}
           />
-          <Route
-            path="/budget"
-            element={<ProtectedRoute element={<Budget />} />}
-          />
-          <Route
-            path="/recurring-tasks"
-            element={<ProtectedRoute element={<RecurringTasks />} />}
-          />
-
-          {/* Default redirect */}
-          <Route
-            path="/"
-            element={
-              <Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />
-            }
-          />
-        </Routes>
+          <Route path="/neural-ai" element={<NeuralNetworkDashboard />} />
+              <Route path="/communication" element={<Communication />} />
+            </Routes>
       </div>
       <ToastContainer />
     </Router>

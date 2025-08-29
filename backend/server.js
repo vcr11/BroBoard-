@@ -183,9 +183,10 @@ app.use('/api/announcements', authenticateToken, require('./routes/announcements
 app.use('/api/analytics', authenticateToken, require('./routes/analytics')); // Assuming analyticsRoutes is defined here
 app.use('/api/recurring-tasks', authenticateToken, recurringTaskRoutes);
 app.use('/api/assign-tasks', require('./routes/assignTasks'));
-const aiAnalyticsRouter = require('./routes/aiAnalytics');
+const aiAnalyticsRoutes = require('./routes/aiAnalytics');
+const aiAgentsRoutes = require('./routes/aiAgents');
 const assignTasksRouter = require('./routes/assignTasks');
-app.use('/api/ai-analytics', authenticateToken, aiAnalyticsRouter);
+app.use('/api/ai-analytics', authenticateToken, aiAnalyticsRoutes);
 app.use('/api/assign-tasks', assignTasksRouter);
 console.log('✅ API routes mounted successfully');
 
@@ -383,39 +384,50 @@ async function initializeDatabase() {
 
 // 🚀 Start Server with Database
 const startServer = async () => {
+  console.log('🚀 Starting BroBoard Server...');
+
+  // Test database connection
+  console.log('🔍 Testing PostgreSQL database connection...');
   try {
-    // Test database connection first
-    const connectionSuccessful = await testConnection();
+    await pool.query('SELECT 1');
+    console.log('✅ Database connection successful!');
+  } catch (error) {
+    console.error('❌ Database connection failed:', error.message);
+    console.log('⚠️  Server will continue but database operations may fail');
+  }
+
+  // Initialize Neural Network Service
+  console.log('🧠 Initializing AI services...');
+  try {
+    const NeuralNetworkService = require('./services/neuralNetworkService');
+    await NeuralNetworkService.initialize();
+    console.log('✅ Neural Network Service initialized!');
+  } catch (error) {
+    console.error('⚠️ Neural Network Service initialization failed:', error.message);
+    console.log('📝 AI will fall back to rule-based systems');
+  }
+
+  // Test database connection first
+  const connectionSuccessful = await testConnection();
+
+  if (!connectionSuccessful) {
+    console.log('⚠️ Starting server without database connection...');
+    console.log('🔄 Database operations will be retried automatically');
+  } else {
+    // Initialize database tables only if connection is successful
+    console.log('🔧 Initializing database tables...');
+    await initializeDatabase();
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`🚀 BroBoard Server running on port ${PORT}`);
+    console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
+    console.log(`🔗 Access your app at: https://${PORT}-workspace.${process.env.REPL_OWNER || 'user'}.replit.dev`);
 
     if (!connectionSuccessful) {
-      console.log('⚠️ Starting server without database connection...');
-      console.log('🔄 Database operations will be retried automatically');
-    } else {
-      // Initialize database tables only if connection is successful
-      console.log('🔧 Initializing database tables...');
-      await initializeDatabase();
+      console.log('⚠️ Note: Some features may not work until database connection is established');
     }
-
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`🚀 BroBoard Server running on port ${PORT}`);
-      console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
-      console.log(`🔗 Access your app at: https://${PORT}-workspace.${process.env.REPL_OWNER || 'user'}.replit.dev`);
-
-      if (!connectionSuccessful) {
-        console.log('⚠️ Note: Some features may not work until database connection is established');
-      }
-    });
-  } catch (error) {
-    console.error('❌ Failed to start server:', error);
-
-    // Start server anyway but with limited functionality
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`🚀 BroBoard Server running on port ${PORT} (Limited mode)`);
-      console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
-      console.log(`🔗 Access your app at: https://${PORT}-${process.env.REPL_SLUG || 'app'}.${process.env.REPL_OWNER || 'user'}.replit.dev`);
-      console.log('⚠️ Database connection failed - some features may not work');
-    });
-  }
+  });
 };
 
 // Graceful shutdown

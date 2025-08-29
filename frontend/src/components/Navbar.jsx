@@ -108,6 +108,12 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
               <RouterLink to="/group-members" className="text-gray-300 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">
                 Group
               </RouterLink>
+              <RouterLink to="/ai-insights" className="text-white hover:text-purple-300 transition-colors">
+              🤖 AI Insights
+            </RouterLink>
+            <RouterLink to="/neural-ai" className="text-white hover:text-purple-300 transition-colors">
+              🧠 Neural AI
+            </RouterLink>
             </div>
           </div>
 
@@ -198,6 +204,12 @@ function Navbar({ isAuthenticated, setIsAuthenticated, onLogout }) {
           >
             Group
           </RouterLink>
+          <RouterLink to="/ai-insights" className="text-white hover:text-purple-300 transition-colors">
+              🤖 AI Insights
+            </RouterLink>
+            <RouterLink to="/neural-ai" className="text-white hover:text-purple-300 transition-colors">
+              🧠 Neural AI
+            </RouterLink>
         </div>
       </div>
     </nav>
