@@ -10,17 +10,16 @@ const pool = new Pool({
       ssl: {
         rejectUnauthorized: false // Required for cloud PostgreSQL instances like Neon
       },
-      max: 10, // Reduced for better connection management
-      min: 0, // Allow pool to scale down to 0
-      idleTimeoutMillis: 10000, // Reduced idle timeout for Neon's compute lifecycle
-      connectionTimeoutMillis: 10000,
-      acquireTimeoutMillis: 30000,
-      // Add connection retry and error handling
-      keepAlive: true,
-      keepAliveInitialDelayMillis: 5000,
+      max: 5, // Reduced for Neon's serverless nature
+      min: 0, // Allow pool to scale down to 0 for Neon
+      idleTimeoutMillis: 30000, // 30 seconds idle timeout
+      connectionTimeoutMillis: 15000, // Increased connection timeout
+      acquireTimeoutMillis: 45000, // Increased acquire timeout
+      // Optimized for Neon's compute lifecycle
+      keepAlive: false, // Disable keepalive for serverless
       // Handle connection interruptions gracefully
-      statement_timeout: 30000,
-      query_timeout: 30000
+      statement_timeout: 60000, // Increased statement timeout
+      query_timeout: 60000 // Increased query timeout
     });
 
 async function initializeDatabase() {

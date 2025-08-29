@@ -321,28 +321,40 @@ process.on('SIGTERM', async () => {
 
 // Handle uncaught exceptions gracefully
 process.on('uncaughtException', (err) => {
-  console.error('Uncaught Exception:', err);
+  console.error('Uncaught Exception:', err.message);
 
-  // If it's a database connection error, try to reconnect
-  if (err.code === '57P01' || err.message.includes('terminating connection')) {
-    console.log('🔄 Database connection interrupted, attempting to reconnect...');
-    // The pool will automatically handle reconnection on next query
+  // If it's a database connection error, handle it gracefully
+  if (err.code === '57P01' || err.message?.includes('terminating connection')) {
+    console.log('🔄 Database connection interrupted (Neon compute sleep), will reconnect on next query');
     return;
   }
 
-  // Don't exit the process, just log the error
+  // For other database errors, also handle gracefully
+  if (err.code === 'ECONNRESET' || err.code === 'ENOTFOUND' || err.code === 'ECONNREFUSED') {
+    console.log('🔄 Database connection error, pool will handle reconnection automatically');
+    return;
+  }
+
+  // Don't exit the process for database errors
+  console.error('Non-database error:', err);
 });
 
 process.on('unhandledRejection', (reason, promise) => {
-  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  console.error('Unhandled Rejection:', reason?.message || reason);
 
   // If it's a database connection error, log it but don't crash
   if (reason && (reason.code === '57P01' || reason.message?.includes('terminating connection'))) {
-    console.log('🔄 Database connection promise rejected, pool will reconnect automatically');
+    console.log('🔄 Database connection promise rejected (Neon compute sleep), pool will reconnect automatically');
     return;
   }
 
-  // Don't exit the process, just log the error
+  // Handle other database connection errors
+  if (reason && (reason.code === 'ECONNRESET' || reason.code === 'ENOTFOUND' || reason.code === 'ECONNREFUSED')) {
+    console.log('🔄 Database connection promise rejected, pool will handle reconnection');
+    return;
+  }
+
+  // Don't crash the process for database connection issues't exit the process, just log the error
 });
 
 console.log('Initializing BroBoard Server...');
