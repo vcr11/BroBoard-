@@ -2,12 +2,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/api';
 
-// Create context with proper initial value that matches the provider structure
-const AuthContext = createContext(null);
+// Create context with default value
+const AuthContext = createContext({
+  user: null,
+  token: null,
+  login: async () => ({ success: false }),
+  logout: () => {},
+  register: async () => ({ success: false }),
+  loading: true,
+  isAuthenticated: false
+});
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
+  if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
@@ -17,30 +25,25 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(null);
-  const [isInitialized, setIsInitialized] = useState(false);
 
   const checkAuthStatus = async () => {
     try {
       const savedToken = localStorage.getItem('token');
       if (!savedToken || savedToken === 'null' || savedToken === 'undefined') {
         setLoading(false);
-        setIsInitialized(true);
         return;
       }
 
-      // Basic token validation - check if it looks like a JWT
+      // Basic token validation
       const tokenParts = savedToken.split('.');
       if (tokenParts.length !== 3) {
-        console.log('Malformed token detected, clearing...');
         localStorage.removeItem('token');
         setToken(null);
         setUser(null);
         setLoading(false);
-        setIsInitialized(true);
         return;
       }
 
-      // Set token first to enable authenticated requests
       setToken(savedToken);
 
       const response = await api.get('/api/auth/me');
@@ -56,7 +59,6 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
     } finally {
       setLoading(false);
-      setIsInitialized(true);
     }
   };
 
@@ -111,15 +113,6 @@ export const AuthProvider = ({ children }) => {
     loading,
     isAuthenticated: !!user && !!token
   };
-
-  // Don't render children until context is fully initialized
-  if (!isInitialized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-900">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-green-500"></div>
-      </div>
-    );
-  }
 
   return (
     <AuthContext.Provider value={value}>
