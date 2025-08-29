@@ -186,23 +186,73 @@ app.get('/api/health', (req, res) => {
 
 // Serve static files from frontend build
 const frontendBuildPath = path.join(__dirname, '../frontend/build');
-app.use(express.static(frontendBuildPath));
+
+// Add logging for static file serving
+app.use(express.static(frontendBuildPath, {
+  setHeaders: (res, path) => {
+    if (path.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+    }
+  }
+}));
+
+// Add a specific route for the root to help with debugging
+app.get('/', (req, res) => {
+  const indexPath = path.join(__dirname, '../frontend/build/index.html');
+  
+  if (!fs.existsSync(indexPath)) {
+    console.log('⚠️ Frontend build not found at:', indexPath);
+    console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
+    console.log('📁 Current directory contents:', fs.readdirSync(__dirname));
+    
+    return res.status(503).send(`
+      <html>
+        <head><title>BroBoard - Building...</title></head>
+        <body style="font-family: Arial; text-align: center; padding: 50px; background: #1f2937; color: white;">
+          <h1>🚧 BroBoard is Building...</h1>
+          <p>The frontend is being compiled. Please wait a moment and refresh.</p>
+          <button onclick="window.location.reload()" style="padding: 10px 20px; background: #059669; color: white; border: none; border-radius: 5px; cursor: pointer;">
+            Refresh Page
+          </button>
+        </body>
+      </html>
+    `);
+  }
+
+  console.log('📄 Serving index.html from:', indexPath);
+  res.sendFile(indexPath);
+});
 
 // Catch all handler: send back React's index.html file for any non-API routes
 app.get('*', (req, res) => {
+  // Skip API routes
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API endpoint not found' });
+  }
+
   const indexPath = path.join(__dirname, '../frontend/build/index.html');
 
   // Check if index.html exists
   if (!fs.existsSync(indexPath)) {
-    console.log('⚠️ Frontend build not found, serving fallback');
+    console.log('⚠️ Frontend build not found for route:', req.path);
     console.log('📁 Looking for build at:', indexPath);
     console.log('📁 Build directory exists:', fs.existsSync(frontendBuildPath));
-    return res.status(503).json({
-      error: 'Frontend build not available',
-      message: 'Please wait for the frontend to build or run: cd frontend && npm run build'
-    });
+    
+    return res.status(503).send(`
+      <html>
+        <head><title>BroBoard - Building...</title></head>
+        <body style="font-family: Arial; text-align: center; padding: 50px; background: #1f2937; color: white;">
+          <h1>🚧 BroBoard is Building...</h1>
+          <p>The frontend is being compiled. Please wait a moment and refresh.</p>
+          <button onclick="window.location.reload()" style="padding: 10px 20px; background: #059669; color: white; border: none; border-radius: 5px; cursor: pointer;">
+            Refresh Page
+          </button>
+        </body>
+      </html>
+    `);
   }
 
+  console.log('📄 Serving index.html for route:', req.path);
   res.sendFile(indexPath);
 });
 
