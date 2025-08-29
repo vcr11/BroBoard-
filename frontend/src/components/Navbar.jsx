@@ -8,6 +8,7 @@ import { useAppContext } from '../App';
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [localUser, setLocalUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const location = useLocation();
