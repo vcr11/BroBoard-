@@ -128,6 +128,21 @@ function Expenses() {
     }
   };
 
+  const handleEditExpense = (expense) => {
+    setEditingExpense(expense);
+    setNewExpense({
+      description: expense.description,
+      amount: expense.amount.toString(),
+      category: expense.category,
+      splitWith: expense.split_with || [],
+      splitType: expense.split_type || 'equal',
+      customSplits: expense.custom_splits || {},
+      notes: expense.notes || '',
+      receipt: null
+    });
+    setShowEditExpense(true);
+  };
+
   const handleDeleteExpense = async (expenseId) => {
     if (window.confirm('Are you sure you want to delete this expense?')) {
       try {
