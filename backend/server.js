@@ -34,7 +34,7 @@ const recurringTaskRoutes = require('./routes/recurringTasks');
 
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 5000;
 
 // Get __dirname equivalent in ES modules
 // In CommonJS, __dirname is already available.
@@ -115,10 +115,18 @@ app.use(compression());
 // Initialize app without rate limiting
 
 app.use(cors({
-  origin: ['http://localhost:3000', 'http://localhost:3001', 'https://3001-broboard.replit.dev', 'https://3000-broboard.replit.dev'],
+  origin: [
+    'http://localhost:3000', 
+    'http://localhost:3001', 
+    'http://localhost:5000',
+    'https://5000-broboard.replit.dev',
+    'https://3001-broboard.replit.dev', 
+    'https://3000-broboard.replit.dev',
+    /https:\/\/.*\.replit\.dev$/
+  ],
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
 }));
 
 // Request logging middleware
@@ -141,7 +149,7 @@ const upload = multer({
 
 // Debug middleware to log all API requests
 app.use('/api/*', (req, res, next) => {
-  console.log(`📡 API Request: ${req.method} ${req.path}`);
+  console.log(`📡 API Request: ${req.method} ${req.path}`, req.headers.authorization ? 'with auth' : 'no auth');
   next();
 });
 
@@ -286,6 +294,7 @@ const startServer = async () => {
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 BroBoard Server running on port ${PORT}`);
       console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
+      console.log(`🔗 Access your app at: https://${PORT}-${process.env.REPL_SLUG || 'broboard'}.${process.env.REPL_OWNER || 'user'}.replit.dev`);
 
       if (!connectionSuccessful) {
         console.log('⚠️ Note: Some features may not work until database connection is established');
@@ -295,10 +304,10 @@ const startServer = async () => {
     console.error('❌ Failed to start server:', error);
 
     // Start server anyway but with limited functionality
-    const PORT = process.env.PORT || 5000;
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 BroBoard Server running on port ${PORT} (Limited mode)`);
       console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
+      console.log(`🔗 Access your app at: https://${PORT}-${process.env.REPL_SLUG || 'app'}.${process.env.REPL_OWNER || 'user'}.replit.dev`);
       console.log('⚠️ Database connection failed - some features may not work');
     });
   }

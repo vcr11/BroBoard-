@@ -20,76 +20,25 @@ async function getUser(userId) {
   }
 }
 
-const authenticateToken = async (req, res, next) => {
-  try {
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1];
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
 
-    console.log('🔐 Auth middleware - checking token:', token ? 'Present' : 'Missing');
-    console.log('🔐 Request URL:', req.method, req.originalUrl);
+  if (!token) {
+    console.log('❌ No token provided for:', req.method, req.path);
+    return res.status(401).json({ success: false, error: 'Access token is required' });
+  }
 
-    if (!token) {
-      console.log('❌ No token provided');
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Access token required' 
-      });
+  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+    if (err) {
+      console.error('❌ JWT verification error:', err.message, 'for:', req.method, req.path);
+      return res.status(403).json({ success: false, error: 'Invalid or expired token' });
     }
 
-    // Verify the token
-    let decoded;
-    try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET);
-      console.log('✅ Token verified for user ID:', decoded.id);
-    } catch (jwtError) {
-      console.log('❌ JWT verification failed:', jwtError.message);
-      if (jwtError.name === 'TokenExpiredError') {
-        return res.status(401).json({ 
-          success: false, 
-          message: 'Token expired',
-          code: 'TOKEN_EXPIRED'
-        });
-      }
-
-      if (jwtError.name === 'JsonWebTokenError') {
-        return res.status(401).json({ 
-          success: false, 
-          message: 'Invalid token',
-          code: 'INVALID_TOKEN'
-        });
-      }
-
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Token verification failed',
-        code: 'TOKEN_ERROR'
-      });
-    }
-
-    // Get user from database
-    const user = await getUser(decoded.id);
-    if (!user) {
-      console.log('❌ User not found for ID:', decoded.id);
-      return res.status(401).json({ 
-        success: false, 
-        message: 'User not found',
-        code: 'USER_NOT_FOUND'
-      });
-    }
-
-    console.log('✅ User authenticated:', user.name, user.email);
+    console.log('✅ Token verified for user:', user.id, 'accessing:', req.method, req.path);
     req.user = user;
     next();
-  } catch (error) {
-    console.error('❌ Authentication error:', error.message);
-    console.error('❌ Error stack:', error.stack);
-
-    return res.status(500).json({ 
-      success: false, 
-      message: 'Authentication failed',
-      code: 'AUTH_ERROR'
-    });
-  }
+  });
 };
 
 module.exports = authenticateToken;
