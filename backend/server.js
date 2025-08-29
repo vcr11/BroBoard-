@@ -119,9 +119,9 @@ app.use(cors({
     'http://localhost:3000', 
     'http://localhost:3001', 
     'http://localhost:5000',
-    'https://5000-broboard.replit.dev',
-    'https://3001-broboard.replit.dev', 
-    'https://3000-broboard.replit.dev',
+    'https://5000-workspace.vchandrashekarr.replit.dev',
+    'https://3001-workspace.vchandrashekarr.replit.dev', 
+    'https://3000-workspace.vchandrashekarr.replit.dev',
     /https:\/\/.*\.replit\.dev$/
   ],
   credentials: true,
