@@ -55,36 +55,38 @@ router.post('/join', protect, async (req, res) => {
   }
 });
 
-// @desc    Get all users in the same group
+// @desc    Get all users in the current user's group
 // @route   GET /api/group/users
 router.get('/users', protect, async (req, res) => {
   try {
-    // Handle both possible field names for compatibility
-    const groupCode = req.user.group_code || req.user.groupCode;
+    console.log('📋 Fetching group users for user:', req.user.id);
 
-    console.log('🔍 User data in group route:', {
-      userId: req.user.id,
-      groupCode: groupCode,
-      userObject: req.user
-    });
+    const userId = req.user.id || req.user._id;
+    const currentUser = await User.findById(userId);
 
-    if (!groupCode) {
+    if (!currentUser) {
+      console.log('❌ User not found:', userId);
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
+    }
+
+    console.log('✅ Current user found:', currentUser.email, 'Group:', currentUser.group_code);
+
+    if (!currentUser.group_code) {
+      console.log('❌ User has no group code');
       return res.status(400).json({
         success: false,
         error: 'User is not in any group'
       });
     }
 
-    // Removed cache logic
-    // const cacheKey = cacheService.keys.groupUsers(groupCode);
-    // let sanitizedUsers = await cacheService.get(cacheKey);
+    const groupUsers = await User.find({ group_code: currentUser.group_code });
+    console.log('📋 Found', groupUsers.length, 'users in group:', currentUser.group_code);
 
-    // if (!sanitizedUsers) {
-    //   console.log('🔍 Cache miss for group users, fetching from database');
-    const users = await User.find({ group_code: groupCode });
-
-    // Remove sensitive information
-    const sanitizedUsers = users.map(user => ({
+    // Format user data for response
+    const usersData = groupUsers.map(user => ({
       id: user.id,
       name: user.name,
       email: user.email,
@@ -92,24 +94,15 @@ router.get('/users', protect, async (req, res) => {
       createdAt: user.created_at
     }));
 
-    // Cache for 10 minutes
-    // await cacheService.set(cacheKey, sanitizedUsers, 600);
-    // } else {
-    //   console.log('✅ Cache hit for group users');
-    // }
-
     res.json({
       success: true,
-      users: sanitizedUsers
+      users: usersData
     });
-
   } catch (error) {
-    console.error('❌ Error fetching group users:', error);
-    console.error('Error details:', error.message);
+    console.error('❌ Get group users error:', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to fetch group users',
-      details: error.message
+      error: 'Server error'
     });
   }
 });

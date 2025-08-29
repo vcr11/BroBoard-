@@ -201,24 +201,31 @@ router.get('/verify', protect, async (req, res) => {
 // @route   GET /api/auth/me
 router.get('/me', protect, async (req, res) => {
   try {
+    console.log('👤 Getting profile for user:', req.user.id);
+    
     const userId = req.user.id || req.user._id;
     const user = await User.findById(userId);
 
     if (!user) {
+      console.log('❌ User not found for ID:', userId);
       return res.status(404).json({
         success: false,
         error: 'User not found'
       });
     }
 
-    // Don't send password
-    const { password, ...userWithoutPassword } = user;
+    console.log('✅ User found:', user.email, 'Group:', user.group_code);
 
-    // Ensure group_code is available as both groupCode and group_code
+    // Create clean user object
     const userData = {
-      ...userWithoutPassword,
+      id: user.id,
+      _id: user.id,
+      name: user.name,
+      email: user.email,
       groupCode: user.group_code,
-      group_code: user.group_code
+      group_code: user.group_code,
+      created_at: user.created_at,
+      email_verified: user.email_verified
     };
 
     res.json({
@@ -226,7 +233,7 @@ router.get('/me', protect, async (req, res) => {
       user: userData
     });
   } catch (error) {
-    console.error('Get profile error:', error);
+    console.error('❌ Get profile error:', error);
     res.status(500).json({
       success: false,
       error: 'Server error'

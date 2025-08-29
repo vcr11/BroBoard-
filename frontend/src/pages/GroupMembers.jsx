@@ -1,7 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { groupAPI } from '../api/api';
+import api from '../api/api'; // Assuming 'api' is also imported and configured
 
 function GroupMembers() {
   const [members, setMembers] = useState([]);
@@ -10,32 +10,64 @@ function GroupMembers() {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const fetchGroupMembers = async () => {
+      try {
+        setLoading(true);
+        setError('');
+
+        // Get current user info from localStorage first
+        const storedUser = localStorage.getItem('user');
+        let currentUser = null;
+
+        if (storedUser) {
+          try {
+            currentUser = JSON.parse(storedUser);
+          } catch (e) {
+            console.log('Error parsing stored user:', e);
+          }
+        }
+
+        // If no stored user or no group code, fetch from API
+        if (!currentUser || (!currentUser.groupCode && !currentUser.group_code)) {
+          try {
+            const userResponse = await api.get('/auth/me');
+            currentUser = userResponse.data.user;
+          } catch (error) {
+            console.error('Error fetching user data:', error);
+            setError('Please log in again');
+            setLoading(false);
+            return;
+          }
+        }
+
+        // Check if user has a group code
+        const groupCode = currentUser.groupCode || currentUser.group_code;
+        if (!groupCode) {
+          setError('User is not in any group');
+          setLoading(false);
+          return;
+        }
+
+        console.log('User group code:', groupCode);
+
+        // Fetch group members
+        const response = await api.get('/group/users');
+        console.log('Group members response:', response.data);
+        setMembers(response.data.users || []);
+      } catch (error) {
+        console.error('Error fetching group members:', error);
+        if (error.response?.status === 401) {
+          setError('Please log in again');
+        } else {
+          setError(error.response?.data?.error || 'Failed to load group members');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchGroupMembers();
   }, []);
-
-  const fetchGroupMembers = async () => {
-    try {
-      const response = await groupAPI.getMembers();
-      
-      if (response.data.success) {
-        setMembers(response.data.users || []);
-      } else {
-        setError(response.data.error || 'Failed to fetch group members');
-      }
-    } catch (error) {
-      console.error('Error fetching group members:', error);
-      
-      if (error.response?.data?.error) {
-        setError(error.response.data.error);
-      } else if (error.code === 'ERR_NETWORK') {
-        setError('Unable to connect to server. Please check if the backend is running.');
-      } else {
-        setError('Failed to fetch group members. Please try again.');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -61,7 +93,7 @@ function GroupMembers() {
               </div>
             )}
 
-            {members.length === 0 ? (
+            {members.length === 0 && !error ? ( // Only show "No group members found" if there's no error and no members
               <div className="text-center py-8">
                 <div className="text-gray-400 text-lg mb-4">
                   No group members found
@@ -73,7 +105,9 @@ function GroupMembers() {
                   Join a Group
                 </button>
               </div>
-            ) : (
+            ) : members.length === 0 && error && ( // If there's an error and no members, render the error message only (already handled above)
+              <></> // This case is implicitly handled by the error div above
+            ) : ( // If there are members, render the member list
               <>
                 <div className="mb-6">
                   <div className="text-white text-lg">
@@ -119,7 +153,7 @@ function GroupMembers() {
               >
                 Back to Dashboard
               </button>
-              
+
               <button
                 onClick={() => navigate('/join-group')}
                 className="bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-lg font-semibold transition duration-200"
