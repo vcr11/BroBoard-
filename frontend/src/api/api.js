@@ -20,43 +20,6 @@ const api = axios.create({
 // Request interceptor to add auth token
 api.interceptors.request.use(
   (config) => {
-    // NUCLEAR OPTION: Check ALL possible token sources
-    const tokens = [
-      localStorage.getItem('token'),
-      sessionStorage.getItem('token'),
-      localStorage.getItem('authToken'),
-      sessionStorage.getItem('authToken')
-    ].filter(Boolean);
-    
-    // Check for any demo tokens in any source
-    const hasDemoToken = tokens.some(token => 
-      token === 'demo-token' || 
-      token === 'test-token' || 
-      token.startsWith('demo-') || 
-      token.startsWith('test-') ||
-      token.includes('demo') ||
-      token.includes('test') ||
-      token.length < 10
-    );
-    
-    if (hasDemoToken) {
-      console.error('🚫 NUCLEAR CLEANUP: Demo token detected, clearing EVERYTHING');
-      localStorage.clear();
-      sessionStorage.clear();
-      
-      // Clear all cookies too
-      document.cookie.split(";").forEach(function(c) { 
-        document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
-      });
-      
-      window.dispatchEvent(new CustomEvent('tokenCleared'));
-      window.dispatchEvent(new CustomEvent('authReset'));
-      
-      // Force page reload to clear any cached tokens
-      window.location.reload();
-      return config;
-    }
-    
     const token = localStorage.getItem('token');
     
     if (token && token !== 'null' && token !== 'undefined' && token.trim() !== '') {

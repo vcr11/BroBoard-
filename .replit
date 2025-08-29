@@ -9,7 +9,7 @@ run = ["sh", "-c", "cd backend && node server.js"]
 build = ["sh", "-c", "cd frontend && npm run build"]
 
 [workflows]
-runButton = "BroBoard Pro"
+runButton = "Clean Restart"
 
 [[workflows.workflow]]
 name = "Run Backend Server"
@@ -253,6 +253,19 @@ args = "cd frontend && npm install && npm run build"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd backend && npm install && node server.js"
+
+[[workflows.workflow]]
+name = "Clean Restart"
+author = 46978082
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm run build"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend && node server.js"
 
 [[ports]]
 localPort = 3000
