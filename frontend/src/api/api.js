@@ -1,4 +1,3 @@
-
 import axios from 'axios';
 
 const API_BASE_URL = process.env.NODE_ENV === 'production'
@@ -87,13 +86,12 @@ export default api;
 
 // Task API functions
 export const taskAPI = {
-  getAllTasks: () => api.get('/tasks'),
-  getTaskById: (id) => api.get(`/task/${id}`),
-  createTask: (taskData) => api.post('/task', taskData),
-  updateTask: (id, taskData) => api.put(`/task/${id}`, taskData),
-  deleteTask: (id) => api.delete(`/task/${id}`),
-  completeTask: (id) => api.put(`/task/${id}/complete`),
-  assignTask: (id, assigneeId) => api.put(`/task/${id}/assign`, { assigneeId })
+  createTask: (taskData) => api.post('/tasks', taskData),
+  getAllTasks: () => api.get('/tasks/all'),
+  getMyTasks: () => api.get('/tasks/my'),
+  getCreatedTasks: () => api.get('/tasks/created'),
+  assignExistingTasks: () => api.post('/assign-tasks/existing'),
+  updateTaskStatus: (taskId, status) => api.patch(`/tasks/${taskId}/status`, { status }),
 };
 
 // Auth API functions

@@ -81,6 +81,27 @@ function AllTasks() {
     }
   };
 
+  // Function to update task status
+  const updateTaskStatus = async (taskId, newStatus) => {
+    try {
+      setLoading(true);
+      const response = await taskAPI.updateTaskStatus(taskId, newStatus);
+      
+      if (response.data.success) {
+        // Refresh the tasks list
+        await fetchAllTasks();
+        setError('');
+      } else {
+        setError('Failed to update task status');
+      }
+    } catch (error) {
+      console.error('Error updating task status:', error);
+      setError('Failed to update task status');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   // Dummy function for getNextStatus, replace with actual logic if needed elsewhere
   const getNextStatus = (currentStatus) => {
     switch (currentStatus) {
