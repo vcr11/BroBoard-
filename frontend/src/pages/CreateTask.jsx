@@ -12,6 +12,7 @@ function CreateTask() {
     dueDate: ''
   });
 
+  const [aiSearchContext, setAiSearchContext] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
@@ -97,6 +98,11 @@ function CreateTask() {
     }
   };
 
+  // Assume user is available globally or fetched elsewhere.
+  // For demonstration, let's simulate a user object.
+  const user = JSON.parse(localStorage.getItem('user'));
+
+
   return (
     <div className="min-h-screen bg-gray-900 py-8">
       <div className="container mx-auto px-4">
@@ -122,8 +128,9 @@ function CreateTask() {
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* AI Task Suggestions */}
               <AITaskSuggestions
-                userId={JSON.parse(localStorage.getItem('user'))?.id}
+                userId={user?.id}
                 onTaskSelect={handleTemplateSelect}
+                searchQuery={aiSearchContext || formData.title}
               />
 
               {/* Task Templates Button */}
@@ -145,11 +152,14 @@ function CreateTask() {
                 <input
                   type="text"
                   name="title"
+                  placeholder="Enter task title (AI will suggest similar tasks)"
                   value={formData.title}
-                  onChange={handleChange}
-                  required
+                  onChange={(e) => {
+                    setFormData({...formData, title: e.target.value});
+                    setAiSearchContext(e.target.value);
+                  }}
                   className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-green-500 focus:outline-none"
-                  placeholder="Enter task title"
+                  required
                 />
               </div>
 

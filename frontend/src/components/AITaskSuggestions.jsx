@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import config from '../config/config';
 
-function AITaskSuggestions({ userId, onTaskSelect }) {
+function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = '' }) {
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('');
 
   const fetchAISuggestions = useCallback(async () => {
     try {
@@ -36,7 +38,8 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
     const currentDay = new Date().getDay();
     const isWeekend = currentDay === 0 || currentDay === 6;
 
-    const baseSuggestions = [
+    const allTasks = [
+      // Kitchen Tasks
       {
         title: 'Clean Kitchen',
         description: 'Deep clean kitchen surfaces and appliances',
@@ -44,9 +47,64 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
         estimatedTime: 45,
         aiReason: 'High-priority task matching your cleaning performance history',
         icon: '🧽',
-        category: 'cleaning',
+        category: 'kitchen',
+        keywords: ['kitchen', 'clean', 'cooking', 'dishes', 'counters'],
         timingSuggestion: isWeekend ? 'Perfect for weekend deep cleaning' : 'Quick evening task'
       },
+      {
+        title: 'Wash Dishes',
+        description: 'Clean all dirty dishes, pots, and utensils',
+        priority: 'high',
+        estimatedTime: 20,
+        aiReason: 'Essential kitchen maintenance',
+        icon: '🍽️',
+        category: 'kitchen',
+        keywords: ['dishes', 'kitchen', 'wash', 'plates', 'utensils']
+      },
+      {
+        title: 'Organize Kitchen Cabinets',
+        description: 'Reorganize and declutter kitchen storage',
+        priority: 'medium',
+        estimatedTime: 35,
+        aiReason: 'Improve kitchen efficiency',
+        icon: '🗄️',
+        category: 'kitchen',
+        keywords: ['kitchen', 'organize', 'cabinets', 'storage', 'pantry']
+      },
+      {
+        title: 'Clean Refrigerator',
+        description: 'Clean out and organize fridge contents',
+        priority: 'medium',
+        estimatedTime: 30,
+        aiReason: 'Weekly fridge maintenance recommended',
+        icon: '🧊',
+        category: 'kitchen',
+        keywords: ['fridge', 'refrigerator', 'kitchen', 'food', 'clean']
+      },
+      
+      // Bathroom Tasks
+      {
+        title: 'Clean Bathroom',
+        description: 'Deep clean toilet, shower, and sink',
+        priority: 'high',
+        estimatedTime: 40,
+        aiReason: 'Essential hygiene maintenance',
+        icon: '🚿',
+        category: 'bathroom',
+        keywords: ['bathroom', 'toilet', 'shower', 'sink', 'clean']
+      },
+      {
+        title: 'Restock Bathroom Supplies',
+        description: 'Check and refill toilet paper, soap, towels',
+        priority: 'low',
+        estimatedTime: 10,
+        aiReason: 'Regular supply maintenance',
+        icon: '🧻',
+        category: 'bathroom',
+        keywords: ['bathroom', 'supplies', 'toilet paper', 'soap', 'towels']
+      },
+      
+      // Living Room Tasks
       {
         title: 'Organize Living Room',
         description: 'Tidy up and organize living room space',
@@ -54,8 +112,43 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
         estimatedTime: 30,
         aiReason: 'Suggested based on your availability pattern',
         icon: '🛋️',
-        category: 'organizing'
+        category: 'living',
+        keywords: ['living room', 'organize', 'tidy', 'furniture', 'decor']
       },
+      {
+        title: 'Vacuum Living Areas',
+        description: 'Vacuum living room, hallways, and shared spaces',
+        priority: 'medium',
+        estimatedTime: 25,
+        aiReason: 'Maintain cleanliness of shared spaces',
+        icon: '🧹',
+        category: 'cleaning',
+        keywords: ['vacuum', 'living room', 'hallway', 'carpet', 'floor']
+      },
+      
+      // Bedroom Tasks
+      {
+        title: 'Make Beds',
+        description: 'Make all beds and organize bedrooms',
+        priority: 'low',
+        estimatedTime: 15,
+        aiReason: 'Daily bedroom maintenance',
+        icon: '🛏️',
+        category: 'bedroom',
+        keywords: ['bed', 'bedroom', 'sheets', 'pillows', 'tidy']
+      },
+      {
+        title: 'Organize Closets',
+        description: 'Sort and organize bedroom closets',
+        priority: 'low',
+        estimatedTime: 45,
+        aiReason: 'Seasonal organization recommended',
+        icon: '👔',
+        category: 'bedroom',
+        keywords: ['closet', 'clothes', 'organize', 'bedroom', 'wardrobe']
+      },
+      
+      // General Cleaning
       {
         title: 'Take Out Trash',
         description: 'Empty all trash bins and take to curb',
@@ -63,27 +156,81 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
         estimatedTime: 15,
         aiReason: 'Regular maintenance task',
         icon: '🗑️',
-        category: 'maintenance'
-      },
-      {
-        title: 'Vacuum Common Areas',
-        description: 'Vacuum living room, hallways, and shared spaces',
-        priority: 'medium',
-        estimatedTime: 25,
-        aiReason: 'Maintain cleanliness of shared spaces',
-        icon: '🧹',
-        category: 'cleaning'
+        category: 'maintenance',
+        keywords: ['trash', 'garbage', 'bins', 'waste', 'recycle']
       },
       {
         title: 'Do Laundry',
         description: 'Wash, dry, and fold laundry',
-        priority: 'low',
+        priority: 'medium',
         estimatedTime: 60,
         aiReason: 'Essential household maintenance',
         icon: '👕',
-        category: 'laundry'
+        category: 'laundry',
+        keywords: ['laundry', 'wash', 'clothes', 'fold', 'dryer']
+      },
+      {
+        title: 'Dust Furniture',
+        description: 'Dust all furniture and surfaces',
+        priority: 'low',
+        estimatedTime: 25,
+        aiReason: 'Weekly dusting maintains air quality',
+        icon: '🪶',
+        category: 'cleaning',
+        keywords: ['dust', 'furniture', 'surfaces', 'clean', 'polish']
+      },
+      
+      // Outdoor/Maintenance
+      {
+        title: 'Water Plants',
+        description: 'Water all indoor and outdoor plants',
+        priority: 'medium',
+        estimatedTime: 15,
+        aiReason: 'Regular plant care needed',
+        icon: '🪴',
+        category: 'maintenance',
+        keywords: ['plants', 'water', 'garden', 'indoor', 'outdoor']
+      },
+      {
+        title: 'Check Mail',
+        description: 'Collect and sort mail and packages',
+        priority: 'low',
+        estimatedTime: 5,
+        aiReason: 'Daily mail check recommended',
+        icon: '📬',
+        category: 'maintenance',
+        keywords: ['mail', 'packages', 'post', 'letters', 'delivery']
       }
     ];
+
+    // Filter tasks based on search query and category
+    let filteredTasks = allTasks;
+    
+    const query = (searchQuery || searchInput).toLowerCase();
+    const cat = selectedCategory || category;
+    
+    if (query) {
+      filteredTasks = allTasks.filter(task => 
+        task.title.toLowerCase().includes(query) ||
+        task.description.toLowerCase().includes(query) ||
+        task.keywords.some(keyword => keyword.includes(query)) ||
+        task.category.toLowerCase().includes(query)
+      );
+    }
+    
+    if (cat && cat !== 'all') {
+      filteredTasks = filteredTasks.filter(task => task.category === cat);
+    }
+    
+    // If no matches, return a subset of general tasks
+    if (filteredTasks.length === 0) {
+      filteredTasks = allTasks.slice(0, 5);
+    } else if (filteredTasks.length > 8) {
+      // Limit to 8 suggestions to avoid overwhelming the UI
+      filteredTasks = filteredTasks.slice(0, 8);
+    }
+
+    const baseSuggestions = filteredTasks;
 
     // Enhance suggestions based on analytics data
     if (analyticsData) {
@@ -142,11 +289,66 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
     );
   }
 
+  const handleSearch = (query) => {
+    setSearchInput(query);
+    fetchAISuggestions();
+  };
+
+  const categories = [
+    { value: 'all', label: 'All Categories', icon: '📋' },
+    { value: 'kitchen', label: 'Kitchen', icon: '🍳' },
+    { value: 'bathroom', label: 'Bathroom', icon: '🚿' },
+    { value: 'living', label: 'Living Room', icon: '🛋️' },
+    { value: 'bedroom', label: 'Bedroom', icon: '🛏️' },
+    { value: 'cleaning', label: 'Cleaning', icon: '🧹' },
+    { value: 'laundry', label: 'Laundry', icon: '👕' },
+    { value: 'maintenance', label: 'Maintenance', icon: '🔧' }
+  ];
+
   return (
     <div className="bg-gradient-to-r from-purple-900 to-blue-900 rounded-lg p-6">
       <h3 className="text-lg font-bold text-white mb-4 flex items-center">
         🤖 AI Task Suggestions
       </h3>
+      
+      {/* Search and Filter Controls */}
+      <div className="mb-4 space-y-3">
+        <div className="relative">
+          <input
+            type="text"
+            placeholder="Search for tasks... (e.g., 'kitchen', 'bathroom', 'clean')"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onKeyPress={(e) => e.key === 'Enter' && handleSearch(searchInput)}
+            className="w-full bg-black bg-opacity-30 border border-purple-500 border-opacity-30 rounded-lg px-4 py-2 text-white placeholder-gray-400 focus:border-purple-400 focus:outline-none"
+          />
+          <button
+            onClick={() => handleSearch(searchInput)}
+            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-purple-300 hover:text-purple-100"
+          >
+            🔍
+          </button>
+        </div>
+        
+        <div className="flex flex-wrap gap-2">
+          {categories.map((cat) => (
+            <button
+              key={cat.value}
+              onClick={() => {
+                setSelectedCategory(cat.value === 'all' ? '' : cat.value);
+                fetchAISuggestions();
+              }}
+              className={`px-3 py-1 rounded-full text-xs transition-colors ${
+                selectedCategory === (cat.value === 'all' ? '' : cat.value)
+                  ? 'bg-purple-600 text-white'
+                  : 'bg-black bg-opacity-30 text-purple-200 hover:bg-purple-800'
+              }`}
+            >
+              {cat.icon} {cat.label}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="space-y-3">
         {suggestions.map((suggestion, index) => (
