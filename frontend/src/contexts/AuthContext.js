@@ -2,11 +2,20 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/api';
 
-const AuthContext = createContext(undefined);
+// Create context with a default value that won't cause null errors
+const AuthContext = createContext({
+  user: null,
+  token: null,
+  login: () => {},
+  logout: () => {},
+  register: () => {},
+  loading: true,
+  isAuthenticated: false
+});
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
