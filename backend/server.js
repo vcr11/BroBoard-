@@ -292,6 +292,11 @@ app.get('*', (req, res) => {
     return res.status(404).json({ error: 'API endpoint not found' });
   }
 
+  // Skip static asset routes - let express.static handle them
+  if (req.path.startsWith('/static/')) {
+    return res.status(404).send('Static asset not found');
+  }
+
   const indexPath = path.join(__dirname, '../frontend/build/index.html');
 
   // Check if index.html exists
