@@ -1,17 +1,25 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
+import { motion } from 'framer-motion';
 import config from '../config/config';
+import { useAuth } from '../contexts/AuthContext';
 
 function NeuralNetworkDashboard() {
+  const { isAuthenticated, token } = useAuth();
+  const [activeDemo, setActiveDemo] = useState('task-classification');
   const [neuralData, setNeuralData] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [activeDemo, setActiveDemo] = useState('task-classification');
+  const [error, setError] = useState(null);
+  const canvasRef = useRef(null);
 
   // Demo: Neural Network Task Classification
   const demoTaskClassification = async () => {
+    if (!isAuthenticated || !token) {
+      setError('Please log in to use AI demos');
+      return;
+    }
+
     setLoading(true);
     try {
-      const token = localStorage.getItem('authToken');
       const demoTask = {
         title: 'Clean the kitchen thoroughly',
         description: 'Deep clean all surfaces, appliances, and organize pantry',
@@ -31,6 +39,7 @@ function NeuralNetworkDashboard() {
       setNeuralData({ type: 'task-classification', data: result.data });
     } catch (error) {
       console.error('Neural task classification demo failed:', error);
+      setError('Failed to run task classification demo. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -38,9 +47,13 @@ function NeuralNetworkDashboard() {
 
   // Demo: Deep Learning Expense Analysis
   const demoExpenseAnalysis = async () => {
+    if (!isAuthenticated || !token) {
+      setError('Please log in to use AI demos');
+      return;
+    }
+
     setLoading(true);
     try {
-      const token = localStorage.getItem('authToken');
       const demoExpense = {
         amount: 150,
         category: 'food',
@@ -62,6 +75,7 @@ function NeuralNetworkDashboard() {
       setNeuralData({ type: 'expense-analysis', data: result.data });
     } catch (error) {
       console.error('Neural expense analysis demo failed:', error);
+      setError('Failed to run expense analysis demo. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -69,9 +83,13 @@ function NeuralNetworkDashboard() {
 
   // Demo: Household Optimization
   const demoHouseholdOptimization = async () => {
+    if (!isAuthenticated || !token) {
+      setError('Please log in to use AI demos');
+      return;
+    }
+
     setLoading(true);
     try {
-      const token = localStorage.getItem('authToken');
       const demoHouseholdData = {
         tasks: {
           total: 25,
@@ -105,6 +123,7 @@ function NeuralNetworkDashboard() {
       setNeuralData({ type: 'household-optimization', data: result.data });
     } catch (error) {
       console.error('Neural household optimization demo failed:', error);
+      setError('Failed to run household optimization demo. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -112,9 +131,13 @@ function NeuralNetworkDashboard() {
 
   // Demo: LLM Agent Task Assignment
   const demoLLMTaskAssignment = async () => {
+    if (!isAuthenticated || !token) {
+      setError('Please log in to use AI demos');
+      return;
+    }
+
     setLoading(true);
     try {
-      const token = localStorage.getItem('authToken');
       const demoData = {
         taskData: {
           title: 'Organize living room and vacuum',
@@ -160,6 +183,7 @@ function NeuralNetworkDashboard() {
       setNeuralData({ type: 'llm-task-assignment', data: result.data });
     } catch (error) {
       console.error('LLM task assignment demo failed:', error);
+      setError('Failed to run LLM task assignment demo. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -167,9 +191,13 @@ function NeuralNetworkDashboard() {
 
   // Demo: Smart Task Generation
   const demoSmartTaskGeneration = async () => {
+    if (!isAuthenticated || !token) {
+      setError('Please log in to use AI demos');
+      return;
+    }
+
     setLoading(true);
     try {
-      const token = localStorage.getItem('authToken');
       const demoData = {
         context: 'kitchen',
         preferences: {
@@ -192,6 +220,7 @@ function NeuralNetworkDashboard() {
       setNeuralData({ type: 'smart-task-generation', data: result.data });
     } catch (error) {
       console.error('Smart task generation demo failed:', error);
+      setError('Failed to run smart task generation demo. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -206,6 +235,10 @@ function NeuralNetworkDashboard() {
   };
 
   const runDemo = () => {
+    if (!isAuthenticated) {
+      setError('Please log in to use AI demos.');
+      return;
+    }
     const action = demoActions[activeDemo];
     if (action) action();
   };
@@ -288,9 +321,15 @@ function NeuralNetworkDashboard() {
             </button>
           </div>
 
+          {error && (
+            <div className="bg-red-500 text-white p-3 rounded-lg mb-4 text-center">
+              {error}
+            </div>
+          )}
+
           <button
             onClick={runDemo}
-            disabled={loading}
+            disabled={loading || !isAuthenticated}
             className="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-purple-700 hover:to-blue-700 transition-all disabled:opacity-50"
           >
             {loading ? (
@@ -310,7 +349,7 @@ function NeuralNetworkDashboard() {
             <h2 className="text-2xl font-bold text-white mb-4">
               📊 AI Analysis Results
             </h2>
-            
+
             {neuralData.type === 'task-classification' && (
               <div className="space-y-4">
                 <div className="bg-purple-900 p-4 rounded-lg">
