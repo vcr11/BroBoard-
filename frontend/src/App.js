@@ -274,21 +274,46 @@ function AppRoutes() {
 }
 
 // Create app context with default value
-const AppContext = createContext({});
+const AppContext = createContext({
+  user: null,
+  setUser: () => {},
+  theme: 'dark',
+  setTheme: () => {},
+  notifications: [],
+  setNotifications: () => {}
+});
 
 // Custom hook to use app context safely
 export const useAppContext = () => {
   const context = useContext(AppContext);
-  if (context === undefined) {
-    throw new Error('useAppContext must be used within an AppContext.Provider');
-  }
-  return context;
+  // Return the context even if it's the default value
+  return context || {
+    user: null,
+    setUser: () => {},
+    theme: 'dark',
+    setTheme: () => {},
+    notifications: [],
+    setNotifications: () => {}
+  };
 };
 
 function App() {
+  const [user, setUser] = React.useState(null);
+  const [theme, setTheme] = React.useState('dark');
+  const [notifications, setNotifications] = React.useState([]);
+
+  const contextValue = {
+    user,
+    setUser,
+    theme,
+    setTheme,
+    notifications,
+    setNotifications
+  };
+
   return (
     <ErrorBoundary>
-      <AppContext.Provider value={{ user: null, theme: 'dark' }}>
+      <AppContext.Provider value={contextValue}>
         <Router>
           <div className="App">
             <AppRoutes />
