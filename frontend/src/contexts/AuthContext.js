@@ -1,24 +1,21 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/api';
 
-// Create context with null initially
-const AuthContext = createContext(null);
+// Create context with proper initial value
+const AuthContext = createContext({
+  user: null,
+  token: null,
+  login: () => Promise.resolve({ success: false }),
+  logout: () => {},
+  register: () => Promise.resolve({ success: false }),
+  loading: true,
+  isAuthenticated: false
+});
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (context === null) {
-    // This should only happen during the very initial render
-    // Return safe default values to prevent crashes
-    return {
-      user: null,
-      token: null,
-      login: () => Promise.resolve({ success: false }),
-      logout: () => {},
-      register: () => Promise.resolve({ success: false }),
-      loading: true, // Set to true initially so components wait
-      isAuthenticated: false
-    };
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
 };
@@ -27,21 +24,8 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(null);
-  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    // Clean up any corrupted tokens on app start
-    try {
-      const token = localStorage.getItem('token');
-      if (token && (token === 'null' || token === 'undefined' || token.split('.').length !== 3)) {
-        console.log('Cleaning up corrupted token');
-        localStorage.removeItem('token');
-      }
-    } catch (error) {
-      console.error('Error during token cleanup:', error);
-      localStorage.removeItem('token');
-    }
-    
     checkAuthStatus();
   }, []);
 
@@ -50,7 +34,6 @@ export const AuthProvider = ({ children }) => {
       const savedToken = localStorage.getItem('token');
       if (!savedToken || savedToken === 'null' || savedToken === 'undefined') {
         setLoading(false);
-        setInitialized(true);
         return;
       }
 
@@ -62,7 +45,6 @@ export const AuthProvider = ({ children }) => {
         setToken(null);
         setUser(null);
         setLoading(false);
-        setInitialized(true);
         return;
       }
 
@@ -82,7 +64,6 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
     } finally {
       setLoading(false);
-      setInitialized(true);
     }
   };
 
@@ -133,18 +114,6 @@ export const AuthProvider = ({ children }) => {
     loading,
     isAuthenticated: !!user && !!token
   };
-
-  // Don't render children until context is initialized
-  if (!initialized) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Initializing...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <AuthContext.Provider value={value}>
