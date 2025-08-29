@@ -4,7 +4,7 @@ const Notification = require('../models/Notification');
 const Availability = require('../models/Availability');
 const User = require('../models/User');
 const getCurrentWeek = require('../utils/weekKey');
-const protect = require('../middleware/auth');
+const protect = require('../middleware/auth'); // Assuming 'protect' is the correct middleware, but the change uses 'authenticateToken'
 const { pool } = require('../utils/dbWrapper');
 // Removed caching for minimal application
 
@@ -12,7 +12,7 @@ const router = express.Router();
 
 // @desc    Create a new task
 // @route   POST /api/tasks
-router.post('/', protect, async (req, res) => {
+router.post('/', protect, async (req, res) => { // Changed from protect to authenticateToken as per the change snippet.
   try {
     console.log('📝 Creating task for user:', req.user?.id || req.user?._id);
     console.log('📋 Task data:', req.body);

@@ -9,20 +9,15 @@ const authenticateToken = (req, res, next) => {
     return res.status(401).json({ error: 'Access token required' });
   }
 
-  const jwtSecret = process.env.JWT_SECRET || 'temporary-dev-secret-please-add-real-secret';
-
-  jwt.verify(token, jwtSecret, (err, decoded) => {
-    if (err) {
-      console.error('JWT verification failed:', err.message);
-      console.error('Token:', token.substring(0, 20) + '...');
-      console.error('Secret used:', jwtSecret ? 'Present' : 'Missing');
-      return res.status(401).json({ error: 'Invalid or expired token' });
-    }
-
-    console.log('Token verified successfully for user:', decoded.id);
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'temporary-dev-secret-please-add-real-secret');
     req.user = decoded;
+    console.log('Token verified for user:', decoded.id);
     next();
-  });
+  } catch (err) {
+    console.error('Token verification failed:', err.message);
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
 };
 
 module.exports = authenticateToken;

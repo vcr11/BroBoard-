@@ -50,45 +50,73 @@ router.get('/', protect, async (req, res) => {
 
 // @desc    Update user availability
 // @route   POST /api/availability
+// Submit availability
 router.post('/', authenticateToken, async (req, res) => {
   try {
+    console.log('Submitting availability:', req.body);
     const { availability } = req.body;
-    const userId = req.user.id; // Assuming req.user.id is available after authenticateToken
+    const userId = req.user.id;
 
     if (!availability) {
-      return res.status(400).json({
-        success: false,
-        error: 'Availability data is required'
-      });
+      return res.status(400).json({ error: 'Availability data is required' });
     }
 
-    console.log('Creating new availability record...');
+    // Get current week key
+    const weekKey = getCurrentWeekKey();
 
-    // Delete existing availability for this user
-    await executeQuery(
-      'DELETE FROM availability WHERE user_id = $1',
-      [userId]
-    );
+    // Get user's group code
+    const userResult = await pool.query('SELECT group_code FROM users WHERE id = $1', [userId]);
 
-    // Insert new availability data
-    const result = await executeQuery(
-      'INSERT INTO availability (user_id, availability_data, group_code) VALUES ($1, $2, $3) RETURNING *',
-      [userId, JSON.stringify(availability), req.user.group_code] // Assuming req.user.group_code is available
-    );
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
 
-    console.log('Availability created successfully');
+    const groupCode = userResult.rows[0].group_code;
 
-    res.json({
-      success: true,
-      message: 'Availability updated successfully',
-      availability: result.rows[0]
+    if (!groupCode) {
+      return res.status(400).json({ error: 'User must be part of a group' });
+    }
+
+    // Check if availability already exists for this user and week
+    const existingAvailability = await Availability.findByUserAndWeek(userId, weekKey);
+
+    let result;
+    if (existingAvailability) {
+      // Update existing availability
+      const updateQuery = `
+        UPDATE availability 
+        SET availability = $1, updated_at = NOW()
+        WHERE user_id = $2 AND week_key = $3
+        RETURNING *
+      `;
+
+      const updateResult = await pool.query(updateQuery, [JSON.stringify(availability), userId, weekKey]);
+      result = updateResult.rows[0];
+      console.log('Availability updated successfully');
+    } else {
+      // Create new availability record
+      const createResult = await Availability.create({
+        userId,
+        weekKey,
+        availability,
+        groupCode
+      });
+      result = createResult;
+      console.log('Creating new availability record');
+    }
+
+    if (result && result.availability && typeof result.availability === 'string') {
+      result.availability = JSON.parse(result.availability);
+    }
+
+    res.json({ 
+      success: true, 
+      message: existingAvailability ? 'Availability updated successfully' : 'Availability created successfully',
+      availability: result
     });
   } catch (error) {
-    console.error('Error updating availability:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to update availability'
-    });
+    console.error('Error submitting availability:', error);
+    res.status(500).json({ error: 'Failed to submit availability', details: error.message });
   }
 });
 
