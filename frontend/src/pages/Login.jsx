@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -41,7 +40,7 @@ function Login() {
       }
 
       const result = await login(formData.email, formData.password);
-      
+
       if (result.success) {
         navigate('/dashboard');
       } else {
@@ -106,6 +105,19 @@ function Login() {
             className="w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white py-3 rounded-lg font-semibold transition duration-200"
           >
             {loading ? 'Signing in...' : 'Sign in'}
+          </button>
+
+          {/* Debug button for token issues */}
+          <button
+            type="button"
+            onClick={() => {
+              localStorage.clear();
+              sessionStorage.clear();
+              window.location.reload();
+            }}
+            className="w-full text-xs text-gray-400 hover:text-gray-300 mt-2 py-1"
+          >
+            Clear all data & refresh (if having login issues)
           </button>
         </form>
 

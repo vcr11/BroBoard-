@@ -25,10 +25,20 @@ api.interceptors.request.use(
       // Ensure token is properly formatted (3 parts separated by dots for JWT)
       const tokenParts = token.split('.');
       if (tokenParts.length === 3) {
-        config.headers.Authorization = `Bearer ${token}`;
-        console.log('Adding valid token to request:', config.url);
+        // Additional validation - check if each part is valid base64
+        try {
+          atob(tokenParts[0]);
+          atob(tokenParts[1]);
+          // Third part is signature, don't need to decode
+          config.headers.Authorization = `Bearer ${token}`;
+          console.log('Adding valid token to request:', config.url);
+        } catch (error) {
+          console.warn('Token contains invalid base64, removing from storage:', error.message);
+          localStorage.removeItem('token');
+          window.dispatchEvent(new CustomEvent('tokenCleared'));
+        }
       } else {
-        console.warn('Invalid token format detected, removing from storage. Token parts:', tokenParts.length);
+        console.warn('Invalid token format detected, removing from storage. Token parts:', tokenParts.length, 'Token preview:', token.substring(0, 20) + '...');
         localStorage.removeItem('token');
         // Also clear from the context
         window.dispatchEvent(new CustomEvent('tokenCleared'));

@@ -72,10 +72,18 @@ export const AuthProvider = ({ children }) => {
       clearAuthData();
     };
     
+    // Listen for force auth reset events
+    const handleAuthReset = () => {
+      console.log('Auth reset event received, clearing auth state');
+      clearAuthData();
+    };
+    
     window.addEventListener('tokenCleared', handleTokenCleared);
+    window.addEventListener('authReset', handleAuthReset);
     
     return () => {
       window.removeEventListener('tokenCleared', handleTokenCleared);
+      window.removeEventListener('authReset', handleAuthReset);
     };
   }, []);
 

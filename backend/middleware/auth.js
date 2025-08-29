@@ -38,7 +38,7 @@ const authenticateToken = async (req, res, next) => {
     // Basic token format validation before JWT verification
     const tokenParts = token.split('.');
     if (tokenParts.length !== 3) {
-      console.log('Malformed JWT token detected', requestInfo);
+      console.log('Malformed JWT token detected - Parts:', tokenParts.length, 'Token preview:', token.substring(0, 20) + '...', requestInfo);
       return res.status(403).json({ error: 'Invalid token format' });
     }
 
