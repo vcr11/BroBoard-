@@ -12,10 +12,10 @@ function Analytics() {
       setLoading(true);
 
       // Fetch expense analytics
-      const expenseResponse = await expenseAPI.getAnalytics(timeRange);
+      const expenseResponse = await api.get(`/analytics/expenses?timeRange=${timeRange}`).catch(() => ({ data: null }));
 
-      // Fetch task analytics
-      const taskResponse = await taskAPI.getTaskAnalytics(timeRange);
+      // Fetch task analytics  
+      const taskResponse = await api.get(`/analytics/tasks?timeRange=${timeRange}`).catch(() => ({ data: null }));
       setTaskAnalytics(taskResponse.data);
 
       // Calculate productivity metrics

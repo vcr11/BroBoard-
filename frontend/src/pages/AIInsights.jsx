@@ -21,9 +21,9 @@ const AIInsights = () => {
       setError(null);
 
       const [expenseResponse, taskResponse, analyticsResponse] = await Promise.all([
-        api.get('/api/ai-analytics/comprehensive/month').catch(() => ({ data: null })),
-        api.get('/api/ai-analytics/predict/tasks/1').catch(() => ({ data: null })),
-        api.get('/api/ai-analytics/harmony-score').catch(() => ({ data: null }))
+        api.get('/ai-analytics/comprehensive/month').catch(() => ({ data: null })),
+        api.get('/ai-analytics/predict/tasks/1').catch(() => ({ data: null })),
+        api.get('/ai-analytics/harmony-score').catch(() => ({ data: null }))
       ]);
 
       const expenseData = expenseResponse.data;

@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import api from '../api/api';
 import wsService from '../services/websocketService';
 
 function AIDashboard() {
@@ -16,19 +17,15 @@ function AIDashboard() {
       const token = localStorage.getItem('token');
 
       const [analyticsResponse, predictionsResponse] = await Promise.all([
-        fetch(`/api/ai-analytics/comprehensive/${timeRange}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        }),
-        fetch(`/api/ai-analytics/predict/tasks/${JSON.parse(localStorage.getItem('user')).id}`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        })
+        api.get(`/ai-analytics/comprehensive/${timeRange}`),
+        api.get(`/ai-analytics/predict/tasks/${JSON.parse(localStorage.getItem('user')).id}`)
       ]);
 
       if (analyticsResponse.ok) {
         const analyticsResult = await analyticsResponse.json();
         setAnalyticsData(analyticsResult.data);
         setLastUpdated(new Date());
-        
+
         // Cache the successful result
         try {
           localStorage.setItem('ai_analytics_cache', JSON.stringify(analyticsResult.data));
@@ -45,7 +42,7 @@ function AIDashboard() {
 
     } catch (error) {
       console.error('Error fetching analytics:', error);
-      
+
       // Provide cached data or intelligent fallbacks
       const cachedData = localStorage.getItem('ai_analytics_cache');
       if (cachedData) {
@@ -60,7 +57,7 @@ function AIDashboard() {
           console.error('Error parsing cached data:', parseError);
         }
       }
-      
+
       // Set fallback data if no cache available
       if (!analyticsData) {
         setAnalyticsData({
@@ -108,7 +105,7 @@ function AIDashboard() {
 
   const calculateTrends = (prevData, newData) => {
     if (!prevData || !newData) return {};
-    
+
     return {
       harmonyTrend: newData.harmonyScore?.overall > prevData.harmonyScore?.overall ? 'improving' : 'declining',
       productivityTrend: newData.taskIntelligence?.completion > prevData.taskIntelligence?.completion ? 'up' : 'down',

@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import config from '../config/config';
 import { useAuth } from '../contexts/AuthContext';
+import api from '../api/api';
 
 function NeuralNetworkDashboard() {
   const { isAuthenticated, token } = useAuth();

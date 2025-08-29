@@ -1,8 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = process.env.NODE_ENV === 'production'
-  ? '/api'
-  : 'http://localhost:3000/api';
+const API_BASE_URL = '/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -94,6 +92,10 @@ export const taskAPI = {
   getCreatedTasks: () => api.get('/tasks/created'),
   assignExistingTasks: () => api.post('/assign-tasks/existing'),
   updateTaskStatus: (taskId, status) => api.patch(`/tasks/${taskId}/status`, { status }),
+  getTaskAnalytics: (timeRange) => api.get(`/analytics/tasks?timeRange=${timeRange}`),
+  getTask: (taskId) => api.get(`/tasks/${taskId}`),
+  updateTask: (taskId, taskData) => api.put(`/tasks/${taskId}`, taskData),
+  deleteTask: (taskId) => api.delete(`/tasks/${taskId}`)
 };
 
 // Auth API functions
@@ -113,7 +115,8 @@ export const expenseAPI = {
   getAllExpenses: () => api.get('/expense'),
   createExpense: (expenseData) => api.post('/expense', expenseData),
   updateExpense: (id, expenseData) => api.put(`/expense/${id}`, expenseData),
-  deleteExpense: (id) => api.delete(`/expense/${id}`)
+  deleteExpense: (id) => api.delete(`/expense/${id}`),
+  getAnalytics: (timeRange) => api.get(`/analytics/expenses?timeRange=${timeRange}`)
 };
 
 // Group API functions
@@ -138,4 +141,18 @@ export const recurringTaskAPI = {
   deleteRecurringTask: (id) => api.delete(`/recurring-tasks/${id}`),
   toggleRecurringTask: (id) => api.patch(`/recurring-tasks/${id}/toggle`),
   generateTasks: (id, data) => api.post(`/recurring-tasks/${id}/generate`, data)
+};
+
+// Analytics API functions
+export const analyticsAPI = {
+  getExpenseAnalytics: (timeRange) => api.get(`/analytics/expenses?timeRange=${timeRange}`),
+  getTaskAnalytics: (timeRange) => api.get(`/analytics/tasks?timeRange=${timeRange}`),
+  getProductivityMetrics: () => api.get('/analytics/productivity')
+};
+
+// AI Analytics API functions
+export const aiAnalyticsAPI = {
+  getComprehensiveAnalytics: (timeRange) => api.get(`/ai-analytics/comprehensive/${timeRange}`),
+  getTaskPredictions: (userId) => api.get(`/ai-analytics/predict/tasks/${userId}`),
+  getHarmonyScore: () => api.get('/ai-analytics/harmony-score')
 };

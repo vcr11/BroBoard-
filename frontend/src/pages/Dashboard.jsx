@@ -28,7 +28,8 @@ function Dashboard() {
       
       // Fetch tasks using the api wrapper
       const tasksResponse = await api.get('/tasks');
-      const tasks = tasksResponse.data.tasks || [];
+      console.log('🔍 Full API Response:', tasksResponse);
+      const tasks = tasksResponse.data?.tasks || tasksResponse.data || [];
 
       console.log('✅ Fetched', tasks.length, 'tasks');
 
@@ -41,6 +42,9 @@ function Dashboard() {
       });
     } catch (error) {
       console.error('❌ Error fetching dashboard data:', error);
+      console.error('❌ Error response:', error.response?.data);
+      console.error('❌ Error status:', error.response?.status);
+      console.error('❌ Error config:', error.config);
       // Set empty data on error
       setStats({
         totalTasks: 0,
