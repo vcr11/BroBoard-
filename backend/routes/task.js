@@ -5,6 +5,7 @@ const Availability = require('../models/Availability');
 const User = require('../models/User');
 const getCurrentWeek = require('../utils/weekKey');
 const protect = require('../middleware/auth');
+const { pool } = require('../utils/dbWrapper');
 // Removed caching for minimal application
 
 const router = express.Router();

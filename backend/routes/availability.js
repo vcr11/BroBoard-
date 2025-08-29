@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Availability = require('../models/Availability');
 const protect = require('../middleware/auth');
-const { executeQuery } = require('../utils/db'); // Assuming executeQuery is in a utils file
+const { executeQuery } = require('../utils/dbWrapper'); // Use the correct dbWrapper file
 const authenticateToken = require('../middleware/auth'); // Assuming this is the correct middleware
 
 // @desc    Get user availability
