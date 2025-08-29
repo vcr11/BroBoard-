@@ -6,8 +6,19 @@ const AuthContext = createContext(undefined);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
+  if (context === undefined || context === null) {
+    console.error('useAuth must be used within an AuthProvider');
+    // Return a safe fallback object instead of throwing
+    return {
+      user: null,
+      token: null,
+      login: async () => ({ success: false, message: 'Auth not initialized' }),
+      logout: () => {},
+      register: async () => ({ success: false, message: 'Auth not initialized' }),
+      loading: false,
+      isAuthenticated: false,
+      clearAuthData: () => {}
+    };
   }
   return context;
 };
