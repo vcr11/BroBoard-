@@ -335,6 +335,8 @@ process.on('uncaughtException', (err) => {
   // If it's a database connection error, handle it gracefully
   if (err.code === '57P01' || err.message?.includes('terminating connection')) {
     console.log('🔄 Database connection interrupted (Neon compute sleep), will reconnect on next query');
+    // Clear any stale connections
+    pool.on('error', () => {}); // Prevent further error propagation
     return;
   }
 

@@ -29,16 +29,21 @@ const authenticateToken = (req, res, next) => {
     return res.status(401).json({ success: false, error: 'Access token is required' });
   }
 
-  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-    if (err) {
-      console.error('❌ JWT verification error:', err.message, 'for:', req.method, req.path);
-      return res.status(403).json({ success: false, error: 'Invalid or expired token' });
+  try {
+    const user = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = user;
+    console.log('✅ Token verified for user:', user.id, 'accessing:', req.method, req.path);
+    next();
+  } catch (err) {
+    console.error('❌ JWT verification error:', err.message, 'for:', req.method, req.path);
+
+    // Check if it's a token expiration
+    if (err.name === 'TokenExpiredError') {
+      return res.status(401).json({ success: false, error: 'Token expired', code: 'TOKEN_EXPIRED' });
     }
 
-    console.log('✅ Token verified for user:', user.id, 'accessing:', req.method, req.path);
-    req.user = user;
-    next();
-  });
+    return res.status(403).json({ success: false, error: 'Invalid token', code: 'INVALID_TOKEN' });
+  }
 };
 
 module.exports = authenticateToken;

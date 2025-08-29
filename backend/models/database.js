@@ -1,6 +1,6 @@
 const { Pool } = require('pg');
 
-// Initialize PostgreSQL connection with better error handling
+// Initialize PostgreSQL connection with better error handling for Neon
 const pool = new Pool({
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
@@ -10,16 +10,21 @@ const pool = new Pool({
       ssl: {
         rejectUnauthorized: false // Required for cloud PostgreSQL instances like Neon
       },
-      max: 5, // Reduced for Neon's serverless nature
+      max: 3, // Reduced for Neon's serverless nature
       min: 0, // Allow pool to scale down to 0 for Neon
-      idleTimeoutMillis: 30000, // 30 seconds idle timeout
-      connectionTimeoutMillis: 15000, // Increased connection timeout
-      acquireTimeoutMillis: 45000, // Increased acquire timeout
+      idleTimeoutMillis: 20000, // 20 seconds idle timeout (shorter for Neon)
+      connectionTimeoutMillis: 20000, // Increased connection timeout for compute wake-up
+      acquireTimeoutMillis: 60000, // Increased acquire timeout for compute wake-up
+      createTimeoutMillis: 20000, // Time to wait for new connection
+      destroyTimeoutMillis: 5000, // Time to wait to destroy connection
+      reapIntervalMillis: 1000, // Check for idle connections every second
+      createRetryIntervalMillis: 500, // Retry creating connection every 500ms
       // Optimized for Neon's compute lifecycle
       keepAlive: false, // Disable keepalive for serverless
       // Handle connection interruptions gracefully
-      statement_timeout: 60000, // Increased statement timeout
-      query_timeout: 60000 // Increased query timeout
+      statement_timeout: 30000, // 30 second statement timeout
+      query_timeout: 30000, // 30 second query timeout
+      application_name: 'BroBoard_App' // Help identify connections in Neon console
     });
 
 async function initializeDatabase() {
