@@ -96,7 +96,9 @@ router.get('/users', protect, async (req, res) => {
 
     res.json({
       success: true,
-      users: usersData
+      data: {
+        users: usersData
+      }
     });
   } catch (error) {
     console.error('❌ Get group users error:', error);

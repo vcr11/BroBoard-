@@ -77,11 +77,14 @@ router.post('/', protect, async (req, res) => {
 router.get('/', protect, async (req, res) => {
   try {
     const user = req.user;
+    console.log('📊 Getting expenses for user:', user.id, 'group:', user.group_code);
     const expenses = await Expense.findByGroupCode(user.group_code);
 
     res.json({
       success: true,
-      expenses
+      data: {
+        expenses
+      }
     });
   } catch (error) {
     console.error('❌ Get expenses error:', error);
@@ -97,11 +100,14 @@ router.get('/', protect, async (req, res) => {
 router.get('/balances', protect, async (req, res) => {
   try {
     const user = req.user;
+    console.log('💰 Getting balances for user:', user.id, 'group:', user.group_code);
     const balances = await Expense.getGroupBalances(user.group_code);
 
     res.json({
       success: true,
-      balances
+      data: {
+        balances
+      }
     });
   } catch (error) {
     console.error('❌ Get balances error:', error);

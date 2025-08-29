@@ -37,9 +37,14 @@ function Expenses() {
         }).then(res => res.json())
       ]);
 
-      setExpenses(expensesRes.data.expenses || []);
-      setBalances(balancesRes.data.balances || {});
-      setGroupMembers(membersRes.users || []);
+      console.log('Expenses response:', expensesRes);
+      console.log('Balances response:', balancesRes);
+      console.log('Members response:', membersRes);
+
+      // Handle different response structures
+      setExpenses(expensesRes.data?.expenses || expensesRes.expenses || []);
+      setBalances(balancesRes.data?.balances || balancesRes.balances || {});
+      setGroupMembers(membersRes.data?.users || membersRes.users || []);
     } catch (error) {
       console.error('Error fetching data:', error);
       setError('Failed to fetch data. Please try again later.');
@@ -219,19 +224,21 @@ function Expenses() {
   };
 
   const calculateTotalOwed = () => {
+    if (!balances || Object.keys(balances).length === 0) return 0;
     return Object.values(balances)
       .filter(balance => balance.netBalance < 0)
-      .reduce((sum, balance) => sum + Math.abs(balance.netBalance), 0);
+      .reduce((sum, balance) => sum + Math.abs(balance.netBalance || 0), 0);
   };
 
   const calculateTotalOwedToYou = () => {
+    if (!balances || Object.keys(balances).length === 0) return 0;
     return Object.values(balances)
       .filter(balance => balance.netBalance > 0)
-      .reduce((sum, balance) => sum + balance.netBalance, 0);
+      .reduce((sum, balance) => sum + (balance.netBalance || 0), 0);
   };
 
   const calculateTotalSpent = () => {
-    return expenses.reduce((sum, expense) => sum + parseFloat(expense.amount), 0);
+    return expenses.reduce((sum, expense) => sum + (parseFloat(expense.amount) || 0), 0);
   };
 
   return (
