@@ -32,8 +32,6 @@ function Expenses() {
   const [category, setCategory] = useState('groceries');
   const [paidBy, setPaidBy] = useState('');
   const [selectedMembers, setSelectedMembers] = useState([]);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     fetchData();

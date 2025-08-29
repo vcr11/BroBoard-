@@ -171,8 +171,6 @@ function calculateVariance(values) {
   return Math.sqrt(variance);
 }
 
-// Routes
-
 // Comprehensive AI analysis endpoint
 router.get('/comprehensive/:timeRange', protect, async (req, res) => {
   try {
