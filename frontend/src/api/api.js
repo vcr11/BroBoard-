@@ -106,6 +106,7 @@ const groupAPI = {
 // Task API functions
 const taskAPI = {
   create: (taskData) => api.post('/tasks', taskData),
+  createTask: (taskData) => api.post('/tasks', taskData), // Alias for TaskTemplates
   getAll: () => api.get('/tasks'),
   getAllTasks: () => api.get('/tasks'), // Alias for consistency
   getMyTasks: () => api.get('/tasks/my'),

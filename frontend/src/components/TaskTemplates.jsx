@@ -96,7 +96,7 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
           dueDate: null // Let AI assignment handle due dates
         };
 
-        const response = await taskAPI.createTask(taskData);
+        const response = await taskAPI.create(taskData);
         if (response.data.success) {
           createdTasks.push(response.data.task);
         }

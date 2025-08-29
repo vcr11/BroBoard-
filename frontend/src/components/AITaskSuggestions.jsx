@@ -32,7 +32,10 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
     }
   }, [userId]);
 
-  const generateTaskSuggestions = (predictionData, comprehensiveData) => {
+  const generateTaskSuggestions = (analyticsData) => {
+    const currentDay = new Date().getDay();
+    const isWeekend = currentDay === 0 || currentDay === 6;
+
     const baseSuggestions = [
       {
         title: 'Clean Kitchen',
@@ -40,80 +43,69 @@ function AITaskSuggestions({ userId, onTaskSelect }) {
         priority: 'high',
         estimatedTime: 45,
         aiReason: 'High-priority task matching your cleaning performance history',
-        icon: '🍳',
-        category: 'cleaning'
+        icon: '🧽',
+        category: 'cleaning',
+        timingSuggestion: isWeekend ? 'Perfect for weekend deep cleaning' : 'Quick evening task'
       },
       {
         title: 'Organize Living Room',
         description: 'Tidy up and organize living room space',
         priority: 'medium',
         estimatedTime: 30,
-        aiReason: 'Suggested based on your weekend availability pattern',
+        aiReason: 'Suggested based on your availability pattern',
         icon: '🛋️',
-        category: 'organization'
+        category: 'organizing'
       },
       {
         title: 'Take Out Trash',
         description: 'Empty all trash bins and take to curb',
         priority: 'medium',
         estimatedTime: 15,
-        aiReason: 'Quick task suitable for your current workload',
+        aiReason: 'Regular maintenance task',
         icon: '🗑️',
         category: 'maintenance'
       },
       {
-        title: 'Do Laundry',
-        description: 'Wash and fold household laundry',
-        priority: 'low',
-        estimatedTime: 120,
-        aiReason: 'Long-term task fitting your schedule preferences',
-        icon: '👕',
+        title: 'Vacuum Common Areas',
+        description: 'Vacuum living room, hallways, and shared spaces',
+        priority: 'medium',
+        estimatedTime: 25,
+        aiReason: 'Maintain cleanliness of shared spaces',
+        icon: '🧹',
         category: 'cleaning'
       },
       {
-        title: 'Grocery Shopping',
-        description: 'Buy weekly groceries and household supplies',
-        priority: 'high',
+        title: 'Do Laundry',
+        description: 'Wash, dry, and fold laundry',
+        priority: 'low',
         estimatedTime: 60,
-        aiReason: 'Essential task for household maintenance',
-        icon: '🛒',
-        category: 'shopping'
-      },
-      {
-        title: 'Check Smoke Detectors',
-        description: 'Test smoke detectors and replace batteries',
-        priority: 'high',
-        estimatedTime: 30,
-        aiReason: 'Safety-critical maintenance task',
-        icon: '🚨',
-        category: 'maintenance'
+        aiReason: 'Essential household maintenance',
+        icon: '👕',
+        category: 'laundry'
       }
     ];
 
-    // Enhance suggestions with AI data
-    if (predictionData?.suggestion) {
-      baseSuggestions.forEach(suggestion => {
-        suggestion.timingSuggestion = predictionData.suggestion;
-      });
-    }
+    // Enhance suggestions based on analytics data
+    if (analyticsData) {
+      const completionRate = analyticsData.taskStats?.completionRate || 0;
 
-    // Add insights from comprehensive data
-    if (comprehensiveData?.expenses?.patterns?.byCategory) {
-      const topSpendingCategory = Object.entries(comprehensiveData.expenses.patterns.byCategory)
-        .sort(([,a], [,b]) => b - a)[0];
-      
-      if (topSpendingCategory?.[0] === 'groceries') {
-        baseSuggestions.find(s => s.category === 'shopping').aiReason = 
-          'High grocery spending detected - consider bulk buying';
+      if (completionRate < 0.7) {
+        baseSuggestions.forEach(suggestion => {
+          if (suggestion.priority === 'high') {
+            suggestion.aiReason += ' (Focus on high-priority to improve completion rate)';
+          }
+        });
       }
-    }
 
-    if (comprehensiveData?.tasks?.completionRate < 70) {
-      baseSuggestions.forEach(suggestion => {
-        if (suggestion.priority === 'high') {
-          suggestion.aiReason += ' (Focus on high-priority to improve completion rate)';
-        }
-      });
+      // Adjust suggestions based on current task load
+      const pendingTasks = analyticsData.taskStats?.pendingTasks || 0;
+      if (pendingTasks > 3) {
+        baseSuggestions.forEach(suggestion => {
+          if (suggestion.estimatedTime > 30) {
+            suggestion.aiReason += ' (Consider breaking into smaller tasks)';
+          }
+        });
+      }
     }
 
     return baseSuggestions;
