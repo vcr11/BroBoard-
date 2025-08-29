@@ -51,10 +51,7 @@ function AIInsights() {
   const generateCombinedInsights = (expenseData, taskData) => {
     const insights = [];
 
-    import React, { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
-
-// Productivity vs Spending correlation
+    // Productivity vs Spending correlation
     if (taskData?.completionRate && expenseData?.patterns?.byCategory) {
       const totalSpending = Object.values(expenseData.patterns.byCategory).reduce((sum, amount) => sum + amount, 0);
       const costPerCompletedTask = totalSpending / (taskData.completedTasks || 1);
