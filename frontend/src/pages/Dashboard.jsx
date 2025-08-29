@@ -1,16 +1,19 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
 const Dashboard = () => {
-  const { user, isAuthenticated } = useAuth();
-  const [loading, setLoading] = useState(false);
+  const { user, isAuthenticated, loading } = useAuth();
   const [stats, setStats] = useState({
     totalTasks: 0,
     completedTasks: 0,
     pendingTasks: 0,
     totalExpenses: 0
   });
+
+  useEffect(() => {
+    console.log('🎯 Dashboard rendered:', { isAuthenticated, user, loading });
+  }, [isAuthenticated, user, loading]);
+
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -73,17 +76,17 @@ const Dashboard = () => {
             <h3 className="text-sm font-medium opacity-90">Total Tasks</h3>
             <p className="text-3xl font-bold">{stats.totalTasks}</p>
           </div>
-          
+
           <div className="bg-gradient-to-r from-green-600 to-green-700 p-6 rounded-lg text-white">
             <h3 className="text-sm font-medium opacity-90">Completed</h3>
             <p className="text-3xl font-bold">{stats.completedTasks}</p>
           </div>
-          
+
           <div className="bg-gradient-to-r from-yellow-600 to-yellow-700 p-6 rounded-lg text-white">
             <h3 className="text-sm font-medium opacity-90">Pending</h3>
             <p className="text-3xl font-bold">{stats.pendingTasks}</p>
           </div>
-          
+
           <div className="bg-gradient-to-r from-purple-600 to-purple-700 p-6 rounded-lg text-white">
             <h3 className="text-sm font-medium opacity-90">Total Expenses</h3>
             <p className="text-3xl font-bold">${stats.totalExpenses}</p>

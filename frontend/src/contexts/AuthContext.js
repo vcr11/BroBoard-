@@ -135,13 +135,16 @@ export const AuthProvider = ({ children }) => {
   };
 
   // Debug logging
-  console.log('🔍 AuthContext state:', {
-    hasUser: !!user,
-    hasToken: !!token,
-    isAuthenticated: !!user && !!token,
-    loading,
-    userName: user?.name || 'none'
-  });
+  useEffect(() => {
+    console.log('🔍 AuthContext state changed:', {
+      hasUser: !!user,
+      hasToken: !!token,
+      isAuthenticated: !!user && !!token,
+      loading,
+      userName: user?.name || 'none',
+      userEmail: user?.email || 'none'
+    });
+  }, [user, token, loading]);
 
   return (
     <AuthContext.Provider value={value}>
