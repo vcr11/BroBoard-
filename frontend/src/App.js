@@ -103,8 +103,8 @@ function AnimatedPage({ children }) {
   );
 }
 
-// Main routing component
-function AnimatedRoutes() {
+// Main routing component - this must be inside Router
+function AppRoutes() {
   const location = useLocation();
   const token = localStorage.getItem('authToken');
 
@@ -138,7 +138,7 @@ function AnimatedRoutes() {
         } />
         
         {/* Protected Routes with Navbar */}
-        {token && (
+        {token ? (
           <>
             <Route path="/" element={
               <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
@@ -261,6 +261,13 @@ function AnimatedRoutes() {
               </div>
             } />
           </>
+        ) : (
+          // Redirect to login if no token
+          <Route path="*" element={
+            <AnimatedPage>
+              <Login />
+            </AnimatedPage>
+          } />
         )}
       </Routes>
     </AnimatePresence>
@@ -272,7 +279,7 @@ function App() {
     <ErrorBoundary>
       <Router>
         <div className="App">
-          <AnimatedRoutes />
+          <AppRoutes />
         </div>
       </Router>
     </ErrorBoundary>
