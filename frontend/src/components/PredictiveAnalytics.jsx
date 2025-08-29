@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 import { useAuth } from '../contexts/AuthContext';
+import api from '../api/api';
 
 const PredictiveAnalytics = () => {
   const { token, isAuthenticated } = useAuth();
