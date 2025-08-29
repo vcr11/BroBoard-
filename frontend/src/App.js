@@ -24,18 +24,22 @@ import RecurringTasks from './pages/RecurringTasks';
 import './index.css';
 
 // Create app context with default values
-const AppContext = createContext({
-  user: null,
-  setUser: () => {},
-  theme: 'dark',
-  setTheme: () => {},
-  notifications: [],
-  setNotifications: () => {}
-});
+const AppContext = createContext(null);
 
 // Custom hook to use app context safely
 export const useAppContext = () => {
   const context = useContext(AppContext);
+  if (!context) {
+    // Return default values if context is null
+    return {
+      user: null,
+      setUser: () => {},
+      theme: 'dark',
+      setTheme: () => {},
+      notifications: [],
+      setNotifications: () => {}
+    };
+  }
   return context;
 };
 
@@ -268,14 +272,14 @@ function App() {
   const [theme, setTheme] = React.useState('dark');
   const [notifications, setNotifications] = React.useState([]);
 
-  const contextValue = {
+  const contextValue = React.useMemo(() => ({
     user,
     setUser,
     theme,
     setTheme,
     notifications,
     setNotifications
-  };
+  }), [user, theme, notifications]);
 
   return (
     <ErrorBoundary>

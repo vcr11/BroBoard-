@@ -1,26 +1,58 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import { authAPI } from '../api/api';
 import NotificationBell from './NotificationBell';
+import config from '../config/config';
+import { useAppContext } from '../App';
 
 const Navbar = () => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [localUser, setLocalUser] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   const location = useLocation();
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const { user, setUser } = useAppContext();
 
   useEffect(() => {
-    const userData = localStorage.getItem('user');
-    if (userData) {
-      setUser(JSON.parse(userData));
-    }
-  }, []);
+    const checkAuth = async () => {
+      const token = localStorage.getItem('authToken');
+      if (token) {
+        try {
+          const storedUser = localStorage.getItem('user');
+          if (storedUser) {
+            const userData = JSON.parse(storedUser);
+            setUser(userData);
+            setLocalUser(userData);
+          }
+        } catch (error) {
+          console.error('Error parsing stored user data:', error);
+          localStorage.removeItem('user');
+          localStorage.removeItem('authToken');
+        }
+      }
+      setIsLoading(false);
+    };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    navigate('/login');
+    checkAuth();
+  }, [setUser]);
+
+  const handleLogout = async () => {
+    try {
+      await authAPI.logout();
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('user');
+      setUser(null);
+      setLocalUser(null);
+      navigate('/login');
+    } catch (error) {
+      console.error('Logout error:', error);
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('user');
+      setUser(null);
+      setLocalUser(null);
+      navigate('/login');
+    }
   };
 
   const navItems = [
@@ -115,15 +147,15 @@ const Navbar = () => {
             >
               <div className="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-semibold">
-                  {user?.name?.charAt(0) || 'U'}
+                  {user?.name?.charAt(0) || localUser?.name?.charAt(0) || 'U'}
                 </span>
               </div>
               <div className="hidden sm:flex flex-col items-start">
                 <span className="text-gray-800 text-sm font-medium">
-                  {user?.name || 'User'}
+                  {user?.name || localUser?.name || 'User'}
                 </span>
                 <span className="text-gray-500 text-xs">
-                  {user?.email?.split('@')[0] || 'user'}
+                  {user?.email?.split('@')[0] || localUser?.email?.split('@')[0] || 'user'}
                 </span>
               </div>
               <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -143,12 +175,12 @@ const Navbar = () => {
                     <div className="flex items-center space-x-3">
                       <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center">
                         <span className="text-white font-semibold">
-                          {user?.name?.charAt(0) || 'U'}
+                          {user?.name?.charAt(0) || localUser?.name?.charAt(0) || 'U'}
                         </span>
                       </div>
                       <div>
-                        <p className="text-gray-900 font-semibold">{user?.name}</p>
-                        <p className="text-gray-500 text-sm">{user?.email}</p>
+                        <p className="text-gray-900 font-semibold">{user?.name || localUser?.name}</p>
+                        <p className="text-gray-500 text-sm">{user?.email || localUser?.email}</p>
                       </div>
                     </div>
                   </div>
