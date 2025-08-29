@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import ErrorBoundary from './components/ErrorBoundary';
 
 // Loading spinner component
@@ -11,25 +11,8 @@ const LoadingSpinner = () => (
   </div>
 );
 
-// Main App component
-function App() {
-  return (
-    <ErrorBoundary>
-      <AuthProvider>
-        <Router>
-          <div className="App">
-            <AppContent />
-          </div>
-        </Router>
-      </AuthProvider>
-    </ErrorBoundary>
-  );
-}
-
 // Separate component to handle routes - this ensures all imports happen after AuthProvider is mounted
 const AppContent = () => {
-  const { useAuth } = require('./contexts/AuthContext');
-  
   // Lazy load all pages to prevent early context access
   const Login = React.lazy(() => import('./pages/Login'));
   const Register = React.lazy(() => import('./pages/Register'));
@@ -182,5 +165,20 @@ const AppContent = () => {
     </React.Suspense>
   );
 };
+
+// Main App component
+function App() {
+  return (
+    <ErrorBoundary>
+      <AuthProvider>
+        <Router>
+          <div className="App">
+            <AppContent />
+          </div>
+        </Router>
+      </AuthProvider>
+    </ErrorBoundary>
+  );
+}
 
 export default App;
