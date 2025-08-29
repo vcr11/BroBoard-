@@ -33,7 +33,7 @@ const recurringTaskRoutes = require('./routes/recurringTasks');
 
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 5000;
 
 // Get __dirname equivalent in ES modules
 // In CommonJS, __dirname is already available.
