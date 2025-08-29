@@ -39,7 +39,7 @@ api.interceptors.request.use(
     // AGGRESSIVE DEMO TOKEN BLOCKING
     if (token === 'demo-token') {
       console.error('🚨🚨🚨 CRITICAL: DEMO TOKEN DETECTED IN API INTERCEPTOR');
-      console.error('🧹 EMERGENCY CLEARING ALL STORAGE');
+      console.error('🧹 EMERGENCY CLEARING ALL STORAGE AND CACHES');
       console.trace('Stack trace for demo token detection:');
       
       // Nuclear option - clear everything
@@ -51,12 +51,21 @@ api.interceptors.request.use(
         document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
       });
       
+      // Clear browser caches
+      if ('caches' in window) {
+        caches.keys().then(names => {
+          names.forEach(name => caches.delete(name));
+        });
+      }
+      
       // Dispatch events
       window.dispatchEvent(new CustomEvent('tokenCleared'));
       window.dispatchEvent(new CustomEvent('authReset'));
       
-      // Reload page to reset everything
-      setTimeout(() => window.location.reload(), 100);
+      // Force hard refresh - bypasses all caches
+      setTimeout(() => {
+        window.location.href = window.location.href + '?nocache=' + Date.now();
+      }, 100);
       
       return Promise.reject(new Error('🚨 DEMO TOKEN EMERGENCY BLOCK'));
     }
