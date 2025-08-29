@@ -29,12 +29,17 @@ function Expenses() {
   const fetchData = async () => {
     try {
       setLoading(true);
+      setError(''); // Clear previous errors
+      
       const [expensesRes, balancesRes, membersRes] = await Promise.all([
         expenseAPI.getGroupExpenses(),
         expenseAPI.getGroupBalances(),
         fetch('/api/group/users', {
           headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-        }).then(res => res.json())
+        }).then(res => {
+          if (!res.ok) throw new Error('Failed to fetch group members');
+          return res.json();
+        })
       ]);
 
       console.log('Expenses response:', expensesRes);
@@ -42,13 +47,22 @@ function Expenses() {
       console.log('Members response:', membersRes);
 
       // Handle different response structures
-      setExpenses(expensesRes.data?.expenses || expensesRes.expenses || []);
-      setBalances(balancesRes.data?.balances || balancesRes.balances || {});
-      setGroupMembers(membersRes.data?.users || membersRes.users || []);
+      const expenses = expensesRes.data?.expenses || expensesRes.expenses || [];
+      const balances = balancesRes.data?.balances || balancesRes.balances || {};
+      const members = membersRes.data?.users || membersRes.users || [];
+      
+      console.log('Setting expenses:', expenses.length, 'items');
+      console.log('Setting balances:', Object.keys(balances).length, 'users');
+      console.log('Setting members:', members.length, 'members');
+      
+      setExpenses(expenses);
+      setBalances(balances);
+      setGroupMembers(members);
     } catch (error) {
       console.error('Error fetching data:', error);
-      setError('Failed to fetch data. Please try again later.');
-      window.showToast?.('Failed to fetch data.', 'error');
+      const errorMessage = error.message || 'Failed to fetch data. Please try again later.';
+      setError(errorMessage);
+      window.showToast?.(errorMessage, 'error');
     } finally {
       setLoading(false);
     }

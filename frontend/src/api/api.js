@@ -135,8 +135,33 @@ const availabilityAPI = {
 const expenseAPI = {
   createExpense: (expenseData) =>
     api.post('/expenses', expenseData),
-  getGroupExpenses: () => api.get('/expenses'),
-  getGroupBalances: () => api.get('/expenses/balances'),
+  // Get group expenses
+  getGroupExpenses: async () => {
+    console.log('API Request:', 'GET', '/expenses', null);
+    const response = await fetch('/api/expenses', {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    });
+    const data = await response.json();
+    console.log('API Response:', response.status, data);
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to fetch expenses');
+    }
+    return data;
+  },
+
+  // Get group balances
+  getGroupBalances: async () => {
+    console.log('API Request:', 'GET', '/expenses/balances', null);
+    const response = await fetch('/api/expenses/balances', {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    });
+    const data = await response.json();
+    console.log('API Response:', response.status, data);
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to fetch balances');
+    }
+    return data;
+  },
   updateExpense: (id, data) => api.put(`/expenses/${id}`, data),
   deleteExpense: (id) => api.delete(`/expenses/${id}`),
   getAnalytics: (timeRange) => api.get(`/expenses/analytics/${timeRange}`),

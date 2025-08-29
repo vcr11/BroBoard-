@@ -78,7 +78,16 @@ router.get('/', protect, async (req, res) => {
   try {
     const user = req.user;
     console.log('📊 Getting expenses for user:', user.id, 'group:', user.group_code);
+    
+    if (!user.group_code) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not part of any group'
+      });
+    }
+    
     const expenses = await Expense.findByGroupCode(user.group_code);
+    console.log('📊 Found expenses:', expenses.length);
 
     res.json({
       success: true,
@@ -90,7 +99,8 @@ router.get('/', protect, async (req, res) => {
     console.error('❌ Get expenses error:', error);
     res.status(500).json({
       success: false,
-      error: 'Could not retrieve expenses.'
+      error: 'Could not retrieve expenses.',
+      details: error.message
     });
   }
 });
@@ -101,7 +111,16 @@ router.get('/balances', protect, async (req, res) => {
   try {
     const user = req.user;
     console.log('💰 Getting balances for user:', user.id, 'group:', user.group_code);
+    
+    if (!user.group_code) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not part of any group'
+      });
+    }
+    
     const balances = await Expense.getGroupBalances(user.group_code);
+    console.log('💰 Calculated balances:', Object.keys(balances).length, 'users');
 
     res.json({
       success: true,
@@ -113,7 +132,8 @@ router.get('/balances', protect, async (req, res) => {
     console.error('❌ Get balances error:', error);
     res.status(500).json({
       success: false,
-      error: 'Could not retrieve balances.'
+      error: 'Could not retrieve balances.',
+      details: error.message
     });
   }
 });
