@@ -42,7 +42,16 @@ function Login() {
       const result = await login(formData.email, formData.password);
 
       if (result.success) {
-        navigate('/dashboard');
+        console.log('✅ Login successful, redirecting to dashboard');
+        console.log('🔍 Auth state after login:', {
+          isAuthenticated: result.success,
+          user: result.user
+        });
+
+        // Small delay to ensure auth state is updated
+        setTimeout(() => {
+          navigate('/dashboard', { replace: true });
+        }, 100);
       } else {
         setError(result.message || 'Login failed');
       }

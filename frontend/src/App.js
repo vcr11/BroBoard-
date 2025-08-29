@@ -1,8 +1,8 @@
-
 import React, { Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import ErrorBoundary from './components/ErrorBoundary';
-import { useAuth } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import Navbar from './components/Navbar'; // Assuming Navbar is in components/Navbar
 
 // Loading component
 const LoadingSpinner = () => (
@@ -64,104 +64,120 @@ function App() {
 
   return (
     <ErrorBoundary>
-      <Router>
-        <div className="App">
-          <Suspense fallback={<LoadingSpinner />}>
-            <Routes>
-              {/* Public Routes */}
-              <Route path="/login" element={
-                <PublicRoute>
-                  <Login />
-                </PublicRoute>
-              } />
-              <Route path="/register" element={
-                <PublicRoute>
-                  <Register />
-                </PublicRoute>
-              } />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/verify-email" element={<VerifyEmail />} />
-              <Route path="/join/:token" element={<JoinGroup />} />
+      <AuthProvider>
+        <Router>
+          <div className="App">
+            <Suspense fallback={<LoadingSpinner />}>
+              <Routes>
+                {/* Public Routes */}
+                <Route path="/login" element={
+                  <PublicRoute>
+                    <Login />
+                  </PublicRoute>
+                } />
+                <Route path="/register" element={
+                  <PublicRoute>
+                    <Register />
+                  </PublicRoute>
+                } />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/verify-email" element={<VerifyEmail />} />
+                <Route path="/join/:token" element={<JoinGroup />} />
 
-              {/* Protected Routes */}
-              <Route path="/dashboard" element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              } />
-              <Route path="/tasks" element={
-                <ProtectedRoute>
-                  <AllTasks />
-                </ProtectedRoute>
-              } />
-              <Route path="/create-task" element={
-                <ProtectedRoute>
-                  <CreateTask />
-                </ProtectedRoute>
-              } />
-              <Route path="/analytics" element={
-                <ProtectedRoute>
-                  <Analytics />
-                </ProtectedRoute>
-              } />
-              <Route path="/expenses" element={
-                <ProtectedRoute>
-                  <Expenses />
-                </ProtectedRoute>
-              } />
-              <Route path="/group" element={
-                <ProtectedRoute>
-                  <GroupMembers />
-                </ProtectedRoute>
-              } />
-              <Route path="/budget" element={
-                <ProtectedRoute>
-                  <Budget />
-                </ProtectedRoute>
-              } />
-              <Route path="/availability" element={
-                <ProtectedRoute>
-                  <Availability />
-                </ProtectedRoute>
-              } />
-              <Route path="/communication" element={
-                <ProtectedRoute>
-                  <Communication />
-                </ProtectedRoute>
-              } />
-              <Route path="/settlement" element={
-                <ProtectedRoute>
-                  <Settlement />
-                </ProtectedRoute>
-              } />
-              <Route path="/recurring-tasks" element={
-                <ProtectedRoute>
-                  <RecurringTasks />
-                </ProtectedRoute>
-              } />
-              <Route path="/smart-automation" element={
-                <ProtectedRoute>
-                  <SmartAutomation />
-                </ProtectedRoute>
-              } />
-              <Route path="/ai-insights" element={
-                <ProtectedRoute>
-                  <AIInsights />
-                </ProtectedRoute>
-              } />
-              <Route path="/business-intelligence" element={
-                <ProtectedRoute>
-                  <BusinessIntelligence />
-                </ProtectedRoute>
-              } />
+                {/* Protected Routes */}
+                <Route path="/dashboard" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <Dashboard />
+                  </ProtectedRoute>
+                } />
+                <Route path="/tasks" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <AllTasks />
+                  </ProtectedRoute>
+                } />
+                <Route path="/create-task" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <CreateTask />
+                  </ProtectedRoute>
+                } />
+                <Route path="/analytics" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <Analytics />
+                  </ProtectedRoute>
+                } />
+                <Route path="/expenses" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <Expenses />
+                  </ProtectedRoute>
+                } />
+                <Route path="/group" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <GroupMembers />
+                  </ProtectedRoute>
+                } />
+                <Route path="/budget" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <Budget />
+                  </ProtectedRoute>
+                } />
+                <Route path="/availability" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <Availability />
+                  </ProtectedRoute>
+                } />
+                <Route path="/communication" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <Communication />
+                  </ProtectedRoute>
+                } />
+                <Route path="/settlement" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <Settlement />
+                  </ProtectedRoute>
+                } />
+                <Route path="/recurring-tasks" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <RecurringTasks />
+                  </ProtectedRoute>
+                } />
+                <Route path="/smart-automation" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <SmartAutomation />
+                  </ProtectedRoute>
+                } />
+                <Route path="/ai-insights" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <AIInsights />
+                  </ProtectedRoute>
+                } />
+                <Route path="/business-intelligence" element={
+                  <ProtectedRoute>
+                    <Navbar />
+                    <BusinessIntelligence />
+                  </ProtectedRoute>
+                } />
 
-              {/* Default redirects */}
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </Suspense>
-        </div>
-      </Router>
+                {/* Default redirects */}
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Routes>
+            </Suspense>
+          </div>
+        </Router>
+      </AuthProvider>
     </ErrorBoundary>
   );
 }
