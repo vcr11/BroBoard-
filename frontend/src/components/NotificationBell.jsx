@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppContext } from '../App';
@@ -6,13 +7,6 @@ const NotificationBell = () => {
   const context = useAppContext();
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
-
-  // Return null if context is not available
-  if (!context) {
-    return null;
-  }
-
-  const { notifications = [], setNotifications = () => {} } = context;
 
   useEffect(() => {
     // Mock notifications for now
@@ -34,16 +28,23 @@ const NotificationBell = () => {
     ];
 
     // Only set mock notifications if the context notifications are not yet initialized or are empty
-    if (!notifications || notifications.length === 0) {
-      setNotifications(mockNotifications);
+    if (context && context.setNotifications && (!context.notifications || context.notifications.length === 0)) {
+      context.setNotifications(mockNotifications);
     }
-  }, []);
+  }, [context]);
 
   useEffect(() => {
-    if (notifications && Array.isArray(notifications)) {
-      setUnreadCount(notifications.filter(n => !n.read).length);
+    if (context && context.notifications && Array.isArray(context.notifications)) {
+      setUnreadCount(context.notifications.filter(n => !n.read).length);
     }
-  }, [notifications]);
+  }, [context?.notifications]);
+
+  // Return null if context is not available
+  if (!context) {
+    return null;
+  }
+
+  const { notifications = [], setNotifications = () => {} } = context;
 
   const markAsRead = (notificationId) => {
     if (setNotifications && typeof setNotifications === 'function') {
