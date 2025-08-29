@@ -30,7 +30,7 @@ router.post('/', authenticateToken, async (req, res) => {
     const taskData = {
       title,
       description,
-      assignedTo: userId, // initially assigned to creator
+      assignedTo: null, // leave unassigned initially
       createdBy: userId,
       priority: priority || 'medium',
       dueDate: dueDate || null,
