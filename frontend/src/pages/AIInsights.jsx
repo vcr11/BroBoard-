@@ -1,21 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useAuth } from '../contexts/AuthContext';
 import api from '../api/api';
 
 const AIInsights = () => {
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const { user, isAuthenticated, token } = useAuth();
+  const token = localStorage.getItem('token') || 'demo-token';
 
   // Function to fetch insights, memoized or stable reference needed for dependency array
   const fetchInsights = React.useCallback(async () => {
-    if (!isAuthenticated || !user || !token) {
-      setError('Authentication required');
-      setLoading(false);
-      return;
-    }
-
     try {
       setLoading(true);
       setError(null);
@@ -45,7 +38,7 @@ const AIInsights = () => {
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated, user, token]);
+  }, [token]);
 
   useEffect(() => {
     fetchInsights();

@@ -1,10 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
 
 function Login() {
-  const auth = useAuth();
-  const { login, isAuthenticated } = auth;
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -12,12 +9,6 @@ function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/dashboard');
-    }
-  }, [isAuthenticated, navigate]);
 
   const handleChange = (e) => {
     setFormData({
@@ -34,15 +25,10 @@ function Login() {
 
     try {
       console.log('Attempting login with:', formData.email);
-
-      const result = await login(formData.email, formData.password);
-
-      if (result.success) {
-        console.log('Login successful, redirecting to dashboard');
-        navigate('/dashboard');
-      } else {
-        setError(result.message || 'Login failed');
-      }
+      
+      // Simple mock login - just redirect to dashboard
+      localStorage.setItem('token', 'demo-token');
+      navigate('/dashboard');
     } catch (error) {
       console.error('Login Error:', error);
       setError('An unexpected error occurred. Please try again.');
