@@ -31,11 +31,7 @@ function Dashboard() {
     console.log('Widget data update called');
   }, []);
 
-  useEffect(() => {
-    initializeDashboard();
-  }, [initializeDashboard]);
-
-  const initializeDashboard = async () => {
+  const initializeDashboard = useCallback(async () => {
     try {
       // Get user from localStorage first
       const userData = localStorage.getItem('user');
@@ -65,7 +61,11 @@ function Dashboard() {
       console.error('❌ Error initializing dashboard:', error);
       setError('Failed to initialize dashboard');
     }
-  };
+  }, []); // Empty dependency array since this function doesn't depend on any state
+
+  useEffect(() => {
+    initializeDashboard();
+  }, [initializeDashboard]);
 
   // Update widgets when tasks change
   useEffect(() => {
