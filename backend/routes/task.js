@@ -308,7 +308,7 @@ router.delete('/:id', authenticateToken, async (req, res) => {
 });
 
 // Task analytics endpoint
-router.get('/analytics/:timeRange', protect, async (req, res) => {
+router.get('/analytics/:timeRange', authenticateToken, async (req, res) => {
   try {
     const { timeRange } = req.params;
     const user = req.user;
