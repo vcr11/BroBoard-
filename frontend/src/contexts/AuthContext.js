@@ -37,10 +37,25 @@ export const AuthProvider = ({ children }) => {
       return;
     }
 
+    // Basic token validation - check if it looks like a JWT
+    const tokenParts = savedToken.split('.');
+    if (tokenParts.length !== 3) {
+      console.log('Malformed token detected, clearing...');
+      localStorage.removeItem('token');
+      setToken(null);
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const response = await api.get('/api/auth/me');
-      setUser(response.data);
-      setToken(savedToken);
+      if (response.data && response.data.user) {
+        setUser(response.data.user);
+        setToken(savedToken);
+      } else {
+        throw new Error('Invalid user data received');
+      }
     } catch (error) {
       console.error('Auth check failed:', error);
       localStorage.removeItem('token');

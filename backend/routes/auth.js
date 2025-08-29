@@ -197,6 +197,50 @@ router.get('/verify', protect, async (req, res) => {
   }
 });
 
+// @desc    Get current user profile (alias for /me)
+// @route   GET /api/auth/profile
+router.get('/profile', protect, async (req, res) => {
+  try {
+    console.log('👤 Getting profile for user:', req.user.id);
+    
+    const userId = req.user.id || req.user._id;
+    const user = await User.findById(userId);
+
+    if (!user) {
+      console.log('❌ User not found for ID:', userId);
+      return res.status(404).json({
+        success: false,
+        error: 'User not found'
+      });
+    }
+
+    console.log('✅ User found:', user.email, 'Group:', user.group_code);
+
+    // Create clean user object
+    const userData = {
+      id: user.id,
+      _id: user.id,
+      name: user.name,
+      email: user.email,
+      groupCode: user.group_code,
+      group_code: user.group_code,
+      created_at: user.created_at,
+      email_verified: user.email_verified
+    };
+
+    res.json({
+      success: true,
+      user: userData
+    });
+  } catch (error) {
+    console.error('❌ Get profile error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Server error'
+    });
+  }
+});
+
 // @desc    Get current user profile
 // @route   GET /api/auth/me
 router.get('/me', protect, async (req, res) => {

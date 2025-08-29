@@ -1,4 +1,3 @@
-
 import axios from 'axios';
 
 // Determine the base URL based on environment
@@ -65,10 +64,12 @@ export const taskAPI = {
 export const authAPI = {
   login: (credentials) => api.post('/api/auth/login', credentials),
   register: (userData) => api.post('/api/auth/register', userData),
-  logout: () => api.post('/api/auth/logout'),
-  forgotPassword: (email) => api.post('/api/auth/forgot-password', { email }),
-  resetPassword: (token, password) => api.post('/api/auth/reset-password', { token, password }),
-  verifyEmail: (token) => api.post('/api/auth/verify-email', { token })
+  logout: () => {
+    localStorage.removeItem('token');
+    return Promise.resolve();
+  },
+  getProfile: () => api.get('/api/auth/me'),
+  verifyToken: () => api.get('/api/auth/verify')
 };
 
 // Expense API functions
