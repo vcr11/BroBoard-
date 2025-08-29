@@ -219,14 +219,12 @@ function CreateTask() {
         </div>
       </div>
 
-      {/* TaskTemplates Modal */}
-      {showTemplates && (
-        <TaskTemplates
-          onTemplateSelect={handleTemplateSelect}
-          onClose={handleCloseTemplates}
-          onTasksCreated={handleTemplateTasksCreated}
-        />
-      )}
+      {/* Task Templates Modal */}
+      <TaskTemplates
+        isOpen={showTemplates}
+        onClose={handleCloseTemplates}
+        onTaskCreated={handleTemplateTasksCreated}
+      />
     </div>
   );
 }
