@@ -1,4 +1,3 @@
-
 const express = require('express');
 const Expense = require('../models/Expense');
 const User = require('../models/User');
@@ -11,12 +10,12 @@ const router = express.Router();
 router.post('/', protect, async (req, res) => {
   try {
     console.log('📝 Request body:', req.body);
-    
+
     // Extract fields from request body
     const { description, amount, category, splitWith, splitType, customSplits, notes } = req.body;
-    
+
     const userId = req.user._id || req.user.id;
-    
+
     if (!description || !amount) {
       return res.status(400).json({
         success: false,
@@ -198,16 +197,19 @@ router.get('/analytics/:timeRange', protect, async (req, res) => {
   try {
     const { timeRange } = req.params;
     const userId = req.user.id;
-    
-    // Get user's group
-    const user = await User.findByPk(userId);
-    if (!user || !user.groupCode) {
-      return res.status(400).json({ error: 'User not in a group' });
+
+    // Get user for group info
+    const user = await User.findById(userId);
+    if (!user || !user.group_code) {
+      return res.status(400).json({
+        success: false,
+        error: 'User not found or not in a group'
+      });
     }
 
     let dateFilter = '';
     const now = new Date();
-    
+
     switch (timeRange) {
       case 'week':
         dateFilter = `AND e.created_at >= '${new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString()}'`;
@@ -239,19 +241,19 @@ router.get('/analytics/:timeRange', protect, async (req, res) => {
     `;
 
     const result = await pool.query(analyticsQuery, [user.groupCode]);
-    
+
     // Process results
     let totalExpenses = 0;
     const categoryBreakdown = {};
     const userSpending = {};
-    
+
     result.rows.forEach(row => {
       totalExpenses += parseFloat(row.total_expenses || 0);
-      
+
       if (row.category) {
         categoryBreakdown[row.category] = (categoryBreakdown[row.category] || 0) + parseFloat(row.total_expenses || 0);
       }
-      
+
       if (!userSpending[row.payer_id]) {
         userSpending[row.payer_id] = {
           name: row.payer_name,
@@ -259,7 +261,7 @@ router.get('/analytics/:timeRange', protect, async (req, res) => {
           expenseCount: 0
         };
       }
-      
+
       userSpending[row.payer_id].totalSpent += parseFloat(row.total_expenses || 0);
       userSpending[row.payer_id].expenseCount += parseInt(row.expense_count || 0);
     });
@@ -287,9 +289,9 @@ router.get('/analytics/:timeRange', protect, async (req, res) => {
 router.get('/balances', protect, async (req, res) => {
   try {
     const userId = req.user.id;
-    
-    // Get user's group
-    const user = await User.findByPk(userId);
+
+    // Get user for group info
+    const user = await User.findById(userId);
     if (!user || !user.groupCode) {
       return res.status(400).json({ error: 'User not in a group' });
     }
@@ -320,7 +322,7 @@ router.get('/balances', protect, async (req, res) => {
     `;
 
     const result = await pool.query(balanceQuery, [user.groupCode]);
-    
+
     const balances = {};
     result.rows.forEach(row => {
       balances[row.id] = parseFloat(row.balance || 0);
@@ -343,7 +345,7 @@ router.post('/categorize', protect, async (req, res) => {
   try {
     const { description, amount } = req.body;
     const AIExpenseService = require('../services/aiExpenseService');
-    
+
     if (!description) {
       return res.status(400).json({
         success: false,
@@ -352,7 +354,7 @@ router.post('/categorize', protect, async (req, res) => {
     }
 
     const categorization = AIExpenseService.categorizeExpense(description, amount || 0);
-    
+
     res.json({
       success: true,
       data: categorization
@@ -372,18 +374,18 @@ router.get('/analysis/:timeRange', protect, async (req, res) => {
     const { timeRange } = req.params;
     const user = req.user;
     const AIExpenseService = require('../services/aiExpenseService');
-    
+
     const timeRangeMap = {
       'week': 7,
       'month': 30,
       'quarter': 90,
       'year': 365
     };
-    
+
     const days = timeRangeMap[timeRange] || 30;
     const analysis = await AIExpenseService.analyzeSpendingPatterns(user.group_code, days);
     const recommendations = await AIExpenseService.generateExpenseRecommendations(user.group_code);
-    
+
     res.json({
       success: true,
       data: {
@@ -407,7 +409,7 @@ router.post('/process-receipt', protect, async (req, res) => {
   try {
     const { receiptText } = req.body;
     const AIExpenseService = require('../services/aiExpenseService');
-    
+
     if (!receiptText) {
       return res.status(400).json({
         success: false,
@@ -416,7 +418,7 @@ router.post('/process-receipt', protect, async (req, res) => {
     }
 
     const processedData = await AIExpenseService.processReceiptData(receiptText);
-    
+
     res.json({
       success: true,
       data: processedData

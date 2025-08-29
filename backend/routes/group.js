@@ -104,10 +104,12 @@ router.get('/users', protect, async (req, res) => {
     });
 
   } catch (error) {
-    console.error('❌ Get group users error:', error);
+    console.error('❌ Error fetching group users:', error);
+    console.error('Error details:', error.message);
     res.status(500).json({
       success: false,
-      error: 'Failed to get group members'
+      error: 'Failed to fetch group users',
+      details: error.message
     });
   }
 });
