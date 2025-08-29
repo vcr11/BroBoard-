@@ -248,11 +248,7 @@ mode = "sequential"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd frontend && npm install"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd frontend && npm run build"
+args = "cd frontend && npm install && npm run build"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"

@@ -6,10 +6,14 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
   const [loading, setLoading] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [error, setError] = useState(''); // Added error state
 
   const fetchAISuggestions = useCallback(async () => {
+    if (loading) return; // Prevent re-fetching if already loading
+
     try {
       setLoading(true);
+      setError(''); // Clear previous errors
       const token = localStorage.getItem('authToken');
 
       // Fetch both predictions and comprehensive AI data
@@ -26,15 +30,16 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
       const comprehensiveData = comprehensiveResponse.ok ? await comprehensiveResponse.json() : null;
 
       setSuggestions(generateTaskSuggestions(predictionData?.data, comprehensiveData?.data));
-    } catch (error) {
-      console.error('Error fetching AI task suggestions:', error);
-      setSuggestions(generateFallbackSuggestions());
+    } catch (err) {
+      console.error('Error fetching AI task suggestions:', err);
+      setError('Failed to fetch suggestions. Please try again.');
+      setSuggestions(generateFallbackSuggestions()); // Fallback on error
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, [userId, generateTaskSuggestions]); // Added generateTaskSuggestions to dependency array
 
-  const generateTaskSuggestions = (analyticsData) => {
+  const generateTaskSuggestions = useCallback((analyticsData) => { // Made this function useCallback
     const currentDay = new Date().getDay();
     const isWeekend = currentDay === 0 || currentDay === 6;
 
@@ -81,7 +86,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
         category: 'kitchen',
         keywords: ['fridge', 'refrigerator', 'kitchen', 'food', 'clean']
       },
-      
+
       // Bathroom Tasks
       {
         title: 'Clean Bathroom',
@@ -103,7 +108,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
         category: 'bathroom',
         keywords: ['bathroom', 'supplies', 'toilet paper', 'soap', 'towels']
       },
-      
+
       // Living Room Tasks
       {
         title: 'Organize Living Room',
@@ -125,7 +130,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
         category: 'cleaning',
         keywords: ['vacuum', 'living room', 'hallway', 'carpet', 'floor']
       },
-      
+
       // Bedroom Tasks
       {
         title: 'Make Beds',
@@ -147,7 +152,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
         category: 'bedroom',
         keywords: ['closet', 'clothes', 'organize', 'bedroom', 'wardrobe']
       },
-      
+
       // General Cleaning
       {
         title: 'Take Out Trash',
@@ -179,7 +184,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
         category: 'cleaning',
         keywords: ['dust', 'furniture', 'surfaces', 'clean', 'polish']
       },
-      
+
       // Outdoor/Maintenance
       {
         title: 'Water Plants',
@@ -205,23 +210,23 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
 
     // Filter tasks based on search query and category
     let filteredTasks = allTasks;
-    
+
     const query = (searchQuery || searchInput).toLowerCase();
     const cat = selectedCategory || category;
-    
+
     if (query) {
-      filteredTasks = allTasks.filter(task => 
+      filteredTasks = allTasks.filter(task =>
         task.title.toLowerCase().includes(query) ||
         task.description.toLowerCase().includes(query) ||
         task.keywords.some(keyword => keyword.includes(query)) ||
         task.category.toLowerCase().includes(query)
       );
     }
-    
+
     if (cat && cat !== 'all') {
       filteredTasks = filteredTasks.filter(task => task.category === cat);
     }
-    
+
     // If no matches, return a subset of general tasks
     if (filteredTasks.length === 0) {
       filteredTasks = allTasks.slice(0, 5);
@@ -256,9 +261,9 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     }
 
     return baseSuggestions;
-  };
+  }, []); // Empty dependency array as it doesn't depend on external states/props within its own scope
 
-  const generateFallbackSuggestions = () => {
+  const generateFallbackSuggestions = useCallback(() => { // Made this function useCallback
     return [
       {
         title: 'Quick Clean',
@@ -270,13 +275,24 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
         category: 'cleaning'
       }
     ];
-  };
+  }, []);
 
   useEffect(() => {
     if (userId) {
       fetchAISuggestions();
     }
   }, [userId, fetchAISuggestions]);
+
+  const handleSearch = useCallback((query) => { // Made this function useCallback
+    setSearchInput(query);
+    fetchAISuggestions();
+  }, [fetchAISuggestions]);
+
+  const handleCategorySelect = useCallback((categoryValue) => { // Added for category selection
+    setSelectedCategory(categoryValue === 'all' ? '' : categoryValue);
+    fetchAISuggestions();
+  }, [fetchAISuggestions]);
+
 
   if (loading) {
     return (
@@ -289,10 +305,17 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     );
   }
 
-  const handleSearch = (query) => {
-    setSearchInput(query);
-    fetchAISuggestions();
-  };
+  if (error) {
+    return (
+      <div className="bg-red-900 text-white rounded-lg p-4">
+        <p>{error}</p>
+        <button onClick={fetchAISuggestions} className="mt-2 px-3 py-1 bg-red-700 rounded text-sm hover:bg-red-800 transition-colors">
+          Retry
+        </button>
+      </div>
+    );
+  }
+
 
   const categories = [
     { value: 'all', label: 'All Categories', icon: '📋' },
@@ -310,7 +333,7 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
       <h3 className="text-lg font-bold text-white mb-4 flex items-center">
         🤖 AI Task Suggestions
       </h3>
-      
+
       {/* Search and Filter Controls */}
       <div className="mb-4 space-y-3">
         <div className="relative">
@@ -329,15 +352,12 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
             🔍
           </button>
         </div>
-        
+
         <div className="flex flex-wrap gap-2">
           {categories.map((cat) => (
             <button
               key={cat.value}
-              onClick={() => {
-                setSelectedCategory(cat.value === 'all' ? '' : cat.value);
-                fetchAISuggestions();
-              }}
+              onClick={() => handleCategorySelect(cat.value)}
               className={`px-3 py-1 rounded-full text-xs transition-colors ${
                 selectedCategory === (cat.value === 'all' ? '' : cat.value)
                   ? 'bg-purple-600 text-white'

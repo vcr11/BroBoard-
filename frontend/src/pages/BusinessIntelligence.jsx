@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Line, Bar, Doughnut, Radar } from 'react-chartjs-2';
 
@@ -6,10 +5,6 @@ function BusinessIntelligence() {
   const [biData, setBiData] = useState(null);
   const [timeRange, setTimeRange] = useState('quarter');
   const [activeView, setActiveView] = useState('overview');
-
-  useEffect(() => {
-    fetchBusinessIntelligence();
-  }, [timeRange]);
 
   const fetchBusinessIntelligence = async () => {
     try {
@@ -22,6 +17,11 @@ function BusinessIntelligence() {
       console.error('Error fetching BI data:', error);
     }
   };
+
+  useEffect(() => {
+    fetchBusinessIntelligence();
+  }, [fetchBusinessIntelligence]);
+
 
   if (!biData) return <div className="loading">Loading Business Intelligence...</div>;
 
@@ -181,7 +181,7 @@ function BusinessIntelligence() {
           <div className="space-y-8">
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6">
               <h2 className="text-2xl font-bold text-white mb-6">🔮 Predictive Analytics</h2>
-              
+
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 <div>
                   <h3 className="text-lg font-semibold text-white mb-4">Future Expense Predictions</h3>

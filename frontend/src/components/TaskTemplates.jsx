@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { taskAPI } from '../api/api';
 
 const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
@@ -12,7 +11,7 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
     }
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (isOpen) {
       document.addEventListener('keydown', handleEscapeKey);
       document.body.style.overflow = 'hidden';
@@ -22,7 +21,7 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
       document.removeEventListener('keydown', handleEscapeKey);
       document.body.style.overflow = 'unset';
     };
-  }, [isOpen]);
+  }, [handleEscapeKey]);
 
   if (!isOpen) return null;
 
@@ -87,7 +86,7 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
 
     try {
       const createdTasks = [];
-      
+
       for (const task of template.tasks) {
         const taskData = {
           title: task.title,

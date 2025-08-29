@@ -1,11 +1,7 @@
+import React, { useState } from 'react';
+import Navbar from '../components/Navbar';
 
-import React, { useState, useEffect } from 'react';
-
-function SmartAutomation() {
-  const [automations, setAutomations] = useState([]);
-  const [templates, setTemplates] = useState([]);
-  const [creating, setCreating] = useState(false);
-
+const SmartAutomation = () => {
   const automationTemplates = [
     {
       name: "Smart Shopping List",
@@ -15,7 +11,7 @@ function SmartAutomation() {
       savings: "$50/month"
     },
     {
-      name: "Energy Optimizer", 
+      name: "Energy Optimizer",
       description: "Adjust thermostat based on occupancy",
       icon: "🌡️",
       complexity: "Medium",
@@ -25,7 +21,7 @@ function SmartAutomation() {
       name: "Meal Planning AI",
       description: "Generate weekly meals based on preferences",
       icon: "🍽️",
-      complexity: "Medium", 
+      complexity: "Medium",
       savings: "$120/month"
     },
     {
@@ -39,6 +35,7 @@ function SmartAutomation() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-6">
+      <Navbar />
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
@@ -122,7 +119,7 @@ function SmartAutomation() {
                 Enable Now
               </button>
             </div>
-            
+
             <div className="bg-white/10 rounded-lg p-4">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="font-semibold text-white">💡 Smart Suggestion</h3>

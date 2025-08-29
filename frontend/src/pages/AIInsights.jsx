@@ -9,7 +9,8 @@ const AIInsights = () => {
   const authContext = useAuth();
   const { user } = authContext;
 
-  useEffect(() => {
+  // Function to fetch insights, memoized or stable reference needed for dependency array
+  const fetchInsights = React.useCallback(async () => {
     if (!authContext) {
       setError('Authentication required');
       setLoading(false);
@@ -22,19 +23,6 @@ const AIInsights = () => {
       return;
     }
 
-    fetchInsights();
-  }, [user, authContext]);
-
-  // Handle missing context gracefully
-  if (!authContext) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
-        <div className="text-white text-xl">Authentication required. Please log in.</div>
-      </div>
-    );
-  }
-
-  const fetchInsights = async () => {
     try {
       setLoading(true);
       setError(null);
@@ -64,7 +52,20 @@ const AIInsights = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [authContext, user]); // Include dependencies of fetchInsights
+
+  useEffect(() => {
+    fetchInsights();
+  }, [fetchInsights]); // Add fetchInsights to dependency array
+
+  // Handle missing context gracefully
+  if (!authContext) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center">
+        <div className="text-white text-xl">Authentication required. Please log in.</div>
+      </div>
+    );
+  }
 
   const generateCombinedInsights = (expenseData, taskData) => {
     const insights = [];
