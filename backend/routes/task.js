@@ -39,6 +39,10 @@ router.post('/', authenticateToken, async (req, res) => {
 
     const createdTask = await Task.create(taskData);
 
+    // Trigger real-time analytics update
+    const websocketService = require('../services/websocketService');
+    websocketService.triggerAnalyticsRefresh(userGroupCode);
+
     res.status(201).json({
       success: true,
       message: 'Task created successfully',
@@ -163,6 +167,13 @@ router.put('/:id', authenticateToken, async (req, res) => {
 
     const updatedTask = await Task.updateById(id, updates);
 
+    // Trigger real-time analytics update if the task details or status are changed
+    if (Object.keys(updates).length > 0) {
+      const websocketService = require('../services/websocketService');
+      websocketService.triggerAnalyticsRefresh(task.groupCode);
+    }
+
+
     // Send notification if task is assigned to someone else
     if (updates.assigned_to && updates.assigned_to !== task.assigned_to && updates.assigned_to !== userId) {
       await Notification.create({
@@ -227,6 +238,11 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
 
     const updatedTask = await Task.updateStatus(id, status);
 
+    // Trigger real-time analytics update if status changes
+    const websocketService = require('../services/websocketService');
+    websocketService.triggerAnalyticsRefresh(task.groupCode);
+
+
     // Send notification if task status changes to 'completed' by someone other than the assignee
     if (status === 'completed' && task.assigned_to && task.assigned_to !== userId) {
       await Notification.create({
@@ -280,6 +296,11 @@ router.delete('/:id', authenticateToken, async (req, res) => {
     }
 
     await Task.deleteById(id);
+
+    // Trigger real-time analytics update after task deletion
+    const websocketService = require('../services/websocketService');
+    websocketService.triggerAnalyticsRefresh(task.groupCode);
+
 
     // Optionally, create a notification for users assigned to the deleted task
     if (task.assigned_to) {

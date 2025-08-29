@@ -70,6 +70,14 @@ class WebSocketService {
         this.emit('aiInsight', data.data);
         break;
       
+      case 'analytics_update':
+        this.emit('analytics_update', data.data);
+        break;
+      
+      case 'analytics_refresh_needed':
+        this.emit('analytics_refresh_needed', data.data);
+        break;
+      
       default:
         this.emit(data.type, data.data);
     }

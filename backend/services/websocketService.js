@@ -109,6 +109,28 @@ class WebSocketService {
       timestamp: new Date().toISOString()
     });
   }
+
+  // Analytics update notifications
+  notifyAnalyticsUpdate(analyticsData, groupCode) {
+    this.notifyGroup(groupCode, {
+      type: 'analytics_update',
+      data: analyticsData,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  // Real-time data refresh
+  async triggerAnalyticsRefresh(groupCode) {
+    try {
+      // This would trigger a recalculation of analytics
+      this.notifyGroup(groupCode, {
+        type: 'analytics_refresh_needed',
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('Error triggering analytics refresh:', error);
+    }
+  }
 }
 
 module.exports = new WebSocketService();

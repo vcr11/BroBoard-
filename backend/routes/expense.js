@@ -57,6 +57,10 @@ router.post('/', protect, async (req, res) => {
 
     const expense = await Expense.create(expenseData);
 
+    // Trigger real-time analytics update
+    const websocketService = require('../services/websocketService');
+    websocketService.triggerAnalyticsRefresh(user.group_code);
+
     res.status(201).json({
       success: true,
       message: 'Expense created successfully',
@@ -161,6 +165,11 @@ router.put('/:id', protect, async (req, res) => {
 
     const updatedExpense = await Expense.updateById(id, updates);
 
+    // Trigger real-time analytics update
+    const websocketService = require('../services/websocketService');
+    websocketService.triggerAnalyticsRefresh(expense.groupCode);
+
+
     res.json({
       success: true,
       message: 'Expense updated successfully',
@@ -200,6 +209,10 @@ router.delete('/:id', protect, async (req, res) => {
     }
 
     await Expense.deleteById(id);
+
+    // Trigger real-time analytics update
+    const websocketService = require('../services/websocketService');
+    websocketService.triggerAnalyticsRefresh(expense.groupCode);
 
     res.json({
       success: true,

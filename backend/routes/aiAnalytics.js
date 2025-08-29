@@ -1,10 +1,9 @@
-
 const express = require('express');
 const router = express.Router();
-const protect = require('../middleware/auth');
+const auth = require('../middleware/auth');
 
 // AI Analytics endpoints
-router.get('/task-insights', protect, async (req, res) => {
+router.get('/task-insights', auth, async (req, res) => {
   try {
     const userId = req.user.id;
     const groupCode = req.user.groupCode;
@@ -56,7 +55,7 @@ router.get('/task-insights', protect, async (req, res) => {
   }
 });
 
-router.get('/expense-insights', protect, async (req, res) => {
+router.get('/expense-insights', auth, async (req, res) => {
   try {
     const groupCode = req.user.groupCode;
 
@@ -85,7 +84,7 @@ router.get('/expense-insights', protect, async (req, res) => {
   }
 });
 
-router.post('/generate-recommendations', protect, async (req, res) => {
+router.post('/generate-recommendations', auth, async (req, res) => {
   try {
     const userId = req.user.id;
     const groupCode = req.user.groupCode;
@@ -115,12 +114,12 @@ router.post('/generate-recommendations', protect, async (req, res) => {
 });
 
 // Comprehensive AI analytics endpoint
-router.get('/comprehensive/:timeRange', protect, async (req, res) => {
+router.get('/comprehensive/:timeRange', auth, async (req, res) => {
   try {
     const { timeRange } = req.params;
-    const user = req.user;
-    const groupCode = user.group_code;
+    const userId = req.user.id;
 
+    // Calculate date range
     const timeRangeMap = {
       'week': 7,
       'month': 30,
@@ -129,200 +128,220 @@ router.get('/comprehensive/:timeRange', protect, async (req, res) => {
     };
 
     const days = timeRangeMap[timeRange] || 30;
+    const dateLimit = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
-    // Get comprehensive analytics
-    const [taskInsights, expenseInsights] = await Promise.all([
-      global.queryWithRetry(`
-        SELECT 
-          COUNT(*) as total_tasks,
-          COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_tasks,
-          COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_tasks
-        FROM tasks t
-        JOIN users u ON t.assigned_to = u.id
-        WHERE u.group_code = $1 AND t.created_at >= NOW() - INTERVAL '${days} days'
-      `, [groupCode]),
+    // Get user's group for proper data filtering
+    const userGroupQuery = await global.queryWithRetry(`
+      SELECT group_code FROM users WHERE id = $1
+    `, [userId]);
 
-      global.queryWithRetry(`
-        SELECT 
-          SUM(amount) as total_expenses,
-          AVG(amount) as avg_expense,
-          COUNT(*) as expense_count
-        FROM expenses e
-        JOIN users u ON e.paid_by = u.id
-        WHERE u.group_code = $1 AND e.created_at >= NOW() - INTERVAL '${days} days'
-      `, [groupCode])
-    ]);
+    const groupCode = userGroupQuery.rows[0]?.group_code;
+
+    if (!groupCode) {
+      return res.json({
+        success: true,
+        data: {
+          harmonyScore: { overall: 0, task: 0, expense: 0, productivity: 0 },
+          spendingIntelligence: { total: 0, insights: 0, recommendations: 0 },
+          taskIntelligence: { completion: 0, total: 0, avgTime: 0 },
+          predictions: { budget: 0, efficiency: 0, trend: 'stable' }
+        }
+      });
+    }
+
+    // Real task analytics
+    const taskAnalytics = await global.queryWithRetry(`
+      SELECT 
+        COUNT(*) as total_tasks,
+        COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_tasks,
+        AVG(CASE 
+          WHEN status = 'completed' AND completed_at IS NOT NULL 
+          THEN EXTRACT(EPOCH FROM (completed_at - created_at))/3600 
+        END) as avg_completion_hours
+      FROM tasks 
+      WHERE group_code = $1 AND created_at >= $2
+    `, [groupCode, dateLimit]);
+
+    // Real expense analytics
+    const expenseAnalytics = await global.queryWithRetry(`
+      SELECT 
+        COALESCE(SUM(amount), 0) as total_spending,
+        COUNT(*) as total_expenses,
+        COUNT(DISTINCT category) as unique_categories
+      FROM expenses 
+      WHERE group_code = $1 AND created_at >= $2
+    `, [groupCode, dateLimit]);
+
+    // Get recent insights count
+    const recentActivities = await global.queryWithRetry(`
+      SELECT 
+        (SELECT COUNT(*) FROM tasks WHERE group_code = $1 AND created_at >= $2) +
+        (SELECT COUNT(*) FROM expenses WHERE group_code = $1 AND created_at >= $2) as recent_activities
+    `, [groupCode, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)]);
+
+    // Calculate productivity metrics
+    const productivityQuery = await global.queryWithRetry(`
+      SELECT 
+        COUNT(CASE WHEN status = 'completed' AND due_date >= completed_at THEN 1 END) as on_time_tasks,
+        COUNT(CASE WHEN status = 'completed' THEN 1 END) as total_completed
+      FROM tasks 
+      WHERE group_code = $1 AND created_at >= $2
+    `, [groupCode, dateLimit]);
+
+    const taskData = taskAnalytics.rows[0];
+    const expenseData = expenseAnalytics.rows[0];
+    const activityData = recentActivities.rows[0];
+    const productivityData = productivityQuery.rows[0];
+
+    // Calculate completion rate
+    const completionRate = taskData.total_tasks > 0 
+      ? Math.round((taskData.completed_tasks / taskData.total_tasks) * 100)
+      : 0;
+
+    // Calculate productivity score
+    const productivityScore = productivityData.total_completed > 0
+      ? Math.round((productivityData.on_time_tasks / productivityData.total_completed) * 100)
+      : 0;
+
+    // Calculate harmony scores
+    const taskBalance = Math.min(completionRate, 100);
+    const expenseBalance = expenseData.total_spending > 0 ? 
+      Math.max(0, 100 - Math.min((expenseData.total_spending / 1000) * 10, 100)) : 100;
+
+    const overallScore = Math.round((taskBalance + expenseBalance + productivityScore) / 3);
+
+    // Generate AI insights based on real data
+    const insights = [];
+    if (completionRate < 50) {
+      insights.push("Task completion rate is below optimal. Consider redistributing workload.");
+    }
+    if (expenseData.total_spending > 500) {
+      insights.push("Higher than average spending detected. Review recent expenses.");
+    }
+    if (productivityScore > 80) {
+      insights.push("Excellent productivity! Keep up the great work.");
+    }
+
+    // Calculate predictions
+    const avgDailySpending = expenseData.total_spending / days;
+    const predictedMonthlyBudget = Math.round(avgDailySpending * 30);
+
+    const efficiencyTrend = completionRate > 70 ? 'improving' : 
+                          completionRate > 40 ? 'stable' : 'declining';
+
+    const response = {
+      harmonyScore: {
+        overall: overallScore,
+        task: taskBalance,
+        expense: Math.round(expenseBalance),
+        productivity: productivityScore
+      },
+      spendingIntelligence: {
+        total: parseFloat(expenseData.total_spending) || 0,
+        insights: insights.length,
+        recommendations: Math.min(insights.length + 1, 5)
+      },
+      taskIntelligence: {
+        completion: completionRate,
+        total: parseInt(taskData.total_tasks) || 0,
+        avgTime: taskData.avg_completion_hours ? 
+          `${Math.round(taskData.avg_completion_hours)}h` : '0h'
+      },
+      predictions: {
+        budget: predictedMonthlyBudget,
+        efficiency: completionRate,
+        trend: efficiencyTrend
+      },
+      insights: insights,
+      lastUpdated: new Date().toISOString()
+    };
+
+    res.json({
+      success: true,
+      data: response
+    });
+
+  } catch (error) {
+    console.error('Comprehensive analytics error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch analytics data'
+    });
+  }
+});
+
+// Real-time task predictions
+router.get('/predict/tasks/:userId', auth, async (req, res) => {
+  try {
+    const userId = parseInt(req.params.userId);
+
+    // Get user's group
+    const userQuery = await global.queryWithRetry(`
+      SELECT group_code FROM users WHERE id = $1
+    `, [userId]);
+
+    const groupCode = userQuery.rows[0]?.group_code;
+
+    if (!groupCode) {
+      return res.json({ success: true, data: [] });
+    }
+
+    // Analyze task patterns
+    const taskPatterns = await global.queryWithRetry(`
+      SELECT 
+        priority,
+        category,
+        EXTRACT(DOW FROM created_at) as day_of_week,
+        COUNT(*) as frequency
+      FROM tasks 
+      WHERE group_code = $1 
+        AND created_at >= NOW() - INTERVAL '30 days'
+      GROUP BY priority, category, EXTRACT(DOW FROM created_at)
+      ORDER BY frequency DESC
+      LIMIT 10
+    `, [groupCode]);
+
+    // Get upcoming tasks that need attention
+    const upcomingTasks = await global.queryWithRetry(`
+      SELECT title, priority, due_date, status
+      FROM tasks 
+      WHERE group_code = $1 
+        AND status != 'completed'
+        AND due_date >= NOW()
+      ORDER BY due_date ASC
+      LIMIT 5
+    `, [groupCode]);
+
+    // Generate AI predictions based on patterns
+    const predictions = taskPatterns.rows.map(pattern => ({
+      type: 'task_suggestion',
+      priority: pattern.priority,
+      category: pattern.category || 'general',
+      confidence: Math.min(pattern.frequency * 10, 95),
+      suggestion: `Based on your patterns, consider scheduling ${pattern.category || 'general'} tasks on ${getDayName(pattern.day_of_week)}s`
+    }));
 
     res.json({
       success: true,
       data: {
-        tasks: taskInsights.rows[0],
-        expenses: expenseInsights.rows[0],
-        timeRange,
+        predictions,
+        upcomingTasks: upcomingTasks.rows,
         generatedAt: new Date().toISOString()
       }
     });
 
   } catch (error) {
-    console.error('Error getting comprehensive analytics:', error);
-    res.status(500).json({ success: false, error: 'Failed to get comprehensive analytics' });
-  }
-});
-
-// Harmony score endpoint
-router.get('/harmony-score', protect, async (req, res) => {
-  try {
-    const user = req.user;
-    const groupCode = user.group_code;
-
-    // Calculate harmony score based on task completion and expense fairness
-    const [taskBalance, expenseBalance] = await Promise.all([
-      global.queryWithRetry(`
-        SELECT 
-          u.name,
-          COUNT(t.id) as assigned_tasks,
-          COUNT(CASE WHEN t.status = 'completed' THEN 1 END) as completed_tasks
-        FROM users u
-        LEFT JOIN tasks t ON u.id = t.assigned_to AND t.created_at >= NOW() - INTERVAL '30 days'
-        WHERE u.group_code = $1
-        GROUP BY u.id, u.name
-      `, [groupCode]),
-
-      global.queryWithRetry(`
-        SELECT 
-          u.name,
-          COALESCE(SUM(e.amount), 0) as total_paid
-        FROM users u
-        LEFT JOIN expenses e ON u.id = e.paid_by AND e.created_at >= NOW() - INTERVAL '30 days'
-        WHERE u.group_code = $1
-        GROUP BY u.id, u.name
-      `, [groupCode])
-    ]);
-
-    // Simple harmony calculation (can be made more sophisticated)
-    let harmonyScore = 85; // Base score
-    
-    const taskCompletion = taskBalance.rows.map(row => 
-      row.assigned_tasks > 0 ? row.completed_tasks / row.assigned_tasks : 1
-    );
-    
-    const avgCompletion = taskCompletion.length > 0 ? 
-      taskCompletion.reduce((a, b) => a + b, 0) / taskCompletion.length : 1;
-    
-    harmonyScore = Math.floor(avgCompletion * 100);
-
-    res.json({
-      success: true,
-      data: {
-        harmonyScore: Math.max(50, Math.min(100, harmonyScore)),
-        factors: {
-          taskBalance: taskBalance.rows,
-          expenseBalance: expenseBalance.rows
-        }
-      }
+    console.error('Task prediction error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate task predictions'
     });
-
-  } catch (error) {
-    console.error('Error calculating harmony score:', error);
-    res.status(500).json({ success: false, error: 'Failed to calculate harmony score' });
   }
 });
 
-// Budget recommendations endpoint
-router.get('/budget-recommendations', protect, async (req, res) => {
-  try {
-    const user = req.user;
-    const groupCode = user.group_code;
-
-    // Get recent expense data for recommendations
-    const expenseData = await global.queryWithRetry(`
-      SELECT 
-        category,
-        SUM(amount) as total_amount,
-        COUNT(*) as expense_count,
-        AVG(amount) as avg_amount
-      FROM expenses e
-      JOIN users u ON e.paid_by = u.id
-      WHERE u.group_code = $1 AND e.created_at >= NOW() - INTERVAL '30 days'
-      GROUP BY category
-      ORDER BY total_amount DESC
-    `, [groupCode]);
-
-    const recommendations = [];
-
-    expenseData.rows.forEach(row => {
-      if (row.total_amount > 500) {
-        recommendations.push({
-          type: 'budget_alert',
-          category: row.category,
-          message: `High spending in ${row.category}: $${parseFloat(row.total_amount).toFixed(2)}`,
-          suggestion: `Consider setting a monthly limit of $${(parseFloat(row.total_amount) * 0.8).toFixed(2)}`,
-          priority: 'medium'
-        });
-      }
-    });
-
-    if (recommendations.length === 0) {
-      recommendations.push({
-        type: 'positive',
-        message: 'Your spending patterns look healthy!',
-        suggestion: 'Continue with your current budgeting approach',
-        priority: 'low'
-      });
-    }
-
-    res.json({
-      success: true,
-      data: recommendations
-    });
-
-  } catch (error) {
-    console.error('Error generating budget recommendations:', error);
-    res.status(500).json({ success: false, error: 'Failed to generate recommendations' });
-  }
-});
-
-// Predictive Analytics Endpoint
-router.get('/predictions/:groupCode', async (req, res) => {
-  try {
-    const { groupCode } = req.params;
-    const { timeframe = '30' } = req.query;
-
-    const predictions = {
-      taskCompletion: await this.predictTaskCompletion(groupCode, timeframe),
-      budgetForecast: await this.predictBudgetUsage(groupCode, timeframe),
-      memberPerformance: await this.predictMemberPerformance(groupCode),
-      optimalScheduling: await this.suggestOptimalScheduling(groupCode)
-    };
-
-    res.json({ success: true, data: predictions });
-  } catch (error) {
-    console.error('Prediction error:', error);
-    res.status(500).json({ success: false, error: 'Failed to generate predictions' });
-  }
-});
-
-router.predictTaskCompletion = async (groupCode, timeframe) => {
-  // Machine learning model to predict task completion rates
-  const historicalData = await global.queryWithRetry(`
-    SELECT DATE(created_at) as date, 
-           COUNT(*) as total_tasks,
-           COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed_tasks
-    FROM tasks 
-    WHERE group_code = $1 
-    AND created_at >= NOW() - INTERVAL '${timeframe} days'
-    GROUP BY DATE(created_at)
-    ORDER BY date
-  `, [groupCode]);
-
-  const completionRate = historicalData.rows.reduce((acc, day) => 
-    acc + (day.completed_tasks / day.total_tasks), 0) / historicalData.rows.length;
-
-  return {
-    predictedCompletionRate: Math.min(completionRate * 1.1, 1), // 10% improvement prediction
-    confidence: 0.85,
-    trend: completionRate > 0.7 ? 'improving' : 'needs_attention'
-  };
-};
+function getDayName(dayNumber) {
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  return days[dayNumber] || 'Unknown';
+}
 
 module.exports = router;
