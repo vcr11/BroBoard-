@@ -20,26 +20,8 @@ export const logCurrentStorage = () => {
 };
 
 export const initStorageMonitor = () => {
-  console.log('🔍 Storage monitor initialized');
-  
-  // Monitor localStorage changes
-  const originalSetItem = localStorage.setItem;
-  localStorage.setItem = function(key, value) {
-    console.log(`📝 localStorage.setItem: ${key} = ${value}`);
-    originalSetItem.apply(this, arguments);
-  };
-  
-  const originalRemoveItem = localStorage.removeItem;
-  localStorage.removeItem = function(key) {
-    console.log(`🗑️ localStorage.removeItem: ${key}`);
-    originalRemoveItem.apply(this, arguments);
-  };
-  
-  const originalClear = localStorage.clear;
-  localStorage.clear = function() {
-    console.log('🧹 localStorage.clear called');
-    originalClear.apply(this, arguments);
-  };
+  // Disable monitoring to prevent excessive calls
+  console.log('🔍 Storage monitor disabled to prevent browser API limits');
 };
 
 export const detectDemoTokens = () => {

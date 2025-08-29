@@ -40,18 +40,24 @@ export const AuthProvider = ({ children }) => {
     try {
       console.log('🔍 AuthContext checkAuthStatus - START');
       
-      // Always start fresh - no token persistence
-      localStorage.clear();
-      sessionStorage.clear();
+      const token = localStorage.getItem('token');
       
-      console.log('🧹 Storage cleared, user must login');
-      clearAuthData();
+      // Only clear if we find problematic tokens
+      if (token === 'demo-token' || token === 'test-token' || 
+          (token && (token.startsWith('demo-') || token.startsWith('test-')))) {
+        console.log('🚨 Demo token found, clearing once');
+        localStorage.clear();
+        sessionStorage.clear();
+        clearAuthData();
+      } else if (!token) {
+        console.log('No token found, user needs to login');
+        clearAuthData();
+      }
+      
       setLoading(false);
-      return;
     } catch (error) {
       console.error('Auth check failed:', error);
       clearAuthData();
-    } finally {
       setLoading(false);
     }
   };

@@ -4,18 +4,33 @@
 export const forceAuthReset = () => {
   console.log('🔄 Force auth reset initiated');
   
-  // Clear all localStorage items
-  localStorage.clear();
+  // Prevent multiple calls within short timeframe
+  if (window.authResetInProgress) {
+    console.log('⚠️ Auth reset already in progress, skipping');
+    return;
+  }
   
-  // Clear all sessionStorage items
-  sessionStorage.clear();
+  window.authResetInProgress = true;
   
-  // Clear cookies
-  document.cookie.split(";").forEach(function(c) { 
-    document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
-  });
-  
-  console.log('✅ Auth reset completed');
+  try {
+    // Clear all localStorage items
+    localStorage.clear();
+    
+    // Clear all sessionStorage items
+    sessionStorage.clear();
+    
+    // Clear cookies (simplified to prevent loops)
+    document.cookie.split(";").forEach(function(c) { 
+      document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
+    });
+    
+    console.log('✅ Auth reset completed');
+  } finally {
+    // Reset flag after a delay
+    setTimeout(() => {
+      window.authResetInProgress = false;
+    }, 1000);
+  }
 };
 
 export const clearDemoTokens = () => {
