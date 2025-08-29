@@ -9,14 +9,6 @@ const PredictiveAnalytics = () => {
   const [loading, setLoading] = useState(true);
   const [timeRange, setTimeRange] = useState('week');
 
-  useEffect(() => {
-    if (isAuthenticated && token) {
-      fetchPredictions();
-    } else {
-      setLoading(false);
-    }
-  }, [timeRange, isAuthenticated, token]);
-
   const fetchPredictions = async () => {
     try {
       setLoading(true);
@@ -33,6 +25,14 @@ const PredictiveAnalytics = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isAuthenticated && token) {
+      fetchPredictions();
+    } else {
+      setLoading(false);
+    }
+  }, [fetchPredictions]);
 
   if (loading) {
     return (

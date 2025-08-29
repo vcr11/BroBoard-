@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { Line, Bar, Doughnut, Radar } from 'react-chartjs-2';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Line, Bar, Doughnut } from 'react-chartjs-2';
 
 function BusinessIntelligence() {
   const [biData, setBiData] = useState(null);
-  const [timeRange, setTimeRange] = useState('quarter');
+  const [timeRange] = useState('quarter');
   const [activeView, setActiveView] = useState('overview');
 
-  const fetchBusinessIntelligence = async () => {
+  const fetchBusinessIntelligence = useCallback(async () => {
     try {
       const response = await fetch(`/api/business-intelligence/${timeRange}`, {
         headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
@@ -16,7 +16,7 @@ function BusinessIntelligence() {
     } catch (error) {
       console.error('Error fetching BI data:', error);
     }
-  };
+  }, [timeRange]);
 
   useEffect(() => {
     fetchBusinessIntelligence();

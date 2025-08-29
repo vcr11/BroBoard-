@@ -1,8 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import DashboardWidget from '../components/DashboardWidget';
-import TaskCard from '../components/TaskCard';
 import PredictiveAnalytics from '../components/PredictiveAnalytics';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -17,13 +15,7 @@ function Dashboard() {
   const [recentTasks, setRecentTasks] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (isAuthenticated && token) {
-      fetchDashboardData();
-    }
-  }, [isAuthenticated, token]);
-
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     try {
       // Fetch tasks
       const tasksResponse = await fetch('/api/tasks', {
@@ -46,7 +38,13 @@ function Dashboard() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    if (isAuthenticated && token) {
+      fetchDashboardData();
+    }
+  }, [isAuthenticated, token, fetchDashboardData]);
 
   const completionRate = stats.totalTasks > 0 ? Math.round((stats.completedTasks / stats.totalTasks) * 100) : 0;
 

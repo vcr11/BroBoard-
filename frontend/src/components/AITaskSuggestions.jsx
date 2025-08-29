@@ -293,6 +293,22 @@ function AITaskSuggestions({ userId, onTaskSelect, searchQuery = '', category = 
     fetchAISuggestions();
   }, [fetchAISuggestions]);
 
+  const filteredSuggestions = useCallback(() => {
+    if (!suggestions.length) return [];
+
+    return suggestions.filter(suggestion => {
+      const matchesSearch = !searchInput ||
+        suggestion.title.toLowerCase().includes(searchInput.toLowerCase()) ||
+        suggestion.description.toLowerCase().includes(searchInput.toLowerCase());
+
+      const matchesCategory = category === 'all' ||
+        suggestion.category === category ||
+        suggestion.tags?.includes(category);
+
+      return matchesSearch && matchesCategory;
+    });
+  }, [suggestions, searchInput, category, searchQuery, selectedCategory]);
+
 
   if (loading) {
     return (
