@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const crypto = require('crypto');
+const User = require('../models/User');
 
 // Enhanced rate limiting for auth endpoints
 const authLimiter = rateLimit({
@@ -11,7 +12,7 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-const authenticateToken = (req, res, next) => {
+const authenticateToken = async (req, res, next) => {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1];
 
