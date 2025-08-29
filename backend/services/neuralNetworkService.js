@@ -379,19 +379,55 @@ class NeuralNetworkService {
       // Collect user feedback data
       const feedbackData = await this.collectUserFeedback(trainingData);
       
-      // Update model weights based on feedback
+      // Advanced reinforcement learning
       if (feedbackData.taskClassification.length > 10) {
         await this.updateTaskClassificationModel(feedbackData.taskClassification);
+        await this.applyReinforcementLearning(feedbackData.userPreferences);
       }
       
       if (feedbackData.expenseAnalysis.length > 10) {
         await this.updateExpenseAnalysisModel(feedbackData.expenseAnalysis);
       }
       
-      console.log('✅ Model training completed successfully');
+      // Implement transfer learning for similar household patterns
+      await this.applyTransferLearning(trainingData.similarHouseholds);
+      
+      console.log('✅ Advanced model training completed successfully');
     } catch (error) {
       console.error('❌ Model training failed:', error);
     }
+  }
+
+  async applyReinforcementLearning(userPreferences) {
+    // Implement Q-learning for task assignment optimization
+    const rewardMatrix = this.calculateRewardMatrix(userPreferences);
+    
+    // Update neural network weights based on user satisfaction scores
+    for (const preference of userPreferences) {
+      if (preference.satisfaction > 0.8) {
+        // Reinforce positive patterns
+        await this.reinforcePattern(preference.action, preference.context);
+      } else if (preference.satisfaction < 0.4) {
+        // Penalize negative patterns
+        await this.penalizePattern(preference.action, preference.context);
+      }
+    }
+  }
+
+  async applyTransferLearning(similarHouseholds) {
+    // Use knowledge from similar household configurations
+    if (similarHouseholds && similarHouseholds.length > 0) {
+      const aggregatedPatterns = this.aggregateHouseholdPatterns(similarHouseholds);
+      await this.updateModelsWithTransferredKnowledge(aggregatedPatterns);
+    }
+  }
+
+  calculateRewardMatrix(userPreferences) {
+    // Create reward matrix for reinforcement learning
+    return userPreferences.reduce((matrix, pref) => {
+      matrix[pref.action] = pref.satisfaction;
+      return matrix;
+    }, {});
   }
 
   async collectUserFeedback(trainingData) {
