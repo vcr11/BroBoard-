@@ -135,7 +135,6 @@ app.use(compression());
 // Rate limiting and monitoring
 const rateLimiter = require('./middleware/rateLimiter');
 const monitoring = require('./middleware/monitoring');
-const { cacheMiddleware } = require('./middleware/caching');
 
 app.use(monitoring.logRequest.bind(monitoring));
 
