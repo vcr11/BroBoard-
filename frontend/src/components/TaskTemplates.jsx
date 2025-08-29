@@ -2,156 +2,229 @@
 import React, { useState } from 'react';
 import { taskAPI } from '../api/api';
 
-const TaskTemplates = ({ onTemplateSelect, onClose }) => {
-  const [selectedTemplate, setSelectedTemplate] = useState(null);
+const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
+  const [creating, setCreating] = useState(null);
+  const [error, setError] = useState('');
+
+  if (!isOpen) return null;
 
   const templates = [
     {
-      id: 'kitchen-weekly',
-      name: 'Weekly Kitchen Deep Clean',
+      id: 'kitchen-clean',
+      title: 'Weekly Kitchen Deep Clean',
       description: 'Complete kitchen cleaning routine',
+      frequency: 'weekly',
       tasks: [
-        { title: 'Clean Stovetop', description: 'Deep clean stovetop and burners', priority: 'medium' },
-        { title: 'Clean Refrigerator', description: 'Clean shelves and remove expired items', priority: 'medium' },
-        { title: 'Mop Kitchen Floor', description: 'Sweep and mop the entire kitchen floor', priority: 'high' },
-        { title: 'Clean Sink & Counters', description: 'Disinfect sink and wipe all counters', priority: 'high' }
+        { title: 'Clean Stovetop', priority: 'high', estimatedTime: 15 },
+        { title: 'Clean Refrigerator', priority: 'medium', estimatedTime: 20 },
+        { title: 'Mop Kitchen Floor', priority: 'high', estimatedTime: 10 },
+        { title: 'Clean Sink & Counters', priority: 'high', estimatedTime: 15 }
       ],
-      recurrence: 'weekly',
-      category: 'Kitchen'
+      color: 'from-blue-600 to-blue-700'
     },
     {
-      id: 'bathroom-weekly',
-      name: 'Weekly Bathroom Maintenance',
+      id: 'bathroom-maintenance',
+      title: 'Weekly Bathroom Maintenance',
       description: 'Complete bathroom cleaning routine',
+      frequency: 'weekly',
       tasks: [
-        { title: 'Clean Toilet', description: 'Clean and disinfect toilet inside and out', priority: 'high' },
-        { title: 'Clean Shower/Tub', description: 'Scrub shower walls, tub, and fixtures', priority: 'medium' },
-        { title: 'Clean Mirror & Sink', description: 'Clean mirror and disinfect sink area', priority: 'medium' },
-        { title: 'Mop Bathroom Floor', description: 'Sweep and mop bathroom floor', priority: 'medium' }
+        { title: 'Clean Toilet', priority: 'high', estimatedTime: 10 },
+        { title: 'Clean Shower/Tub', priority: 'medium', estimatedTime: 20 },
+        { title: 'Clean Mirror & Sink', priority: 'medium', estimatedTime: 10 },
+        { title: 'Mop Bathroom Floor', priority: 'high', estimatedTime: 10 }
       ],
-      recurrence: 'weekly',
-      category: 'Bathroom'
+      color: 'from-purple-600 to-purple-700'
     },
     {
-      id: 'living-room-weekly',
-      name: 'Weekly Living Room Tidy',
+      id: 'living-room-tidy',
+      title: 'Weekly Living Room Tidy',
       description: 'Keep common areas clean and organized',
+      frequency: 'weekly',
       tasks: [
-        { title: 'Vacuum Living Room', description: 'Vacuum carpets and furniture', priority: 'medium' },
-        { title: 'Dust Surfaces', description: 'Dust all tables, shelves, and electronics', priority: 'low' },
-        { title: 'Organize Common Areas', description: 'Put items back in their place', priority: 'medium' },
-        { title: 'Empty Trash', description: 'Empty all trash bins and replace bags', priority: 'high' }
+        { title: 'Vacuum Living Room', priority: 'medium', estimatedTime: 15 },
+        { title: 'Dust Surfaces', priority: 'low', estimatedTime: 10 },
+        { title: 'Organize Common Areas', priority: 'medium', estimatedTime: 15 },
+        { title: 'Empty Trash', priority: 'medium', estimatedTime: 5 }
       ],
-      recurrence: 'weekly',
-      category: 'Living Areas'
+      color: 'from-green-600 to-green-700'
     },
     {
       id: 'monthly-deep-clean',
-      name: 'Monthly Deep Clean',
+      title: 'Monthly Deep Clean',
       description: 'Comprehensive monthly cleaning tasks',
+      frequency: 'monthly',
       tasks: [
-        { title: 'Clean Windows', description: 'Clean all windows inside and out', priority: 'low' },
-        { title: 'Deep Clean Appliances', description: 'Clean inside microwave, oven, dishwasher', priority: 'medium' },
-        { title: 'Organize Pantry/Storage', description: 'Organize and inventory storage areas', priority: 'low' },
-        { title: 'Vacuum Under Furniture', description: 'Move furniture and vacuum underneath', priority: 'medium' }
+        { title: 'Clean Windows', priority: 'low', estimatedTime: 30 },
+        { title: 'Deep Clean Appliances', priority: 'medium', estimatedTime: 45 },
+        { title: 'Organize Pantry/Storage', priority: 'low', estimatedTime: 30 },
+        { title: 'Vacuum Under Furniture', priority: 'medium', estimatedTime: 20 }
       ],
-      recurrence: 'monthly',
-      category: 'Deep Cleaning'
+      color: 'from-orange-600 to-orange-700'
     }
   ];
 
-  const handleCreateFromTemplate = async (template) => {
+  const createTasksFromTemplate = async (template) => {
+    setCreating(template.id);
+    setError('');
+
     try {
-      const today = new Date();
-      const dueDate = new Date(today);
+      const createdTasks = [];
       
-      // Set due date based on recurrence
-      if (template.recurrence === 'weekly') {
-        dueDate.setDate(today.getDate() + 7);
-      } else if (template.recurrence === 'monthly') {
-        dueDate.setMonth(today.getMonth() + 1);
-      }
-
-      // Create recurring task set
       for (const task of template.tasks) {
-        const newTask = {
-          ...task,
-          dueDate: dueDate.toISOString().split('T')[0],
-          category: template.category,
-          isRecurring: true,
-          recurrencePattern: template.recurrence
+        const taskData = {
+          title: task.title,
+          description: `${template.description} - ${task.title}`,
+          priority: task.priority,
+          dueDate: null // Let AI assignment handle due dates
         };
-        
-        await taskAPI.createTask(newTask);
+
+        const response = await taskAPI.createTask(taskData);
+        if (response.data.success) {
+          createdTasks.push(response.data.task);
+        }
       }
 
-      onTemplateSelect(template);
-      onClose();
+      if (createdTasks.length > 0) {
+        onTaskCreated && onTaskCreated(createdTasks);
+        onClose();
+      } else {
+        setError('Failed to create tasks from template');
+      }
+
     } catch (error) {
       console.error('Error creating tasks from template:', error);
+      setError('Failed to create tasks. Please try again.');
+    } finally {
+      setCreating(null);
     }
   };
 
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6">
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-white">Task Templates</h2>
-            <button
-              onClick={onClose}
-              className="text-gray-400 hover:text-white text-2xl"
-            >
-              ×
-            </button>
-          </div>
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  };
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {templates.map((template) => (
-              <div
-                key={template.id}
-                className={`bg-gray-700 rounded-lg p-4 border cursor-pointer transition-all ${
-                  selectedTemplate?.id === template.id
-                    ? 'border-blue-500 bg-gray-600'
-                    : 'border-gray-600 hover:border-gray-500'
-                }`}
-                onClick={() => setSelectedTemplate(template)}
-              >
-                <div className="flex justify-between items-start mb-3">
-                  <h3 className="text-lg font-semibold text-white">{template.name}</h3>
-                  <span className="bg-blue-600 text-white px-2 py-1 rounded text-xs">
-                    {template.recurrence}
+  const handleEscapeKey = (e) => {
+    if (e.key === 'Escape') {
+      onClose();
+    }
+  };
+
+  React.useEffect(() => {
+    if (isOpen) {
+      document.addEventListener('keydown', handleEscapeKey);
+      document.body.style.overflow = 'hidden';
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleEscapeKey);
+      document.body.style.overflow = 'unset';
+    };
+  }, [isOpen]);
+
+  return (
+    <div 
+      className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+      onClick={handleBackdropClick}
+    >
+      <div className="bg-gray-800 rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+        {/* Header */}
+        <div className="flex justify-between items-center p-6 border-b border-gray-700">
+          <div>
+            <h2 className="text-2xl font-bold text-white flex items-center">
+              📋 Task Templates
+            </h2>
+            <p className="text-gray-400 mt-1">Choose a template to create multiple tasks at once</p>
+          </div>
+          <button
+            onClick={onClose}
+            className="text-gray-400 hover:text-white transition-colors p-2 hover:bg-gray-700 rounded-lg"
+            aria-label="Close modal"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Error Message */}
+        {error && (
+          <div className="mx-6 mt-4 bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded-lg">
+            {error}
+          </div>
+        )}
+
+        {/* Templates Grid */}
+        <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+          {templates.map((template) => (
+            <div key={template.id} className="bg-gray-700 rounded-lg overflow-hidden">
+              {/* Template Header */}
+              <div className={`bg-gradient-to-r ${template.color} p-4`}>
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h3 className="font-semibold text-white text-lg">{template.title}</h3>
+                    <p className="text-blue-100 text-sm mt-1">{template.description}</p>
+                  </div>
+                  <span className="bg-white bg-opacity-20 text-white text-xs px-2 py-1 rounded-full">
+                    {template.frequency}
                   </span>
                 </div>
-                
-                <p className="text-gray-300 text-sm mb-3">{template.description}</p>
-                
-                <div className="space-y-2">
-                  <h4 className="text-white font-medium text-sm">Included Tasks:</h4>
-                  {template.tasks.map((task, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <span className={`w-2 h-2 rounded-full ${
-                        task.priority === 'high' ? 'bg-red-500' :
-                        task.priority === 'medium' ? 'bg-yellow-500' : 'bg-green-500'
-                      }`}></span>
-                      <span className="text-gray-300 text-sm">{task.title}</span>
+              </div>
+
+              {/* Template Tasks */}
+              <div className="p-4">
+                <h4 className="text-gray-300 text-sm font-medium mb-3">Included Tasks:</h4>
+                <div className="space-y-2 mb-4">
+                  {template.tasks.map((task, index) => (
+                    <div key={index} className="flex items-center justify-between text-sm">
+                      <div className="flex items-center">
+                        <div className={`w-2 h-2 rounded-full mr-3 ${
+                          task.priority === 'high' ? 'bg-red-400' :
+                          task.priority === 'medium' ? 'bg-yellow-400' : 'bg-green-400'
+                        }`}></div>
+                        <span className="text-gray-300">{task.title}</span>
+                      </div>
+                      <span className="text-gray-500">{task.estimatedTime}min</span>
                     </div>
                   ))}
                 </div>
 
-                {selectedTemplate?.id === template.id && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleCreateFromTemplate(template);
-                    }}
-                    className="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded transition-colors"
-                  >
-                    Create {template.tasks.length} Tasks
-                  </button>
-                )}
+                {/* Create Button */}
+                <button
+                  onClick={() => createTasksFromTemplate(template)}
+                  disabled={creating === template.id}
+                  className={`w-full bg-gradient-to-r ${template.color} hover:opacity-90 disabled:opacity-50 text-white font-medium py-3 px-4 rounded-lg transition-all duration-200 flex items-center justify-center`}
+                >
+                  {creating === template.id ? (
+                    <>
+                      <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Creating {template.tasks.length} Tasks...
+                    </>
+                  ) : (
+                    `Create ${template.tasks.length} Tasks`
+                  )}
+                </button>
               </div>
-            ))}
+            </div>
+          ))}
+        </div>
+
+        {/* Footer */}
+        <div className="border-t border-gray-700 p-6 bg-gray-800">
+          <div className="flex justify-between items-center">
+            <p className="text-gray-400 text-sm">
+              💡 Tip: Tasks will be created and can be assigned using AI or manually
+            </p>
+            <button
+              onClick={onClose}
+              className="bg-gray-600 hover:bg-gray-500 text-white px-6 py-2 rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
           </div>
         </div>
       </div>

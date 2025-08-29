@@ -11,8 +11,11 @@ function CreateTask() {
     priority: 'medium',
     dueDate: ''
   });
-  const [error, setError] = useState('');
+
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [showTemplates, setShowTemplates] = useState(false);
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -30,30 +33,63 @@ function CreateTask() {
       priority: template.priority || 'medium',
       dueDate: ''
     });
+    setShowTemplates(false); // Close modal after selection
+  };
+
+  const handleTemplateTasksCreated = (tasks) => {
+    setSuccess(`Successfully created ${tasks.length} tasks from template!`);
+    setTimeout(() => {
+      navigate('/dashboard');
+    }, 1500);
+  };
+
+  const handleOpenTemplates = () => {
+    setShowTemplates(true);
+    setError('');
+  };
+
+  const handleCloseTemplates = () => {
+    setShowTemplates(false);
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!formData.title.trim() || !formData.description.trim()) {
+      setError('Please fill in all required fields');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
     try {
-      const response = await taskAPI.create(formData);
+      const response = await taskAPI.createTask(formData);
 
       if (response.data.success) {
-        console.log('Task created successfully');
-        navigate('/dashboard');
+        setSuccess('Task created successfully!');
+        setFormData({
+          title: '',
+          description: '',
+          priority: 'medium',
+          dueDate: ''
+        });
+
+        // Redirect to dashboard after a short delay
+        setTimeout(() => {
+          navigate('/dashboard');
+        }, 1500);
       } else {
         setError(response.data.error || 'Failed to create task');
       }
     } catch (error) {
-      console.error('Create task error:', error);
-
+      console.error('Error creating task:', error);
       if (error.response?.data?.error) {
         setError(error.response.data.error);
       } else if (error.code === 'ERR_NETWORK') {
         setError('Unable to connect to server. Please check if the backend is running.');
-      } else {
+      }
+      else {
         setError('Failed to create task. Please try again.');
       }
     } finally {
@@ -77,6 +113,12 @@ function CreateTask() {
               </div>
             )}
 
+            {success && (
+              <div className="bg-green-500/10 border border-green-500 text-green-400 px-4 py-3 rounded mb-6">
+                {success}
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* AI Task Suggestions */}
               <AITaskSuggestions
@@ -84,8 +126,16 @@ function CreateTask() {
                 onTaskSelect={handleTemplateSelect}
               />
 
-              {/* Task Templates */}
-              <TaskTemplates onTemplateSelect={handleTemplateSelect} />
+              {/* Task Templates Button */}
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={handleOpenTemplates}
+                  className="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 px-4 rounded-lg transition-colors flex items-center justify-center"
+                >
+                  📋 Use Task Template
+                </button>
+              </div>
 
               {/* Create Task Form */}
               <div>
@@ -168,6 +218,15 @@ function CreateTask() {
           </div>
         </div>
       </div>
+
+      {/* TaskTemplates Modal */}
+      {showTemplates && (
+        <TaskTemplates
+          onTemplateSelect={handleTemplateSelect}
+          onClose={handleCloseTemplates}
+          onTasksCreated={handleTemplateTasksCreated}
+        />
+      )}
     </div>
   );
 }
