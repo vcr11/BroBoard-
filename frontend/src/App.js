@@ -17,6 +17,7 @@ import Analytics from './pages/Analytics'; // Import the new Analytics page
 import AIInsights from './pages/AIInsights';
 import Budget from './pages/Budget';
 import RecurringTasks from './pages/RecurringTasks';
+import Communication from './pages/Communication';
 import './index.css';
 import { ToastContainer } from 'react-toastify'; // Import ToastContainer
 import 'react-toastify/dist/ReactToastify.css'; // Import Toastify CSS
