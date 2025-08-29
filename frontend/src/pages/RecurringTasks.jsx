@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { recurringTaskAPI } from '../api/api';
 
@@ -128,7 +127,7 @@ function RecurringTasks() {
                     required
                   />
                 </div>
-                
+
                 <div>
                   <label className="block text-gray-300 text-sm font-medium mb-2">Description</label>
                   <textarea
@@ -233,7 +232,7 @@ function RecurringTasks() {
                       Repeats: {getRecurrenceText(task.recurrence_type, task.recurrence_interval)}
                     </div>
                   </div>
-                  
+
                   <div className="flex gap-2 ml-4">
                     <button
                       onClick={() => generateTasks(task.id)}

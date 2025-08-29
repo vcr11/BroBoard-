@@ -122,10 +122,6 @@ function Settlement() {
 }
 
 export default Settlement;
-import React from 'react';
-import { useAuth } from '../contexts/AuthContext';
-
-const Settlement = () => {
   const { isAuthenticated } = useAuth();
 
   if (!isAuthenticated) {
