@@ -42,7 +42,7 @@ const recurringTaskRoutes = require('./routes/recurringTasks');
 
 // Initialize Express app
 const app = express();
-const httpServer = createServer(app);
+const httpServer = http.createServer(app);
 const PORT = process.env.PORT || 5000;
 
 // Initialize our systems
