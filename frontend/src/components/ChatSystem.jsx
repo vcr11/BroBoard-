@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
@@ -17,6 +16,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
   const [replyingTo, setReplyingTo] = useState(null);
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [lastMessageStatus, setLastMessageStatus] = useState(null); // Added state for message status
   const messagesEndRef = useRef(null);
   const wsRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -24,34 +24,34 @@ const ChatSystem = ({ isOpen, onClose }) => {
 
   // Available chat channels with better organization
   const channels = [
-    { 
-      id: 'general', 
-      name: 'general', 
-      icon: '💬', 
+    {
+      id: 'general',
+      name: 'general',
+      icon: '💬',
       description: 'General discussion',
       color: 'text-blue-500',
       bgColor: 'bg-blue-50'
     },
-    { 
-      id: 'tasks', 
-      name: 'tasks', 
-      icon: '📋', 
+    {
+      id: 'tasks',
+      name: 'tasks',
+      icon: '📋',
       description: 'Task coordination',
       color: 'text-green-500',
       bgColor: 'bg-green-50'
     },
-    { 
-      id: 'expenses', 
-      name: 'expenses', 
-      icon: '💰', 
+    {
+      id: 'expenses',
+      name: 'expenses',
+      icon: '💰',
       description: 'Financial discussions',
       color: 'text-purple-500',
       bgColor: 'bg-purple-50'
     },
-    { 
-      id: 'announcements', 
-      name: 'announcements', 
-      icon: '📢', 
+    {
+      id: 'announcements',
+      name: 'announcements',
+      icon: '📢',
       description: 'Important updates',
       color: 'text-orange-500',
       bgColor: 'bg-orange-50'
@@ -103,14 +103,14 @@ const ChatSystem = ({ isOpen, onClose }) => {
   const connectWebSocket = () => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}`;
-    
+
     try {
       wsRef.current = new WebSocket(wsUrl);
     } catch (error) {
       console.error('WebSocket connection failed:', error);
       return;
     }
-    
+
     wsRef.current.onopen = () => {
       console.log('🔌 Chat WebSocket connected');
       authenticateWebSocket();
@@ -146,13 +146,17 @@ const ChatSystem = ({ isOpen, onClose }) => {
       case 'chat_message':
         if (data.data.channel === activeChannel) {
           setMessages(prev => [...prev, data.data]);
+          // Update status to 'sent' when a message is received successfully
+          if (data.data.id && !data.data.id.startsWith('temp-')) {
+            setLastMessageStatus('sent');
+          }
         }
         break;
-      
+
       case 'user_typing':
         if (data.data.channel === activeChannel && data.data.userId !== user.id) {
           setTypingUsers(prev => new Set([...prev, data.data.userName]));
-          
+
           // Clear typing after 3 seconds
           setTimeout(() => {
             setTypingUsers(prev => {
@@ -163,11 +167,11 @@ const ChatSystem = ({ isOpen, onClose }) => {
           }, 3000);
         }
         break;
-      
+
       case 'user_online':
         setOnlineMembers(prev => new Set([...prev, data.data.userId]));
         break;
-      
+
       case 'user_offline':
         setOnlineMembers(prev => {
           const newSet = new Set(prev);
@@ -178,8 +182,8 @@ const ChatSystem = ({ isOpen, onClose }) => {
 
       case 'message_reaction':
         if (data.data.channel === activeChannel) {
-          setMessages(prev => prev.map(msg => 
-            msg.id === data.data.messageId 
+          setMessages(prev => prev.map(msg =>
+            msg.id === data.data.messageId
               ? { ...msg, reactions: data.data.reactions }
               : msg
           ));
@@ -198,7 +202,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
       if (response.ok) {
         const data = await response.json();
         setGroupMembers(data.users || []);
-        
+
         // Set current user as online
         setOnlineMembers(prev => new Set([...prev, user.id]));
       }
@@ -228,6 +232,9 @@ const ChatSystem = ({ isOpen, onClose }) => {
       sending: true
     };
 
+    // Set status to sending
+    setLastMessageStatus('sending');
+
     // Clear inputs first
     setInputValue('');
     setSelectedFiles([]);
@@ -238,7 +245,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
 
     try {
       const token = localStorage.getItem('token');
-      
+
       const response = await fetch(`${config.API_BASE_URL}/chat/send`, {
         method: 'POST',
         headers: {
@@ -250,19 +257,25 @@ const ChatSystem = ({ isOpen, onClose }) => {
 
       if (response.ok) {
         const result = await response.json();
-        
+
         // Replace temp message with saved message
-        setMessages(prev => prev.map(msg => 
+        setMessages(prev => prev.map(msg =>
           msg.id === tempMessage.id ? { ...result.message, id: result.message.id } : msg
         ));
-        
+
+        // Set status to sent
+        setLastMessageStatus('sent');
+
         // Don't broadcast via WebSocket as the server handles this
       } else {
         // Remove failed message and show error
         setMessages(prev => prev.filter(msg => msg.id !== tempMessage.id));
         const errorData = await response.json();
         console.error('Error sending message:', errorData.error);
-        
+
+        // Set status to failed
+        setLastMessageStatus('failed');
+
         // Add error message
         setMessages(prev => [...prev, {
           id: `error-${Date.now()}`,
@@ -275,6 +288,8 @@ const ChatSystem = ({ isOpen, onClose }) => {
     } catch (error) {
       setMessages(prev => prev.filter(msg => msg.id !== tempMessage.id));
       console.error('Error sending message:', error);
+      // Set status to failed
+      setLastMessageStatus('failed');
     }
   };
 
@@ -376,8 +391,20 @@ const ChatSystem = ({ isOpen, onClose }) => {
     const [showReactions, setShowReactions] = useState(false);
     const isOwn = message.senderId === user.id;
     const prevMessage = messages[index - 1];
-    const isFirstInGroup = !prevMessage || prevMessage.senderId !== message.senderId || 
+    const isFirstInGroup = !prevMessage || prevMessage.senderId !== message.senderId ||
       (new Date(message.timestamp) - new Date(prevMessage.timestamp)) > 300000; // 5 min gap
+
+    // Determine message status for the specific message
+    let messageStatus = null;
+    if (isOwn) {
+      if (message.sending) {
+        messageStatus = 'sending';
+      } else if (message.error) { // Assuming an 'error' property might be added for failed messages
+        messageStatus = 'failed';
+      } else {
+        messageStatus = 'sent';
+      }
+    }
 
     return (
       <motion.div
@@ -394,7 +421,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
               </span>
             </div>
           )}
-          
+
           {/* Spacer for grouped messages */}
           {!isOwn && !isFirstInGroup && <div className="w-9"></div>}
 
@@ -434,7 +461,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
               onMouseLeave={() => setShowReactions(false)}
             >
               <p className="text-sm whitespace-pre-wrap leading-relaxed">{message.text}</p>
-              
+
               {/* File attachments */}
               {message.files && message.files.length > 0 && (
                 <div className="mt-3 space-y-2">
@@ -507,6 +534,14 @@ const ChatSystem = ({ isOpen, onClose }) => {
             {!isFirstInGroup && (
               <div className={`opacity-0 group-hover:opacity-100 transition-opacity text-xs text-gray-400 mt-1 ${isOwn ? 'text-right' : 'text-left'}`}>
                 {formatTime(message.timestamp)}
+              </div>
+            )}
+            {/* Display message status for own messages */}
+            {isOwn && (
+              <div className={`text-xs mt-1 ${messageStatus === 'sent' ? 'text-green-500' : messageStatus === 'sending' ? 'text-blue-500' : 'text-red-500'}`}>
+                {messageStatus === 'sent' && 'Sent'}
+                {messageStatus === 'sending' && 'Sending...'}
+                {messageStatus === 'failed' && 'Failed'}
               </div>
             )}
           </div>
@@ -610,7 +645,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
               {onlineMembers.size}/{groupMembers.length}
             </span>
           </div>
-          
+
           <div className="space-y-2">
             {groupMembers
               .sort((a, b) => {
@@ -681,7 +716,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
               </button>
-              
+
               <button className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-xl transition-colors">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
@@ -752,14 +787,14 @@ const ChatSystem = ({ isOpen, onClose }) => {
                 />
               </div>
               <span className="text-sm text-gray-600">
-                {Array.from(typingUsers).length === 1 
+                {Array.from(typingUsers).length === 1
                   ? `${Array.from(typingUsers)[0]} is typing...`
                   : `${Array.from(typingUsers).slice(0, 2).join(', ')} ${Array.from(typingUsers).length > 2 ? `and ${Array.from(typingUsers).length - 2} others` : ''} are typing...`
                 }
               </span>
             </motion.div>
           )}
-          
+
           <div ref={messagesEndRef} />
         </div>
 
@@ -816,7 +851,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
                   e.target.style.height = e.target.scrollHeight + 'px';
                 }}
               />
-              
+
               {/* Input actions */}
               <div className="absolute right-3 bottom-3 flex items-center space-x-1">
                 <input
@@ -826,7 +861,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
                   multiple
                   className="hidden"
                 />
-                
+
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   className="p-1.5 text-gray-400 hover:text-gray-600 transition-colors rounded-lg hover:bg-gray-100"
@@ -848,7 +883,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
                 </button>
               </div>
             </div>
-            
+
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -890,9 +925,41 @@ const ChatSystem = ({ isOpen, onClose }) => {
             )}
           </AnimatePresence>
 
-          {/* Keyboard shortcuts hint */}
+          {/* Enhanced status and hints */}
           <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
-            <span>Press Enter to send, Shift+Enter for new line</span>
+            <div className="flex items-center space-x-4">
+              <span>Press Enter to send, Shift+Enter for new line</span>
+              {lastMessageStatus && (
+                <span className={`flex items-center space-x-1 ${
+                  lastMessageStatus === 'sent' ? 'text-green-600' :
+                  lastMessageStatus === 'sending' ? 'text-blue-600' :
+                  'text-red-600'
+                }`}>
+                  {lastMessageStatus === 'sent' && (
+                    <>
+                      <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                      </svg>
+                      <span>Sent</span>
+                    </>
+                  )}
+                  {lastMessageStatus === 'sending' && (
+                    <>
+                      <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
+                      <span>Sending...</span>
+                    </>
+                  )}
+                  {lastMessageStatus === 'failed' && (
+                    <>
+                      <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                      </svg>
+                      <span>Failed</span>
+                    </>
+                  )}
+                </span>
+              )}
+            </div>
             <span>{inputValue.length > 0 && `${inputValue.length} characters`}</span>
           </div>
         </div>

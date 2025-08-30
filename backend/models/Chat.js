@@ -4,8 +4,8 @@ class Chat {
       const { text, sender, senderId, channel, groupCode, type, timestamp, replyToId } = messageData;
 
       const query = `
-        INSERT INTO chat_messages (text, sender_name, sender_id, channel, group_code, type, created_at, reply_to)
-        VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
+        INSERT INTO chat_messages (text, sender_name, sender_id, channel, group_code, type, reply_to, created_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
         RETURNING *
       `;
 
@@ -34,8 +34,11 @@ class Chat {
           group_code VARCHAR(10) NOT NULL,
           type VARCHAR(50) DEFAULT 'text',
           reactions JSONB DEFAULT '{}',
-          reply_to_id INTEGER REFERENCES chat_messages(id),
-          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+          files JSONB DEFAULT '[]',
+          reply_to INTEGER REFERENCES chat_messages(id),
+          timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
       `);
 
