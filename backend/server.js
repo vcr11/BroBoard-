@@ -1,12 +1,12 @@
 // Load environment variables first
 require('dotenv').config();
 
-require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
 const morgan = require('morgan');
+const { createServer } = require('http');
 const path = require('path'); // Added path import
 const fs = require('fs');
 const multer = require('multer'); // Added multer
@@ -33,6 +33,13 @@ const recurringTaskRoutes = require('./routes/recurringTasks');
 
 // Initialize Express app
 const app = express();
+const httpServer = createServer(app);
+const PORT = process.env.PORT || 5000;
+
+// Initialize our systems
+let broBotInstance;
+let chatServer;
+let notificationSystem;
 
 // Add request ID for tracing
 app.use((req, res, next) => {
@@ -365,9 +372,32 @@ const startServer = async () => {
     await initializeDatabase();
   }
 
+  // Initialize BroBot, Chat Server, and Notification System
+  try {
+    console.log('🤖 Initializing BroBot...');
+    broBotInstance = createBroBot({ logger: console }); // Pass logger for better debugging
+    console.log('✅ BroBot initialized!');
+
+    console.log('💬 Initializing Chat Server...');
+    chatServer = createChatServer({
+      server: httpServer, // Pass the HTTP server instance
+      path: '/ws', // WebSocket endpoint
+      logger: console
+    });
+    console.log('✅ Chat Server initialized!');
+
+    console.log('🔔 Initializing Notification System...');
+    notificationSystem = createNotificationSystem({ logger: console });
+    console.log('✅ Notification System initialized!');
+  } catch (error) {
+    console.error('⚠️ Failed to initialize core systems:', error.message);
+    // Decide how to handle critical initialization failures
+  }
+
+
   // Listen on 0.0.0.0 to be accessible on Replit
-  const PORT = process.env.PORT || 5000;
-  const server = app.listen(PORT, '0.0.0.0', () => {
+  // const PORT = process.env.PORT || 5000; // Defined above
+  const server = httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 BroBoard Server running on port ${PORT}`);
     console.log(`🌐 Server accessible at http://0.0.0.0:${PORT}`);
     // Construct the Replit URL dynamically
@@ -379,16 +409,16 @@ const startServer = async () => {
     }
   });
 
-  // Initialize WebSocket service
-  console.log('🔌 Initializing WebSocket service...');
-  try {
-    const WebSocketService = require('./services/websocketService');
-    WebSocketService.initialize(server);
-    global.wsService = WebSocketService;
-    console.log('✅ WebSocket service initialized!');
-  } catch (error) {
-    console.error('⚠️ WebSocket service initialization failed:', error.message);
-  }
+  // Initialize WebSocket service (if still needed separately, otherwise integrate with chatServer)
+  // console.log('🔌 Initializing WebSocket service...');
+  // try {
+  //   const WebSocketService = require('./services/websocketService');
+  //   WebSocketService.initialize(server);
+  //   global.wsService = WebSocketService;
+  //   console.log('✅ WebSocket service initialized!');
+  // } catch (error) {
+  //   console.error('⚠️ WebSocket service initialization failed:', error.message);
+  // }
 };
 
 // Graceful shutdown
@@ -396,10 +426,15 @@ const gracefulShutdown = async (signal) => {
   console.log(`\n🛑 Received ${signal}, shutting down gracefully...`);
   try {
     console.log('🔌 Closing WebSocket connections...');
-    if (global.wsService) {
-      await global.wsService.closeAllConnections();
+    // Assuming chatServer handles WebSocket connections
+    if (chatServer) {
+      await chatServer.close(); // Assuming a close method exists for the chat server
+      console.log('✅ WebSocket connections closed.');
     }
-    console.log('✅ WebSocket connections closed.');
+    // If global.wsService is still used:
+    // if (global.wsService) {
+    //   await global.wsService.closeAllConnections();
+    // }
   } catch (error) {
     console.error('Error closing WebSocket connections:', error);
   }

@@ -1,0 +1,26 @@
+
+{
+  "name": "@broboard/analytics-engine",
+  "version": "1.0.0",
+  "description": "Advanced Analytics Engine for BroBoard",
+  "main": "index.js",
+  "scripts": {
+    "test": "jest",
+    "build": "babel src -d lib"
+  },
+  "dependencies": {
+    "d3": "^7.8.5",
+    "chart.js": "^4.4.0",
+    "regression": "^2.0.1",
+    "moment": "^2.29.4"
+  },
+  "keywords": [
+    "analytics",
+    "charts",
+    "data-visualization",
+    "insights",
+    "broboard"
+  ],
+  "author": "BroBoard Team",
+  "license": "MIT"
+}

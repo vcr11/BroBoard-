@@ -1,0 +1,35 @@
+
+{
+  "name": "broboard-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BroBoard - AI-Powered Team Collaboration Platform",
+  "scripts": {
+    "install:all": "npm install && npm run install:packages && npm run install:frontend && npm run install:backend",
+    "install:packages": "cd packages/brobot && npm install && cd ../chat-system && npm install && cd ../notification-system && npm install && cd ../analytics-engine && npm install",
+    "install:frontend": "cd frontend && npm install",
+    "install:backend": "cd backend && npm install",
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm start",
+    "build": "npm run build:packages && npm run build:frontend",
+    "build:packages": "cd packages/brobot && npm run build && cd ../chat-system && npm run build && cd ../notification-system && npm run build && cd ../analytics-engine && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "test": "npm run test:packages && npm run test:frontend",
+    "test:packages": "cd packages/brobot && npm test && cd ../chat-system && npm test && cd ../notification-system && npm test && cd ../analytics-engine && npm test",
+    "test:frontend": "cd frontend && npm test",
+    "clean": "rm -rf packages/*/node_modules frontend/node_modules backend/node_modules node_modules",
+    "link:packages": "cd packages/brobot && npm link && cd ../chat-system && npm link && cd ../notification-system && npm link && cd ../analytics-engine && npm link"
+  },
+  "workspaces": [
+    "packages/*",
+    "frontend",
+    "backend"
+  ],
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "lerna": "^8.0.0"
+  },
+  "author": "BroBoard Team",
+  "license": "MIT"
+}
