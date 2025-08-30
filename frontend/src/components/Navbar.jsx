@@ -332,7 +332,7 @@ const Navbar = () => {
               </svg>
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full animate-pulse shadow-lg"></div>
               <div className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-green-400 rounded-full animate-ping opacity-40"></div>
-            </motion.button></div>
+            </motion.button>
 
             <motion.button
               whileHover={{ scale: 1.1 }}
@@ -345,6 +345,7 @@ const Navbar = () => {
               </svg>
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-purple-500 rounded-full animate-pulse"></div>
             </motion.button>
+          </div>
           </div>
 
           <NotificationBell />
