@@ -13,21 +13,6 @@ if (typeof React === 'undefined' || !React.createContext) {
 const AuthContext = createContext(null);
 
 export const useAuth = () => {
-  // Safety check for React hooks
-  if (typeof React === 'undefined' || !React.useContext) {
-    console.error('React.useContext is not available');
-    return {
-      user: null,
-      token: null,
-      login: async () => ({ success: false, message: 'React not loaded' }),
-      logout: () => {},
-      register: async () => ({ success: false, message: 'React not loaded' }),
-      loading: false,
-      isAuthenticated: false,
-      clearAuthData: () => {}
-    };
-  }
-
   const context = useContext(AuthContext);
   if (!context) {
     console.error('useAuth must be used within an AuthProvider');

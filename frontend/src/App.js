@@ -71,16 +71,6 @@ console.log('React hooks available:', {
 
 // Protected Route component
 const ProtectedRoute = ({ children }) => {
-  // Add safety check before using useAuth
-  if (typeof React === 'undefined' || !React.useContext) {
-    console.error('React hooks not available in ProtectedRoute');
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">React loading error...</div>
-      </div>
-    );
-  }
-
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
@@ -96,16 +86,6 @@ const ProtectedRoute = ({ children }) => {
 
 // Public Route component
 const PublicRoute = ({ children }) => {
-  // Add safety check before using useAuth
-  if (typeof React === 'undefined' || !React.useContext) {
-    console.error('React hooks not available in PublicRoute');
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">React loading error...</div>
-      </div>
-    );
-  }
-
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
@@ -121,16 +101,6 @@ const PublicRoute = ({ children }) => {
 
 // Inner app component that uses Auth context
 const AppContent = () => {
-  // Add safety check before using useAuth
-  if (typeof React === 'undefined' || !React.useContext) {
-    console.error('React hooks not available in AppContent');
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">React loading error...</div>
-      </div>
-    );
-  }
-
   const { isAuthenticated } = useAuth();
 
   return (
