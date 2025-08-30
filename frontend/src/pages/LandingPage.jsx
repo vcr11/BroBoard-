@@ -10,6 +10,12 @@ const LandingPage = () => {
   const [activeAiDemo, setActiveAiDemo] = useState('scheduling');
   const [aiProgress, setAiProgress] = useState(0);
   const [isAiRunning, setIsAiRunning] = useState(false);
+  const [robotAction, setRobotAction] = useState('idle');
+  const [currentStep, setCurrentStep] = useState(0);
+  const [aiThoughts, setAiThoughts] = useState('');
+  const [processedTasks, setProcessedTasks] = useState([]);
+  const [expenseData, setExpenseData] = useState([]);
+  const [assignmentResults, setAssignmentResults] = useState([]);
   const [metrics, setMetrics] = useState({
     tasksProcessed: 0,
     efficiency: 0,
@@ -34,54 +40,60 @@ const LandingPage = () => {
     localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
   }, [isDarkMode]);
 
-  // AI Demos with animations
+  // AI Robot Demonstrations
   const aiDemos = [
     {
       id: 'scheduling',
       title: 'AI Task Scheduler',
-      icon: '🧠',
-      description: 'Neural networks optimize task distribution',
-      steps: [
-        'Analyzing team availability...',
-        'Processing task complexity...',
-        'Optimizing distribution...',
-        'Tasks scheduled perfectly!'
+      icon: '🤖',
+      description: 'Watch AI optimize task distribution in real-time',
+      robotActions: [
+        { action: 'scanning', thought: 'Scanning team availability...', duration: 2000 },
+        { action: 'processing', thought: 'Analyzing task complexity...', duration: 2500 },
+        { action: 'optimizing', thought: 'Optimizing assignments...', duration: 2000 },
+        { action: 'completed', thought: 'Perfect schedule created!', duration: 1500 }
+      ],
+      tasks: [
+        { name: 'Kitchen Cleaning', complexity: 'medium', assignedTo: 'Sarah', match: '95%' },
+        { name: 'Grocery Shopping', complexity: 'low', assignedTo: 'Mike', match: '92%' },
+        { name: 'Laundry', complexity: 'low', assignedTo: 'Alex', match: '88%' },
+        { name: 'Meal Prep', complexity: 'high', assignedTo: 'Emma', match: '97%' }
       ]
     },
     {
       id: 'expenses',
       title: 'Smart Expense AI',
       icon: '💰',
-      description: 'ML algorithms ensure fair splitting',
-      steps: [
-        'Scanning expense data...',
-        'Calculating fair distribution...',
-        'Applying fairness algorithms...',
-        'Perfect split calculated!'
+      description: 'AI analyzes and splits expenses intelligently',
+      robotActions: [
+        { action: 'scanning', thought: 'Processing expense receipts...', duration: 2000 },
+        { action: 'categorizing', thought: 'Categorizing transactions...', duration: 2200 },
+        { action: 'calculating', thought: 'Calculating fair splits...', duration: 1800 },
+        { action: 'completed', thought: 'Fair distribution calculated!', duration: 1500 }
+      ],
+      expenses: [
+        { item: 'Groceries', amount: '$127.50', category: 'Food', split: '$31.88 each' },
+        { item: 'Utilities', amount: '$89.20', category: 'Bills', split: '$22.30 each' },
+        { item: 'Entertainment', amount: '$65.00', category: 'Fun', split: '$16.25 each' },
+        { item: 'Cleaning Supplies', amount: '$43.75', category: 'Household', split: '$10.94 each' }
       ]
     },
     {
-      id: 'conflicts',
-      title: 'LLM Conflict Resolution',
-      icon: '🤝',
-      description: 'AI mediates and resolves disputes',
-      steps: [
-        'Understanding conflict context...',
-        'Generating solutions...',
-        'Analyzing emotional intelligence...',
-        'Harmony restored!'
-      ]
-    },
-    {
-      id: 'predictions',
+      id: 'analysis',
       title: 'Predictive Analytics',
       icon: '📊',
-      description: 'Future insights with deep learning',
-      steps: [
-        'Collecting behavioral patterns...',
-        'Running prediction models...',
-        'Generating future insights...',
-        'Predictions ready!'
+      description: 'AI predicts patterns and optimizes efficiency',
+      robotActions: [
+        { action: 'analyzing', thought: 'Analyzing behavioral patterns...', duration: 2200 },
+        { action: 'predicting', thought: 'Generating predictions...', duration: 2000 },
+        { action: 'optimizing', thought: 'Creating optimization plan...', duration: 1800 },
+        { action: 'completed', thought: 'Future insights ready!', duration: 1500 }
+      ],
+      insights: [
+        { metric: 'Efficiency Gain', prediction: '+23%', confidence: '94%' },
+        { metric: 'Time Saved', prediction: '4.5 hrs/week', confidence: '89%' },
+        { metric: 'Cost Reduction', prediction: '$180/month', confidence: '91%' },
+        { metric: 'Conflict Prevention', prediction: '87% fewer', confidence: '96%' }
       ]
     }
   ];
@@ -103,30 +115,62 @@ const LandingPage = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentDemo(prev => (prev + 1) % aiDemos.length);
-    }, 4000);
+      if (!isAiRunning) {
+        runAiDemo(aiDemos[(currentDemo + 1) % aiDemos.length].id);
+      }
+    }, 8000);
     return () => clearInterval(interval);
-  }, []);
+  }, [currentDemo, isAiRunning]);
 
   // Run AI Demo Animation
   const runAiDemo = (demoId) => {
+    const demo = aiDemos.find(d => d.id === demoId);
+    if (!demo) return;
+
     setActiveAiDemo(demoId);
     setIsAiRunning(true);
     setAiProgress(0);
+    setCurrentStep(0);
+    setProcessedTasks([]);
+    setExpenseData([]);
+    setAssignmentResults([]);
 
-    const demo = aiDemos.find(d => d.id === demoId);
-    let stepIndex = 0;
+    // Execute robot actions sequentially
+    let actionIndex = 0;
+    const executeNextAction = () => {
+      if (actionIndex < demo.robotActions.length) {
+        const action = demo.robotActions[actionIndex];
+        setRobotAction(action.action);
+        setAiThoughts(action.thought);
+        setCurrentStep(actionIndex);
+        setAiProgress((actionIndex / demo.robotActions.length) * 100);
 
-    const interval = setInterval(() => {
-      setAiProgress(prev => {
-        const newProgress = prev + 25;
-        if (newProgress >= 100) {
-          clearInterval(interval);
-          setTimeout(() => setIsAiRunning(false), 1000);
+        // Update demo-specific data
+        if (demoId === 'scheduling' && actionIndex === 2) {
+          setProcessedTasks(demo.tasks);
+        } else if (demoId === 'expenses' && actionIndex === 2) {
+          setExpenseData(demo.expenses);
+        } else if (demoId === 'analysis' && actionIndex === 2) {
+          setAssignmentResults(demo.insights);
         }
-        return newProgress;
-      });
-      stepIndex++;
-    }, 800);
+
+        setTimeout(() => {
+          actionIndex++;
+          if (actionIndex < demo.robotActions.length) {
+            executeNextAction();
+          } else {
+            setAiProgress(100);
+            setRobotAction('completed');
+            setTimeout(() => {
+              setIsAiRunning(false);
+              setRobotAction('idle');
+            }, 1500);
+          }
+        }, action.duration);
+      }
+    };
+
+    executeNextAction();
   };
 
   const ThemeToggle = () => (
@@ -148,6 +192,162 @@ const LandingPage = () => {
         {isDarkMode ? '☀️' : '🌙'}
       </motion.span>
     </motion.button>
+  );
+
+  // AI Robot Component
+  const AIRobot = () => (
+    <motion.div
+      className="relative"
+      animate={{
+        scale: robotAction === 'processing' ? [1, 1.05, 1] : 1,
+        rotate: robotAction === 'scanning' ? [0, 5, -5, 0] : 0,
+      }}
+      transition={{ duration: 0.5, repeat: robotAction === 'processing' ? Infinity : 0 }}
+    >
+      {/* Robot Body */}
+      <motion.div
+        className={`w-32 h-40 rounded-3xl ${
+          isDarkMode ? 'bg-gradient-to-b from-blue-400 to-blue-600' : 'bg-gradient-to-b from-blue-500 to-blue-700'
+        } border-4 border-white shadow-2xl relative overflow-hidden`}
+        animate={{
+          boxShadow: isAiRunning 
+            ? ["0 0 20px rgba(59, 130, 246, 0.5)", "0 0 40px rgba(59, 130, 246, 0.8)", "0 0 20px rgba(59, 130, 246, 0.5)"]
+            : "0 10px 25px rgba(0, 0, 0, 0.2)"
+        }}
+        transition={{ duration: 1, repeat: isAiRunning ? Infinity : 0 }}
+      >
+        {/* Robot Eyes */}
+        <div className="flex justify-center space-x-4 mt-6">
+          <motion.div
+            className="w-6 h-6 bg-white rounded-full flex items-center justify-center"
+            animate={{
+              backgroundColor: robotAction === 'scanning' ? '#10B981' : 
+                             robotAction === 'processing' ? '#F59E0B' :
+                             robotAction === 'completed' ? '#10B981' : '#ffffff'
+            }}
+          >
+            <motion.div
+              className="w-3 h-3 bg-gray-900 rounded-full"
+              animate={{
+                x: robotAction === 'scanning' ? [0, 3, -3, 0] : 0,
+                scale: robotAction === 'processing' ? [1, 0.5, 1] : 1
+              }}
+              transition={{ duration: 0.8, repeat: robotAction === 'scanning' ? Infinity : 0 }}
+            />
+          </motion.div>
+          <motion.div
+            className="w-6 h-6 bg-white rounded-full flex items-center justify-center"
+            animate={{
+              backgroundColor: robotAction === 'scanning' ? '#10B981' : 
+                             robotAction === 'processing' ? '#F59E0B' :
+                             robotAction === 'completed' ? '#10B981' : '#ffffff'
+            }}
+          >
+            <motion.div
+              className="w-3 h-3 bg-gray-900 rounded-full"
+              animate={{
+                x: robotAction === 'scanning' ? [0, 3, -3, 0] : 0,
+                scale: robotAction === 'processing' ? [1, 0.5, 1] : 1
+              }}
+              transition={{ duration: 0.8, repeat: robotAction === 'scanning' ? Infinity : 0, delay: 0.1 }}
+            />
+          </motion.div>
+        </div>
+
+        {/* Robot Mouth */}
+        <motion.div
+          className="mt-4 flex justify-center"
+          animate={{
+            y: robotAction === 'processing' ? [0, 2, 0] : 0
+          }}
+          transition={{ duration: 0.3, repeat: robotAction === 'processing' ? Infinity : 0 }}
+        >
+          <div className={`w-8 h-2 rounded-full ${
+            robotAction === 'completed' ? 'bg-green-400' : 'bg-gray-700'
+          }`} />
+        </motion.div>
+
+        {/* Processing Indicators */}
+        {isAiRunning && (
+          <motion.div
+            className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent"
+            animate={{ x: [-100, 100] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
+          />
+        )}
+
+        {/* Robot Arms */}
+        <motion.div
+          className="absolute -left-4 top-12 w-8 h-8 bg-blue-500 rounded-full"
+          animate={{
+            rotate: robotAction === 'processing' ? [0, 45, -45, 0] : 0,
+            y: robotAction === 'optimizing' ? [0, -5, 5, 0] : 0
+          }}
+          transition={{ duration: 1, repeat: isAiRunning ? Infinity : 0 }}
+        />
+        <motion.div
+          className="absolute -right-4 top-12 w-8 h-8 bg-blue-500 rounded-full"
+          animate={{
+            rotate: robotAction === 'processing' ? [0, -45, 45, 0] : 0,
+            y: robotAction === 'optimizing' ? [0, 5, -5, 0] : 0
+          }}
+          transition={{ duration: 1, repeat: isAiRunning ? Infinity : 0, delay: 0.2 }}
+        />
+      </motion.div>
+
+      {/* Robot Base */}
+      <motion.div
+        className={`w-24 h-8 mx-auto mt-2 rounded-full ${
+          isDarkMode ? 'bg-gray-700' : 'bg-gray-600'
+        } shadow-lg`}
+        animate={{
+          scale: robotAction === 'processing' ? [1, 1.02, 1] : 1
+        }}
+        transition={{ duration: 0.5, repeat: robotAction === 'processing' ? Infinity : 0 }}
+      />
+
+      {/* AI Thought Bubble */}
+      <AnimatePresence>
+        {isAiRunning && aiThoughts && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: 20 }}
+            className={`absolute -top-16 left-1/2 transform -translate-x-1/2 px-4 py-2 rounded-2xl ${
+              isDarkMode ? 'bg-gray-800/90 text-white border border-gray-600' : 'bg-white/90 text-gray-900 border border-gray-200'
+            } backdrop-blur-sm shadow-xl min-w-[200px] text-center`}
+          >
+            <div className="text-sm font-medium">{aiThoughts}</div>
+            <div className={`absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-8 border-transparent ${
+              isDarkMode ? 'border-t-gray-800/90' : 'border-t-white/90'
+            }`} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Activity Indicators */}
+      {isAiRunning && (
+        <div className="absolute -bottom-8 left-1/2 transform -translate-x-1/2">
+          <div className="flex space-x-1">
+            {[...Array(3)].map((_, i) => (
+              <motion.div
+                key={i}
+                className="w-2 h-2 bg-blue-500 rounded-full"
+                animate={{
+                  scale: [1, 1.5, 1],
+                  opacity: [0.5, 1, 0.5]
+                }}
+                transition={{
+                  duration: 1,
+                  repeat: Infinity,
+                  delay: i * 0.2
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </motion.div>
   );
 
   if (!isVisible) {
@@ -253,7 +453,7 @@ const LandingPage = () => {
         </div>
       </motion.nav>
 
-      {/* Hero Section with AI Animation */}
+      {/* Hero Section with AI Robot Animation */}
       <section className="pt-32 pb-20 px-6 relative overflow-hidden">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-16 items-center">
@@ -277,7 +477,7 @@ const LandingPage = () => {
                   }}
                   transition={{ duration: 3, repeat: Infinity }}
                 >
-                  The Future
+                  AI-Powered
                 </motion.span>
                 <motion.span
                   className={`block ${isDarkMode ? 'text-white' : 'text-gray-900'}`}
@@ -285,7 +485,7 @@ const LandingPage = () => {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.5, type: "spring" }}
                 >
-                  of Teamwork
+                  Team Intelligence
                 </motion.span>
               </motion.h1>
 
@@ -297,15 +497,15 @@ const LandingPage = () => {
                   isDarkMode ? 'text-gray-300' : 'text-gray-600'
                 }`}
               >
-                Revolutionize productivity with{' '}
+                Watch our AI robot intelligently{' '}
                 <motion.span
                   className="text-transparent bg-clip-text bg-gradient-to-r from-blue-500 to-purple-600 font-bold"
                   animate={{ scale: [1, 1.05, 1] }}
                   transition={{ duration: 2, repeat: Infinity }}
                 >
-                  AI agents
+                  schedule tasks, manage expenses, and optimize workflows
                 </motion.span>
-                , neural networks, and LLM intelligence that work 24/7 to supercharge your team.
+                {' '}in real-time with advanced neural networks.
               </motion.p>
 
               <motion.div
@@ -342,7 +542,7 @@ const LandingPage = () => {
                       : 'border-gray-300 text-gray-700 hover:border-gray-500 hover:bg-gray-50/30'
                   }`}
                 >
-                  🎬 Watch AI Demo
+                  🎬 Watch AI Robot
                 </motion.button>
               </motion.div>
 
@@ -386,7 +586,7 @@ const LandingPage = () => {
               </motion.div>
             </motion.div>
 
-            {/* Right - AI Demo Visualization */}
+            {/* Right - AI Robot Demonstration */}
             <motion.div
               initial={{ opacity: 0, x: 50 }}
               animate={{ opacity: 1, x: 0 }}
@@ -401,7 +601,7 @@ const LandingPage = () => {
                 
                 {/* Neural Network Animation Background */}
                 <div className="absolute inset-0 overflow-hidden">
-                  {[...Array(15)].map((_, i) => (
+                  {[...Array(20)].map((_, i) => (
                     <motion.div
                       key={i}
                       className={`absolute w-1 h-1 rounded-full ${
@@ -426,19 +626,24 @@ const LandingPage = () => {
                 </div>
 
                 <div className="relative z-10">
-                  <h3 className="text-2xl font-bold mb-6 flex items-center space-x-3">
+                  <h3 className="text-2xl font-bold mb-8 flex items-center space-x-3">
                     <motion.span
                       animate={{ rotate: [0, 360] }}
-                      transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
+                      transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
                       className="text-3xl"
                     >
-                      🧠
+                      🤖
                     </motion.span>
-                    <span>AI Intelligence Center</span>
+                    <span>AI Robot Control Center</span>
                   </h3>
 
-                  {/* AI Demo Selector */}
-                  <div className="grid grid-cols-2 gap-3 mb-8">
+                  {/* AI Robot Display */}
+                  <div className="flex justify-center mb-8">
+                    <AIRobot />
+                  </div>
+
+                  {/* Demo Selector */}
+                  <div className="grid grid-cols-1 gap-3 mb-8">
                     {aiDemos.map((demo, index) => (
                       <motion.button
                         key={demo.id}
@@ -458,14 +663,18 @@ const LandingPage = () => {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.1 }}
                       >
-                        <div className="text-2xl mb-2">{demo.icon}</div>
-                        <div className="font-semibold text-sm">{demo.title}</div>
-                        <div className="text-xs opacity-80">{demo.description}</div>
+                        <div className="flex items-center space-x-3">
+                          <div className="text-2xl">{demo.icon}</div>
+                          <div>
+                            <div className="font-semibold text-sm">{demo.title}</div>
+                            <div className="text-xs opacity-80">{demo.description}</div>
+                          </div>
+                        </div>
                       </motion.button>
                     ))}
                   </div>
 
-                  {/* AI Process Visualization */}
+                  {/* Active Demo Results */}
                   <AnimatePresence mode="wait">
                     {isAiRunning && (
                       <motion.div
@@ -484,7 +693,7 @@ const LandingPage = () => {
                             transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                             className="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full"
                           />
-                          <span className="font-semibold">AI Processing...</span>
+                          <span className="font-semibold">AI Robot Working...</span>
                         </div>
                         
                         <div className={`w-full h-2 rounded-full mb-4 ${
@@ -498,253 +707,81 @@ const LandingPage = () => {
                           />
                         </div>
 
-                        <div className="text-sm font-medium">
-                          {aiDemos.find(d => d.id === activeAiDemo)?.steps[Math.floor(aiProgress / 25)] || "Initializing..."}
-                        </div>
+                        {/* Demo-specific results */}
+                        {activeAiDemo === 'scheduling' && processedTasks.length > 0 && (
+                          <div className="space-y-2">
+                            <h4 className="font-semibold text-sm mb-2">Task Assignments:</h4>
+                            {processedTasks.map((task, index) => (
+                              <motion.div
+                                key={task.name}
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: index * 0.1 }}
+                                className={`flex justify-between items-center p-2 rounded-lg ${
+                                  isDarkMode ? 'bg-gray-600/30' : 'bg-gray-100/50'
+                                }`}
+                              >
+                                <span className="text-sm">{task.name}</span>
+                                <div className="text-right">
+                                  <div className="text-xs font-medium">{task.assignedTo}</div>
+                                  <div className="text-xs text-green-500">{task.match} match</div>
+                                </div>
+                              </motion.div>
+                            ))}
+                          </div>
+                        )}
+
+                        {activeAiDemo === 'expenses' && expenseData.length > 0 && (
+                          <div className="space-y-2">
+                            <h4 className="font-semibold text-sm mb-2">Expense Analysis:</h4>
+                            {expenseData.map((expense, index) => (
+                              <motion.div
+                                key={expense.item}
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: index * 0.1 }}
+                                className={`flex justify-between items-center p-2 rounded-lg ${
+                                  isDarkMode ? 'bg-gray-600/30' : 'bg-gray-100/50'
+                                }`}
+                              >
+                                <div>
+                                  <div className="text-sm font-medium">{expense.item}</div>
+                                  <div className="text-xs text-gray-500">{expense.category}</div>
+                                </div>
+                                <div className="text-right">
+                                  <div className="text-sm font-bold">{expense.amount}</div>
+                                  <div className="text-xs text-blue-500">{expense.split}</div>
+                                </div>
+                              </motion.div>
+                            ))}
+                          </div>
+                        )}
+
+                        {activeAiDemo === 'analysis' && assignmentResults.length > 0 && (
+                          <div className="space-y-2">
+                            <h4 className="font-semibold text-sm mb-2">Predictions:</h4>
+                            {assignmentResults.map((result, index) => (
+                              <motion.div
+                                key={result.metric}
+                                initial={{ opacity: 0, x: -20 }}
+                                animate={{ opacity: 1, x: 0 }}
+                                transition={{ delay: index * 0.1 }}
+                                className={`flex justify-between items-center p-2 rounded-lg ${
+                                  isDarkMode ? 'bg-gray-600/30' : 'bg-gray-100/50'
+                                }`}
+                              >
+                                <span className="text-sm">{result.metric}</span>
+                                <div className="text-right">
+                                  <div className="text-sm font-bold text-green-500">{result.prediction}</div>
+                                  <div className="text-xs text-gray-500">{result.confidence} confidence</div>
+                                </div>
+                              </motion.div>
+                            ))}
+                          </div>
+                        )}
                       </motion.div>
                     )}
                   </AnimatePresence>
-
-                  {/* Live AI Status */}
-                  <div className="mt-6 grid grid-cols-1 gap-3">
-                    {[
-                      { icon: '⚡', label: 'Neural Networks', status: 'Active', color: 'green' },
-                      { icon: '🤖', label: 'LLM Agents', status: 'Learning', color: 'blue' },
-                      { icon: '📊', label: 'Predictive Models', status: 'Optimizing', color: 'purple' },
-                      { icon: '🔄', label: 'Auto-Sync', status: 'Real-time', color: 'orange' }
-                    ].map((item, index) => (
-                      <motion.div
-                        key={item.label}
-                        className="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-transparent to-transparent hover:from-blue-500/10 hover:to-purple-600/10 transition-all duration-300"
-                        initial={{ opacity: 0, x: 20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 1.5 + index * 0.1 }}
-                        whileHover={{ x: 5 }}
-                      >
-                        <div className="flex items-center space-x-3">
-                          <span className="text-xl">{item.icon}</span>
-                          <span className="font-medium">{item.label}</span>
-                        </div>
-                        <motion.div
-                          className={`px-3 py-1 rounded-full text-xs font-bold ${
-                            item.color === 'green' ? 'bg-green-500/20 text-green-400' :
-                            item.color === 'blue' ? 'bg-blue-500/20 text-blue-400' :
-                            item.color === 'purple' ? 'bg-purple-500/20 text-purple-400' :
-                            'bg-orange-500/20 text-orange-400'
-                          }`}
-                          animate={{ scale: [1, 1.1, 1] }}
-                          transition={{ duration: 2, repeat: Infinity, delay: index * 0.5 }}
-                        >
-                          {item.status}
-                        </motion.div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* AI Demonstrations Section */}
-      <section id="ai-demos" className={`py-20 px-6 ${isDarkMode ? 'bg-gray-800/30' : 'bg-gray-50/30'}`}>
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 50 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="text-center mb-16"
-          >
-            <h2 className="text-5xl md:text-6xl font-bold mb-6">
-              <span className="bg-gradient-to-r from-purple-500 via-pink-500 to-red-500 bg-clip-text text-transparent">
-                AI in Action
-              </span>
-            </h2>
-            <p className={`text-xl max-w-4xl mx-auto leading-relaxed ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-              Experience the power of artificial intelligence transforming team collaboration in real-time
-            </p>
-          </motion.div>
-
-          <div className="grid lg:grid-cols-2 gap-12">
-            {/* Interactive Demo Controls */}
-            <motion.div
-              initial={{ opacity: 0, x: -50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="space-y-6"
-            >
-              <h3 className="text-2xl font-bold mb-6">Interactive AI Demonstrations</h3>
-              
-              {aiDemos.map((demo, index) => (
-                <motion.div
-                  key={demo.id}
-                  className={`p-6 rounded-2xl cursor-pointer transition-all duration-300 ${
-                    activeAiDemo === demo.id
-                      ? 'bg-gradient-to-r from-blue-500/20 to-purple-600/20 border-2 border-blue-500/50'
-                      : isDarkMode
-                        ? 'bg-gray-800/50 border border-gray-700 hover:bg-gray-800/70'
-                        : 'bg-white/50 border border-gray-200 hover:bg-white/70'
-                  } backdrop-blur-sm shadow-xl`}
-                  onClick={() => runAiDemo(demo.id)}
-                  whileHover={{ scale: 1.02, y: -5 }}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <div className="flex items-center space-x-4 mb-4">
-                    <motion.div
-                      className="text-4xl"
-                      animate={{ 
-                        scale: activeAiDemo === demo.id ? [1, 1.2, 1] : 1,
-                        rotate: activeAiDemo === demo.id ? [0, 10, -10, 0] : 0
-                      }}
-                      transition={{ duration: 1, repeat: activeAiDemo === demo.id ? Infinity : 0 }}
-                    >
-                      {demo.icon}
-                    </motion.div>
-                    <div>
-                      <h4 className="text-xl font-bold">{demo.title}</h4>
-                      <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                        {demo.description}
-                      </p>
-                    </div>
-                  </div>
-                  
-                  {activeAiDemo === demo.id && isAiRunning && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      className="space-y-2"
-                    >
-                      {demo.steps.map((step, stepIndex) => (
-                        <motion.div
-                          key={stepIndex}
-                          className={`flex items-center space-x-3 p-2 rounded-lg ${
-                            stepIndex <= Math.floor(aiProgress / 25)
-                              ? 'bg-green-500/20 text-green-400'
-                              : isDarkMode ? 'bg-gray-700/50 text-gray-500' : 'bg-gray-200/50 text-gray-500'
-                          }`}
-                          initial={{ opacity: 0, x: -20 }}
-                          animate={{ 
-                            opacity: stepIndex <= Math.floor(aiProgress / 25) ? 1 : 0.5,
-                            x: 0
-                          }}
-                          transition={{ delay: stepIndex * 0.8 }}
-                        >
-                          <motion.div
-                            animate={{ 
-                              scale: stepIndex === Math.floor(aiProgress / 25) ? [1, 1.2, 1] : 1
-                            }}
-                            transition={{ duration: 0.5, repeat: Infinity }}
-                          >
-                            {stepIndex <= Math.floor(aiProgress / 25) ? '✅' : '⏳'}
-                          </motion.div>
-                          <span className="text-sm font-medium">{step}</span>
-                        </motion.div>
-                      ))}
-                    </motion.div>
-                  )}
-                </motion.div>
-              ))}
-            </motion.div>
-
-            {/* Live AI Visualization */}
-            <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className={`p-8 rounded-3xl ${
-                isDarkMode ? 'bg-gray-800/50' : 'bg-white/50'
-              } backdrop-blur-sm border ${
-                isDarkMode ? 'border-gray-700' : 'border-gray-200'
-              } shadow-2xl relative overflow-hidden`}
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-purple-600/5 to-pink-500/5"></div>
-              
-              <div className="relative">
-                <h3 className="text-2xl font-bold mb-8 flex items-center space-x-3">
-                  <motion.span
-                    animate={{ rotate: [0, 360] }}
-                    transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-                  >
-                    ⚙️
-                  </motion.span>
-                  <span>Live AI Dashboard</span>
-                </h3>
-
-                {/* Neural Network Visualization */}
-                <div className="mb-8">
-                  <h4 className="text-lg font-semibold mb-4">Neural Network Activity</h4>
-                  <div className="grid grid-cols-3 gap-4">
-                    {[...Array(9)].map((_, i) => (
-                      <motion.div
-                        key={i}
-                        className={`w-12 h-12 rounded-full ${
-                          isDarkMode ? 'bg-blue-500/20' : 'bg-blue-500/10'
-                        } flex items-center justify-center`}
-                        animate={{
-                          scale: [1, 1.2, 1],
-                          backgroundColor: [
-                            isDarkMode ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
-                            isDarkMode ? 'rgba(168, 85, 247, 0.3)' : 'rgba(168, 85, 247, 0.2)',
-                            isDarkMode ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)'
-                          ]
-                        }}
-                        transition={{
-                          duration: 2,
-                          repeat: Infinity,
-                          delay: i * 0.2,
-                        }}
-                      >
-                        <motion.div
-                          className="w-2 h-2 bg-blue-500 rounded-full"
-                          animate={{ opacity: [0.3, 1, 0.3] }}
-                          transition={{ duration: 1, repeat: Infinity, delay: i * 0.1 }}
-                        />
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Real-time Processing */}
-                <div className="space-y-4">
-                  <h4 className="text-lg font-semibold">Live Processing Queue</h4>
-                  {[
-                    { task: 'Optimizing task distribution', progress: 89, icon: '🎯' },
-                    { task: 'Analyzing expense patterns', progress: 67, icon: '💰' },
-                    { task: 'Generating smart suggestions', progress: 92, icon: '🧠' },
-                    { task: 'Predicting team performance', progress: 45, icon: '📈' }
-                  ].map((item, index) => (
-                    <motion.div
-                      key={item.task}
-                      className={`p-4 rounded-xl ${
-                        isDarkMode ? 'bg-gray-700/30' : 'bg-gray-100/50'
-                      }`}
-                      initial={{ opacity: 0, x: 20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: index * 0.2 }}
-                    >
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center space-x-2">
-                          <span className="text-lg">{item.icon}</span>
-                          <span className="font-medium text-sm">{item.task}</span>
-                        </div>
-                        <span className="text-sm font-bold text-blue-500">{item.progress}%</span>
-                      </div>
-                      <div className={`w-full h-1.5 rounded-full ${
-                        isDarkMode ? 'bg-gray-600' : 'bg-gray-200'
-                      }`}>
-                        <motion.div
-                          className="h-full bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"
-                          initial={{ width: "0%" }}
-                          animate={{ width: `${item.progress}%` }}
-                          transition={{ duration: 2, delay: index * 0.3 }}
-                        />
-                      </div>
-                    </motion.div>
-                  ))}
                 </div>
               </div>
             </motion.div>
@@ -753,7 +790,7 @@ const LandingPage = () => {
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-20 px-6">
+      <section id="features" className={`py-20 px-6 ${isDarkMode ? 'bg-gray-800/30' : 'bg-gray-50/30'}`}>
         <div className="max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 50 }}
@@ -763,51 +800,51 @@ const LandingPage = () => {
           >
             <h2 className="text-5xl md:text-6xl font-bold mb-6">
               <span className="bg-gradient-to-r from-green-500 via-blue-500 to-purple-600 bg-clip-text text-transparent">
-                World-Class Features
+                AI-Powered Features
               </span>
             </h2>
             <p className={`text-xl max-w-4xl mx-auto ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-              Enterprise-grade AI tools that transform how teams collaborate
+              Watch our AI robot intelligently manage your team's workflow
             </p>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {[
               {
-                icon: '🧠',
-                title: 'Neural Task Intelligence',
-                description: 'Deep learning algorithms automatically categorize, prioritize, and assign tasks based on team patterns and individual strengths.',
+                icon: '🤖',
+                title: 'AI Task Robot',
+                description: 'Intelligent robot that analyzes, schedules, and assigns tasks based on team patterns and individual strengths.',
                 features: ['Smart Auto-Assignment', 'Complexity Analysis', 'Performance Prediction']
               },
               {
                 icon: '💰',
-                title: 'AI Expense Management',
-                description: 'Machine learning ensures fair expense splitting while detecting patterns and suggesting optimizations.',
-                features: ['Fair Split Algorithms', 'Spending Analysis', 'Budget Predictions']
-              },
-              {
-                icon: '🤝',
-                title: 'LLM Conflict Resolution',
-                description: 'Advanced language models mediate disputes, suggest compromises, and maintain team harmony.',
-                features: ['Automated Mediation', 'Emotional Intelligence', 'Solution Generation']
+                title: 'Expense Intelligence',
+                description: 'AI robot processes receipts, categorizes expenses, and calculates fair splits automatically.',
+                features: ['Receipt Scanning', 'Smart Categorization', 'Fair Split Algorithms']
               },
               {
                 icon: '📊',
                 title: 'Predictive Analytics',
-                description: 'AI forecasts team performance, identifies bottlenecks, and suggests proactive improvements.',
-                features: ['Performance Forecasting', 'Bottleneck Detection', 'Trend Analysis']
+                description: 'Advanced AI forecasts team performance, identifies bottlenecks, and suggests improvements.',
+                features: ['Performance Forecasting', 'Bottleneck Detection', 'Optimization Suggestions']
               },
               {
                 icon: '⚡',
-                title: 'Smart Automation',
-                description: 'Intelligent automation learns from your team\'s behavior to streamline repetitive processes.',
-                features: ['Workflow Automation', 'Smart Reminders', 'Process Optimization']
+                title: 'Real-time Processing',
+                description: 'Lightning-fast AI processing with live updates and instant synchronization across all devices.',
+                features: ['Instant Updates', 'Live Sync', 'Real-time Analysis']
+              },
+              {
+                icon: '🧠',
+                title: 'Neural Networks',
+                description: 'Deep learning algorithms continuously improve task assignment and expense management.',
+                features: ['Continuous Learning', 'Pattern Recognition', 'Smart Optimization']
               },
               {
                 icon: '🔄',
-                title: 'Real-time Sync',
-                description: 'Advanced synchronization ensures everyone stays updated with lightning-fast real-time collaboration.',
-                features: ['Instant Updates', 'Conflict Resolution', 'Offline Support']
+                title: 'Automated Workflows',
+                description: 'AI robot automates repetitive tasks and creates efficient workflows for your team.',
+                features: ['Workflow Automation', 'Smart Reminders', 'Process Optimization']
               }
             ].map((feature, index) => (
               <motion.div
@@ -876,7 +913,7 @@ const LandingPage = () => {
           >
             <h2 className="text-5xl md:text-6xl font-bold mb-8">
               <span className="bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-600 bg-clip-text text-transparent">
-                Ready to Experience AI Magic?
+                Ready for AI Revolution?
               </span>
             </h2>
             
@@ -894,8 +931,8 @@ const LandingPage = () => {
                 animate={{ scale: [1, 1.1, 1] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
-                50,000+ teams
-              </motion.span> already using AI to work smarter, faster, and better together.
+                100,000+ teams
+              </motion.span> already using our AI robot to transform their productivity.
             </motion.p>
 
             <motion.div
@@ -920,9 +957,9 @@ const LandingPage = () => {
                     animate={{ rotate: [0, 360] }}
                     transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
                   >
-                    🚀
+                    🤖
                   </motion.span>
-                  <span>Start Your AI Journey</span>
+                  <span>Start AI Revolution</span>
                   <motion.span
                     animate={{ x: [0, 5, 0] }}
                     transition={{ duration: 1, repeat: Infinity }}
@@ -943,41 +980,9 @@ const LandingPage = () => {
                   } flex items-center space-x-3`}
                 >
                   <span>🎬</span>
-                  <span>Watch AI Demo</span>
+                  <span>Watch AI Robot</span>
                 </button>
               </motion.div>
-            </motion.div>
-
-            {/* Trust Indicators */}
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.7 }}
-              className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8"
-            >
-              {[
-                { icon: '🔒', title: 'Enterprise Security', desc: 'SOC 2 Type II Certified' },
-                { icon: '⚡', title: '99.9% Uptime', desc: 'Always Available AI' },
-                { icon: '🌍', title: 'Global Scale', desc: 'Used in 100+ Countries' }
-              ].map((trust, index) => (
-                <motion.div
-                  key={trust.title}
-                  className={`p-6 rounded-2xl ${
-                    isDarkMode ? 'bg-gray-800/30' : 'bg-gray-50/30'
-                  } backdrop-blur-sm`}
-                  whileHover={{ scale: 1.05 }}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.1 }}
-                >
-                  <div className="text-3xl mb-3">{trust.icon}</div>
-                  <h4 className="font-bold mb-1">{trust.title}</h4>
-                  <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'}`}>
-                    {trust.desc}
-                  </p>
-                </motion.div>
-              ))}
             </motion.div>
           </motion.div>
         </div>
@@ -985,7 +990,7 @@ const LandingPage = () => {
 
       {/* Floating Particles Background */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        {[...Array(50)].map((_, i) => (
+        {[...Array(60)].map((_, i) => (
           <motion.div
             key={i}
             className={`absolute rounded-full ${
@@ -994,8 +999,8 @@ const LandingPage = () => {
                 : 'bg-gradient-to-r from-blue-500/5 to-purple-600/5'
             }`}
             style={{
-              width: Math.random() * 6 + 2,
-              height: Math.random() * 6 + 2,
+              width: Math.random() * 8 + 2,
+              height: Math.random() * 8 + 2,
             }}
             initial={{
               x: Math.random() * (typeof window !== 'undefined' ? window.innerWidth : 1200),
@@ -1008,7 +1013,7 @@ const LandingPage = () => {
               opacity: [0.3, 0.8, 0.3],
             }}
             transition={{
-              duration: Math.random() * 15 + 10,
+              duration: Math.random() * 20 + 15,
               repeat: Infinity,
               ease: 'linear',
             }}
