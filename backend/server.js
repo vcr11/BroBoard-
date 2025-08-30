@@ -415,8 +415,8 @@ console.log('Initializing BroBoard Server...');
 
 // --- Database Connection and Initialization ---
 // Initialize PostgreSQL Pool with optimization
-const pool = new Pool(
-  process.env.DATABASE_URL ? {
+const pool = new Pool({
+  ...(process.env.DATABASE_URL ? {
     connectionString: process.env.DATABASE_URL,
     ssl: {
       rejectUnauthorized: false
@@ -431,7 +431,7 @@ const pool = new Pool(
       rejectUnauthorized: false,
       sslmode: 'require'
     }
-  }, // Support both DATABASE_URL and individual config
+  }), // Support both DATABASE_URL and individual config
   // Connection pool optimization
   max: 20,
   min: 2,
