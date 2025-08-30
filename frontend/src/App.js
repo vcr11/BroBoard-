@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
@@ -50,7 +51,44 @@ const PublicRoute = ({ children }) => {
   return !isAuthenticated ? children : <Navigate to="/dashboard" replace />;
 };
 
-// Inner app component that uses Auth context
+// Error Boundary component
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, errorInfo) {
+    console.error('Error caught by boundary:', error, errorInfo);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+          <div className="text-center text-white">
+            <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
+            <p className="mb-4">The application encountered an error</p>
+            <button 
+              onClick={() => window.location.reload()} 
+              className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
+            >
+              Refresh Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
+// Inner app component that uses routing
 const AppContent = () => {
   // const { isAuthenticated } = useAuth();
   const isAuthenticated = true;
@@ -138,13 +176,30 @@ const AppContent = () => {
 }
 
 function App() {
-  // Add a safety check to ensure React is properly loaded
-  if (typeof React === 'undefined' || typeof React.createContext === 'undefined') {
+  // Enhanced safety checks
+  if (typeof React === 'undefined') {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center text-white">
           <h1 className="text-2xl font-bold mb-4">Loading Error</h1>
-          <p className="mb-4">React is not properly loaded</p>
+          <p className="mb-4">React library not found</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
+          >
+            Refresh Page
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (typeof React.useState === 'undefined' || typeof React.useEffect === 'undefined') {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-center text-white">
+          <h1 className="text-2xl font-bold mb-4">Loading Error</h1>
+          <p className="mb-4">React hooks not available</p>
           <button 
             onClick={() => window.location.reload()} 
             className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
@@ -157,13 +212,13 @@ function App() {
   }
 
   return (
-    // <AuthProvider>
+    <ErrorBoundary>
       <Router>
         <div className="App min-h-screen bg-gray-900">
           <AppContent />
         </div>
       </Router>
-    // </AuthProvider>
+    </ErrorBoundary>
   );
 }
 
