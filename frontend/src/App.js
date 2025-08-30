@@ -16,59 +16,6 @@ import RecurringTasks from './pages/RecurringTasks';
 import Availability from './pages/Availability';
 import './index.css';
 
-// Error Boundary Component
-class ErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error) {
-    console.error('ErrorBoundary caught error:', error);
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error, errorInfo) {
-    console.error('App Error:', error, errorInfo);
-    
-    // Check for React context issues
-    if (error.message && error.message.includes('useContext')) {
-      console.error('React Context Error detected - this might be due to version mismatch or improper context usage');
-    }
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-          <div className="text-center text-white">
-            <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
-            <p className="mb-4">Application error detected</p>
-            <div className="text-sm text-gray-300 mb-4">
-              {this.state.error?.message || 'Unknown error occurred'}
-            </div>
-            <button 
-              onClick={() => window.location.reload()} 
-              className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
-            >
-              Refresh Page
-            </button>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
-
-// Add sanity check for React
-console.log('React in App.jsx:', typeof React, React?.createContext ? 'ok' : 'missing');
-console.log('React hooks available:', {
-  useContext: typeof React?.useContext,
-  useState: typeof React?.useState,
-  useEffect: typeof React?.useEffect
-});
-
 // Protected Route component
 const ProtectedRoute = ({ children }) => {
   // const { isAuthenticated, loading } = useAuth();
@@ -210,15 +157,13 @@ function App() {
   }
 
   return (
-    <ErrorBoundary>
-      {/* <AuthProvider> */}
-        <Router>
-          <div className="App min-h-screen bg-gray-900">
-            <AppContent />
-          </div>
-        </Router>
-      {/* </AuthProvider> */}
-    </ErrorBoundary>
+    // <AuthProvider>
+      <Router>
+        <div className="App min-h-screen bg-gray-900">
+          <AppContent />
+        </div>
+      </Router>
+    // </AuthProvider>
   );
 }
 
