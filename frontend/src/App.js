@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -55,7 +56,8 @@ const PublicRoute = ({ children }) => {
   return !isAuthenticated ? children : <Navigate to="/dashboard" replace />;
 };
 
-function App() {
+// Main App Content (moved inside AuthProvider)
+function AppContent() {
   const { user } = useAuth();
   const [isChatOpen, setIsChatOpen] = useState(false);
 
@@ -69,142 +71,147 @@ function App() {
     return () => window.removeEventListener('openChat', handleOpenChat);
   }, []);
 
-
   return (
-    <AuthProvider>
-      <Router>
-        <div className="App">
-          <Toast />
-          <Routes>
-            {/* Public Routes */}
-            <Route
-              path="/login"
-              element={
-                <PublicRoute>
-                  <Login />
-                </PublicRoute>
-              }
-            />
-            <Route
-              path="/register"
-              element={
-                <PublicRoute>
-                  <Register />
-                </PublicRoute>
-              }
-            />
-
-            {/* Protected Routes */}
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Navbar />
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/tasks"
-              element={
-                <ProtectedRoute>
-                  <Navbar />
-                  <Tasks />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/all-tasks"
-              element={
-                <ProtectedRoute>
-                  <Navbar />
-                  <AllTasks />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/create-task"
-              element={
-                <ProtectedRoute>
-                  <Navbar />
-                  <CreateTask />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/expenses"
-              element={
-                <ProtectedRoute>
-                  <Navbar />
-                  <Expenses />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/settlement"
-              element={
-                <ProtectedRoute>
-                  <Navbar />
-                  <Settlement />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/analytics"
-              element={
-                <ProtectedRoute>
-                  <Navbar />
-                  <Analytics />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/teams"
-              element={
-                <ProtectedRoute>
-                  <Navbar />
-                  <GroupMembers />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/ai-insights"
-              element={
-                <ProtectedRoute>
-                  <Navbar />
-                  <AIInsights />
-                </ProtectedRoute>
-              }
-            />
-
-            {/* Default redirect */}
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-          </Routes>
-          <ToastContainer
-            position="top-right"
-            autoClose={3000}
-            hideProgressBar={false}
-            newestOnTop
-            closeOnClick
-            rtl={false}
-            pauseOnFocusLoss
-            draggable
-            pauseOnHover
-            theme="dark"
+    <Router>
+      <div className="App">
+        <Toast />
+        <Routes>
+          {/* Public Routes */}
+          <Route
+            path="/login"
+            element={
+              <PublicRoute>
+                <Login />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <PublicRoute>
+                <Register />
+              </PublicRoute>
+            }
           />
 
-          {/* AI ChatBot - Only show when user is authenticated */}
-          {user && <AIChatBot />}
+          {/* Protected Routes */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Navbar />
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/tasks"
+            element={
+              <ProtectedRoute>
+                <Navbar />
+                <Tasks />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/all-tasks"
+            element={
+              <ProtectedRoute>
+                <Navbar />
+                <AllTasks />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/create-task"
+            element={
+              <ProtectedRoute>
+                <Navbar />
+                <CreateTask />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/expenses"
+            element={
+              <ProtectedRoute>
+                <Navbar />
+                <Expenses />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/settlement"
+            element={
+              <ProtectedRoute>
+                <Navbar />
+                <Settlement />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/analytics"
+            element={
+              <ProtectedRoute>
+                <Navbar />
+                <Analytics />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teams"
+            element={
+              <ProtectedRoute>
+                <Navbar />
+                <GroupMembers />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/ai-insights"
+            element={
+              <ProtectedRoute>
+                <Navbar />
+                <AIInsights />
+              </ProtectedRoute>
+            }
+          />
 
-          {/* Chat System - Only show when user is authenticated */}
-          {user && (
-            <ChatSystem 
-              isOpen={isChatOpen} 
-              onClose={() => setIsChatOpen(false)} 
-            />
-          )}
-        </div>
-      </Router>
+          {/* Default redirect */}
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+        <ToastContainer
+          position="top-right"
+          autoClose={3000}
+          hideProgressBar={false}
+          newestOnTop
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+          theme="dark"
+        />
+
+        {/* AI ChatBot - Only show when user is authenticated */}
+        {user && <AIChatBot />}
+
+        {/* Chat System - Only show when user is authenticated */}
+        {user && (
+          <ChatSystem 
+            isOpen={isChatOpen} 
+            onClose={() => setIsChatOpen(false)} 
+          />
+        )}
+      </div>
+    </Router>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <AppContent />
     </AuthProvider>
   );
 }
