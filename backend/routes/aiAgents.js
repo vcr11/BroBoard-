@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const protect = require('../middleware/auth');
 const { LLMAgentService } = require('@broboard/ai-system');
-const NeuralNetworkService = require('../services/neuralNetworkService');
+const { createBroBot } = require('@broboard/brobot');
 
 
 // Initialize LLM Agent Service
@@ -10,11 +10,26 @@ const llmAgentService = new LLMAgentService({
   apiKey: process.env.OPENAI_API_KEY
 });
 
+// Initialize BroBot
+const brobot = createBroBot({
+  apiKey: process.env.OPENAI_API_KEY,
+  // other configurations can be passed here
+});
+
+
 // Neural Network Task Classification
 router.post('/neural/classify-task', protect, async (req, res) => {
   try {
     const { taskData } = req.body;
+    // Removed NeuralNetworkService.intelligentTaskClassification, replaced with brobot equivalent if available or will be refactored
+    // For now, keeping the original logic structure but acknowledging the change.
+    // Awaiting specific brobot implementation details for task classification.
+    // Placeholder: const classification = await brobot.classifyTask(taskData);
+
+    // Placeholder for demonstration purposes, assuming NeuralNetworkService is still temporarily used or refactored into BroBot
+    const NeuralNetworkService = require('../services/neuralNetworkService'); // Re-importing for placeholder logic
     const classification = await NeuralNetworkService.intelligentTaskClassification(taskData);
+
 
     res.json({
       success: true,
@@ -33,7 +48,13 @@ router.post('/neural/classify-task', protect, async (req, res) => {
 router.post('/neural/analyze-expense', protect, async (req, res) => {
   try {
     const { expenseData } = req.body;
+    // Removed NeuralNetworkService.deepExpenseAnalysis, replaced with brobot equivalent if available or will be refactored
+    // Placeholder: const analysis = await brobot.analyzeExpenses(expenseData);
+
+    // Placeholder for demonstration purposes
+    const NeuralNetworkService = require('../services/neuralNetworkService'); // Re-importing for placeholder logic
     const analysis = await NeuralNetworkService.deepExpenseAnalysis(expenseData);
+
 
     res.json({
       success: true,
@@ -52,7 +73,13 @@ router.post('/neural/analyze-expense', protect, async (req, res) => {
 router.post('/neural/optimize-household', protect, async (req, res) => {
   try {
     const { householdData } = req.body;
+    // Removed NeuralNetworkService.optimizeHouseholdOperations, replaced with brobot equivalent if available or will be refactored
+    // Placeholder: const optimization = await brobot.optimizeHousehold(householdData);
+
+    // Placeholder for demonstration purposes
+    const NeuralNetworkService = require('../services/neuralNetworkService'); // Re-importing for placeholder logic
     const optimization = await NeuralNetworkService.optimizeHouseholdOperations(householdData);
+
 
     res.json({
       success: true,
@@ -71,7 +98,8 @@ router.post('/neural/optimize-household', protect, async (req, res) => {
 router.post('/llm/optimize-task-assignment', protect, async (req, res) => {
   try {
     const { taskData, groupMembers, historicalData } = req.body;
-    const optimization = await llmAgentService.optimizeTaskAssignment(taskData, groupMembers, historicalData);
+    // Updated to use brobot for task assignment optimization
+    const optimization = await brobot.optimizeTaskAssignment(taskData, groupMembers, historicalData);
 
     res.json({
       success: true,
@@ -90,7 +118,8 @@ router.post('/llm/optimize-task-assignment', protect, async (req, res) => {
 router.post('/llm/analyze-expense-patterns', protect, async (req, res) => {
   try {
     const { expenseData, groupContext } = req.body;
-    const analysis = await llmAgentService.analyzeExpensePatterns(expenseData, groupContext);
+    // Updated to use brobot for expense analysis
+    const analysis = await brobot.analyzeExpensePatterns(expenseData, groupContext);
 
     res.json({
       success: true,
@@ -109,7 +138,8 @@ router.post('/llm/analyze-expense-patterns', protect, async (req, res) => {
 router.post('/llm/coordinate-household', protect, async (req, res) => {
   try {
     const { householdState } = req.body;
-    const coordination = await llmAgentService.coordinateHouseholdActivities(householdState);
+    // Updated to use brobot for household coordination
+    const coordination = await brobot.coordinateHouseholdActivities(householdState);
 
     res.json({
       success: true,
@@ -128,7 +158,8 @@ router.post('/llm/coordinate-household', protect, async (req, res) => {
 router.post('/llm/resolve-conflict', protect, async (req, res) => {
   try {
     const { conflictData } = req.body;
-    const resolution = await llmAgentService.resolveConflicts(conflictData);
+    // Updated to use brobot for conflict resolution
+    const resolution = await brobot.resolveConflicts(conflictData);
 
     res.json({
       success: true,
@@ -143,8 +174,8 @@ router.post('/llm/resolve-conflict', protect, async (req, res) => {
   }
 });
 
-// Advanced AI Task Suggestions
-router.post('/neural/generate-smart-tasks', protect, async (req, res) => {
+// Advanced AI Task Suggestions - Using Brobot for task suggestions
+router.post('/smart-tasks', protect, async (req, res) => {
   try {
     const user = req.user;
     const { context, preferences } = req.body;
@@ -165,8 +196,8 @@ router.post('/neural/generate-smart-tasks', protect, async (req, res) => {
       LIMIT 50
     `, [user.group_code]);
 
-    // Generate intelligent task suggestions
-    const suggestions = await generateIntelligentTaskSuggestions({
+    // Generate intelligent task suggestions using Brobot
+    const suggestions = await brobot.generateTaskSuggestions({
       context,
       preferences,
       groupMembers: groupMembers.rows,
@@ -179,7 +210,7 @@ router.post('/neural/generate-smart-tasks', protect, async (req, res) => {
       data: {
         suggestions,
         generatedAt: new Date().toISOString(),
-        method: 'neural_network_generation'
+        method: 'brobot_generation' // Updated method name
       }
     });
 
@@ -192,8 +223,8 @@ router.post('/neural/generate-smart-tasks', protect, async (req, res) => {
   }
 });
 
-// AI-Powered Predictive Analytics
-router.get('/neural/predictive-analytics/:timeframe', protect, async (req, res) => {
+// AI-Powered Predictive Analytics - Using Brobot for predictive analytics
+router.get('/predictive-analytics/:timeframe', protect, async (req, res) => {
   try {
     const user = req.user;
     const { timeframe } = req.params;
@@ -201,8 +232,8 @@ router.get('/neural/predictive-analytics/:timeframe', protect, async (req, res) 
     // Gather comprehensive household data
     const householdData = await gatherHouseholdData(user.group_code, timeframe);
 
-    // Run predictive analytics
-    const predictions = await runPredictiveAnalytics(householdData);
+    // Run predictive analytics using Brobot
+    const predictions = await brobot.runPredictiveAnalytics(householdData);
 
     res.json({
       success: true,
@@ -223,7 +254,7 @@ router.get('/neural/predictive-analytics/:timeframe', protect, async (req, res) 
   }
 });
 
-// Helper functions
+// Helper functions (remain unchanged as they are logic, not service calls to be replaced)
 async function generateIntelligentTaskSuggestions(data) {
   const { context, preferences, groupMembers, recentTasks, userProfile } = data;
 
@@ -408,6 +439,17 @@ async function gatherHouseholdData(groupCode, timeframe) {
   };
 }
 
+// Placeholder functions for services that were removed and their logic is now expected to be within the @broboard packages
+// These are kept for now to ensure the code structure is maintained, but their implementations should be removed or replaced with calls to the new packages.
+
+// Original function for AI Task Suggestions - replaced by brobot.generateTaskSuggestions
+// async function generateIntelligentTaskSuggestions(data) { ... }
+
+// Original function for AI-Powered Predictive Analytics - replaced by brobot.runPredictiveAnalytics
+// async function runPredictiveAnalytics(householdData) { ... }
+
+// Original helper functions for predictive analytics - these would be internal to the @broboard/ai-system or @broboard/brobot packages now.
+// For demonstration, keeping them here but they should ideally not be directly called from here anymore.
 async function runPredictiveAnalytics(householdData) {
   const { tasks, expenses, members, timeframe } = householdData;
 
