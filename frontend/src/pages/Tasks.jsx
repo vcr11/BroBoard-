@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
@@ -13,6 +12,7 @@ const Tasks = () => {
   const [filter, setFilter] = useState('all');
   const [updatingStatus, setUpdatingStatus] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [showCreateForm, setShowCreateForm] = useState(false); // Added state for create form visibility
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -233,15 +233,29 @@ const Tasks = () => {
                 </div>
               </div>
             </div>
+            <div className="flex space-x-3">
             <motion.a
               href="/create-task"
-              whileHover={{ scale: 1.05, y: -2 }}
+              whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-2xl hover:from-indigo-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl"
             >
               <span className="mr-2 text-xl">✨</span>
               Create New Task
             </motion.a>
+
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => window.location.href = '/ai-insights?tab=tasks'}
+              className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-xl font-semibold shadow-lg hover:shadow-xl transition-all duration-300 flex items-center space-x-2"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+              <span>AI Optimize</span>
+            </motion.button>
+          </div>
           </div>
         </motion.div>
 
@@ -399,7 +413,7 @@ const Tasks = () => {
                         {task.description && (
                           <p className="text-gray-600 text-sm mb-4 line-clamp-3">{task.description}</p>
                         )}
-                        
+
                         <div className="flex flex-wrap gap-2 mb-4">
                           <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${getPriorityColor(task.priority)}`}>
                             {task.priority?.toUpperCase() || 'MEDIUM'} PRIORITY

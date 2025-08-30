@@ -1,7 +1,10 @@
-
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import DashboardWidget from '../components/DashboardWidget';
+import AIWidget from '../components/AIWidget';
+import AIChatBot from '../components/AIChatBot';
 import { useAuth } from '../contexts/AuthContext';
+import config from '../config/config';
 
 const Dashboard = () => {
   const { user, isAuthenticated, loading } = useAuth();
@@ -78,7 +81,7 @@ const Dashboard = () => {
         const completionRate = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
         const weeklyProgress = Math.min(completionRate, 100);
         const productivityScore = Math.round((completionRate + (totalTasks > 0 ? 50 : 0)) / 1.5);
-        
+
         // Generate weekly data for chart
         const weeklyChartData = Array.from({ length: 7 }, (_, i) => ({
           day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][i],
@@ -196,7 +199,7 @@ const Dashboard = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           className="text-center"
@@ -215,7 +218,7 @@ const Dashboard = () => {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 flex items-center justify-center">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center max-w-md mx-auto px-6"
@@ -223,8 +226,8 @@ const Dashboard = () => {
           <div className="text-8xl mb-8">🔐</div>
           <h2 className="text-3xl font-bold text-gray-900 mb-4">Access Required</h2>
           <p className="text-gray-600 mb-8 text-lg">Please sign in to access your personalized dashboard</p>
-          <motion.a 
-            href="/login" 
+          <motion.a
+            href="/login"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             className="inline-flex items-center px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-lg font-semibold rounded-2xl hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-lg hover:shadow-xl"
@@ -343,7 +346,7 @@ const Dashboard = () => {
 
   const AdvancedStatCard = ({ title, value, target, unit = '', color, icon }) => {
     const percentage = target ? Math.min((value / target) * 100, 100) : 0;
-    
+
     return (
       <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-gray-200/50 p-6 hover:shadow-xl transition-all duration-300">
         <div className="flex items-center justify-between mb-4">
@@ -428,8 +431,8 @@ const Dashboard = () => {
           )}
         </div>
         <p className="text-xs text-gray-500 mt-1">
-          {new Date(activity.timestamp).toLocaleDateString('en-US', { 
-            month: 'short', 
+          {new Date(activity.timestamp).toLocaleDateString('en-US', {
+            month: 'short',
             day: 'numeric',
             hour: '2-digit',
             minute: '2-digit'
@@ -453,7 +456,7 @@ const Dashboard = () => {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
       <div className="max-w-7xl mx-auto px-6 py-8">
         {/* Enhanced Header */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
           className="mb-8"
@@ -481,7 +484,7 @@ const Dashboard = () => {
               </div>
             </div>
             {user?.group_code && (
-              <motion.div 
+              <motion.div
                 whileHover={{ scale: 1.05 }}
                 className="bg-white/80 backdrop-blur-sm px-6 py-3 rounded-2xl border border-gray-200/50 shadow-lg"
               >
@@ -494,7 +497,7 @@ const Dashboard = () => {
         </motion.div>
 
         {error && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="bg-red-50/80 backdrop-blur-sm border border-red-200/50 rounded-2xl p-6 mb-8 shadow-lg"
@@ -578,7 +581,7 @@ const Dashboard = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Enhanced Quick Actions */}
+          {/* Quick Actions */}
           <div className="lg:col-span-4">
             <div className="bg-white/80 backdrop-blur-sm rounded-2xl border border-gray-200/50 p-6 shadow-lg">
               <div className="flex items-center justify-between mb-6">
@@ -710,6 +713,8 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+      {/* AI Chatbot - positioned at the bottom right */}
+      <AIChatBot />
     </div>
   );
 };
