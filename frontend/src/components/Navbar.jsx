@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import NotificationBell from './NotificationBell';
 
 const Navbar = () => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const location = useLocation();
-  const navigate = useNavigate();
-  const user = { name: 'Demo User', email: 'demo@example.com' };
 
   const handleLogout = async () => {
     try {
-      // await logout();
-      localStorage.removeItem('token'); // Remove token directly
+      await logout(); // Use logout from context
       navigate('/login'); // Navigate to login
     } catch (error) {
       console.error('Logout error:', error);

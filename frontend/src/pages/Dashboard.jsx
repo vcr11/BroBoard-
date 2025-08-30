@@ -1,57 +1,97 @@
-import React, { useState, useEffect, useMemo } from 'react';
+
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { expenseAPI } from '../api/api';
 
 const Dashboard = () => {
-  const token = 'demo-token';
+  const { user, isAuthenticated, loading } = useAuth();
   const [dataLoading, setDataLoading] = useState(true);
-
-  const user = useMemo(() => ({ 
-    name: 'Demo User', 
-    email: 'demo@example.com' 
-  }), []);
-  const isAuthenticated = true;
-  const loading = false;
   const [stats, setStats] = useState({
     totalTasks: 0,
     completedTasks: 0,
     pendingTasks: 0,
     totalExpenses: 0
   });
+  const [recentActivity, setRecentActivity] = useState([]);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    console.log('🎯 Dashboard rendered:', { 
-      isAuthenticated, 
-      user, 
-      loading, 
-      hasToken: !!token,
-      userKeys: user ? Object.keys(user) : 'no user'
-    });
-  }, [isAuthenticated, user, loading, token]);
-
-
-  useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && user) {
       loadDashboardData();
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user]);
 
   const loadDashboardData = async () => {
     try {
       setDataLoading(true);
-      // Simulate data loading for now
-      setStats({
-        totalTasks: 5,
-        completedTasks: 3,
-        pendingTasks: 2,
-        totalExpenses: 150.50
+      setError('');
+
+      // Fetch expenses
+      const expensesResponse = await expenseAPI.getGroupExpenses();
+      const expenses = expensesResponse.data?.expenses || [];
+      
+      // Fetch tasks
+      const tasksResponse = await fetch('/api/tasks', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
       });
+      
+      let tasks = [];
+      if (tasksResponse.ok) {
+        const tasksData = await tasksResponse.json();
+        tasks = tasksData.tasks || [];
+      }
+
+      // Calculate stats
+      const totalExpenses = expenses.reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0);
+      const completedTasks = tasks.filter(task => task.status === 'completed').length;
+      const pendingTasks = tasks.filter(task => task.status === 'pending').length;
+
+      setStats({
+        totalTasks: tasks.length,
+        completedTasks,
+        pendingTasks,
+        totalExpenses
+      });
+
+      // Generate recent activity
+      const activity = [];
+      
+      // Add recent tasks
+      tasks.slice(0, 3).forEach(task => {
+        activity.push({
+          id: `task-${task.id}`,
+          type: 'task',
+          message: `Task "${task.title}" ${task.status === 'completed' ? 'was completed' : 'is pending'}`,
+          timestamp: task.created_at,
+          status: task.status
+        });
+      });
+
+      // Add recent expenses
+      expenses.slice(0, 3).forEach(expense => {
+        activity.push({
+          id: `expense-${expense.id}`,
+          type: 'expense',
+          message: `New expense: ${expense.description} $${parseFloat(expense.amount).toFixed(2)}`,
+          timestamp: expense.created_at,
+          status: 'expense'
+        });
+      });
+
+      // Sort by timestamp
+      activity.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      setRecentActivity(activity.slice(0, 5));
+
     } catch (error) {
       console.error('Error loading dashboard data:', error);
+      setError('Failed to load dashboard data');
     } finally {
       setDataLoading(false);
     }
   };
 
-  // Show loading first, then check authentication
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -60,9 +100,7 @@ const Dashboard = () => {
     );
   }
 
-  // Check for both token and user - sometimes user object is incomplete
-  if (!isAuthenticated || (!user && !token)) {
-    console.log('🚫 Authentication failed:', { isAuthenticated, hasUser: !!user, hasToken: !!token });
+  if (!isAuthenticated || !user) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -81,31 +119,48 @@ const Dashboard = () => {
         {/* Header */}
         <div className="text-center mb-8">
           <h1 className="text-4xl font-bold text-white mb-4">
-            Welcome back, {user?.name || user?.email || 'User'}! 👋
+            Welcome back, {user.name}! 👋
           </h1>
           <p className="text-gray-300 text-lg">Here's what's happening in your group today</p>
+          {user.group_code && (
+            <p className="text-gray-400 text-sm">Group: {user.group_code}</p>
+          )}
         </div>
+
+        {error && (
+          <div className="bg-red-600 text-white p-4 rounded-lg mb-6">
+            {error}
+          </div>
+        )}
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <div className="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-lg text-white">
             <h3 className="text-sm font-medium opacity-90">Total Tasks</h3>
-            <p className="text-3xl font-bold">{stats.totalTasks}</p>
+            <p className="text-3xl font-bold">
+              {dataLoading ? '...' : stats.totalTasks}
+            </p>
           </div>
 
           <div className="bg-gradient-to-r from-green-600 to-green-700 p-6 rounded-lg text-white">
             <h3 className="text-sm font-medium opacity-90">Completed</h3>
-            <p className="text-3xl font-bold">{stats.completedTasks}</p>
+            <p className="text-3xl font-bold">
+              {dataLoading ? '...' : stats.completedTasks}
+            </p>
           </div>
 
           <div className="bg-gradient-to-r from-yellow-600 to-yellow-700 p-6 rounded-lg text-white">
             <h3 className="text-sm font-medium opacity-90">Pending</h3>
-            <p className="text-3xl font-bold">{stats.pendingTasks}</p>
+            <p className="text-3xl font-bold">
+              {dataLoading ? '...' : stats.pendingTasks}
+            </p>
           </div>
 
           <div className="bg-gradient-to-r from-purple-600 to-purple-700 p-6 rounded-lg text-white">
             <h3 className="text-sm font-medium opacity-90">Total Expenses</h3>
-            <p className="text-3xl font-bold">${stats.totalExpenses}</p>
+            <p className="text-3xl font-bold">
+              ${dataLoading ? '...' : stats.totalExpenses.toFixed(2)}
+            </p>
           </div>
         </div>
 
@@ -137,20 +192,27 @@ const Dashboard = () => {
         {/* Recent Activity */}
         <div className="bg-gray-800 rounded-lg p-6">
           <h2 className="text-2xl font-bold text-white mb-4">Recent Activity</h2>
-          <div className="space-y-3">
-            <div className="flex items-center text-gray-300">
-              <div className="w-2 h-2 bg-green-500 rounded-full mr-3"></div>
-              <span>Task "Clean kitchen" was completed</span>
+          {dataLoading ? (
+            <div className="text-gray-400">Loading activity...</div>
+          ) : recentActivity.length === 0 ? (
+            <div className="text-gray-400">No recent activity</div>
+          ) : (
+            <div className="space-y-3">
+              {recentActivity.map((activity) => (
+                <div key={activity.id} className="flex items-center text-gray-300">
+                  <div className={`w-2 h-2 rounded-full mr-3 ${
+                    activity.status === 'completed' ? 'bg-green-500' :
+                    activity.status === 'expense' ? 'bg-blue-500' :
+                    activity.status === 'pending' ? 'bg-yellow-500' : 'bg-gray-500'
+                  }`}></div>
+                  <span>{activity.message}</span>
+                  <span className="text-gray-500 text-sm ml-auto">
+                    {new Date(activity.timestamp).toLocaleDateString()}
+                  </span>
+                </div>
+              ))}
             </div>
-            <div className="flex items-center text-gray-300">
-              <div className="w-2 h-2 bg-blue-500 rounded-full mr-3"></div>
-              <span>New expense added: Groceries $45.60</span>
-            </div>
-            <div className="flex items-center text-gray-300">
-              <div className="w-2 h-2 bg-yellow-500 rounded-full mr-3"></div>
-              <span>Task "Take out trash" is due today</span>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

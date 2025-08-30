@@ -1,14 +1,89 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const CreateTask = () => {
-  const isAuthenticated = true;
+  const { user, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
   const [task, setTask] = useState({
     title: '',
     description: '',
     priority: 'medium',
     dueDate: ''
   });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      navigate('/login');
+    }
+  }, [isAuthenticated, navigate]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!task.title.trim()) {
+      setError('Task title is required');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError('');
+
+      const taskData = {
+        title: task.title.trim(),
+        description: task.description.trim(),
+        priority: task.priority,
+        dueDate: task.dueDate || null
+      };
+
+      const response = await fetch('/api/tasks', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify(taskData)
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        setSuccess('Task created successfully!');
+        setTask({
+          title: '',
+          description: '',
+          priority: 'medium',
+          dueDate: ''
+        });
+        
+        // Redirect to tasks page after 1 second
+        setTimeout(() => {
+          navigate('/tasks');
+        }, 1000);
+      } else {
+        throw new Error(data.error || 'Failed to create task');
+      }
+    } catch (error) {
+      console.error('Error creating task:', error);
+      setError(error.message || 'Failed to create task');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e) => {
+    setTask(prev => ({
+      ...prev,
+      [e.target.name]: e.target.value
+    }));
+    // Clear error when user starts typing
+    if (error) setError('');
+  };
 
   if (!isAuthenticated) {
     return (
@@ -23,20 +98,6 @@ const CreateTask = () => {
     );
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log('Creating task:', task);
-    // TODO: Add API call to create task
-    alert('Task creation will be implemented soon!');
-  };
-
-  const handleChange = (e) => {
-    setTask(prev => ({
-      ...prev,
-      [e.target.name]: e.target.value
-    }));
-  };
-
   return (
     <div className="min-h-screen bg-gray-900 p-6">
       <div className="max-w-2xl mx-auto">
@@ -46,10 +107,22 @@ const CreateTask = () => {
         </div>
 
         <div className="bg-gray-800 rounded-lg p-6">
+          {error && (
+            <div className="bg-red-600 text-white p-4 rounded-lg mb-6">
+              {error}
+            </div>
+          )}
+
+          {success && (
+            <div className="bg-green-600 text-white p-4 rounded-lg mb-6">
+              {success}
+            </div>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-gray-300 mb-2">
-                Task Title
+                Task Title *
               </label>
               <input
                 type="text"
@@ -59,6 +132,7 @@ const CreateTask = () => {
                 required
                 className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none"
                 placeholder="Enter task title"
+                disabled={loading}
               />
             </div>
 
@@ -73,6 +147,7 @@ const CreateTask = () => {
                 rows={4}
                 className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none"
                 placeholder="Describe the task..."
+                disabled={loading}
               />
             </div>
 
@@ -86,10 +161,11 @@ const CreateTask = () => {
                   value={task.priority}
                   onChange={handleChange}
                   className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none"
+                  disabled={loading}
                 >
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
+                  <option value="low">🟢 Low</option>
+                  <option value="medium">🟡 Medium</option>
+                  <option value="high">🔴 High</option>
                 </select>
               </div>
 
@@ -103,6 +179,7 @@ const CreateTask = () => {
                   value={task.dueDate}
                   onChange={handleChange}
                   className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none"
+                  disabled={loading}
                 />
               </div>
             </div>
@@ -110,16 +187,19 @@ const CreateTask = () => {
             <div className="flex gap-4">
               <button
                 type="submit"
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition-colors"
+                disabled={loading}
+                className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 text-white py-3 rounded-lg font-semibold transition-colors"
               >
-                Create Task
+                {loading ? 'Creating...' : 'Create Task'}
               </button>
-              <a
-                href="/tasks"
-                className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-semibold transition-colors text-center"
+              <button
+                type="button"
+                onClick={() => navigate('/tasks')}
+                className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-semibold transition-colors"
+                disabled={loading}
               >
                 Cancel
-              </a>
+              </button>
             </div>
           </form>
         </div>

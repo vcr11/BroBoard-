@@ -1,163 +1,175 @@
+
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ToastContainer } from 'react-toastify';
 
-import Navbar from './components/Navbar';
+// Pages
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import AllTasks from './pages/AllTasks';
 import CreateTask from './pages/CreateTask';
 import Expenses from './pages/Expenses';
-import Analytics from './pages/Analytics';
-import AIInsights from './pages/AIInsights';
-import GroupMembers from './pages/GroupMembers';
 import Settlement from './pages/Settlement';
-import RecurringTasks from './pages/RecurringTasks';
-import Availability from './pages/Availability';
+import Analytics from './pages/Analytics';
+import GroupMembers from './pages/GroupMembers';
+import AIInsights from './pages/AIInsights';
+
+// Components
+import Navbar from './components/Navbar';
+import Toast from './components/Toast';
+
+import 'react-toastify/dist/ReactToastify.css';
 import './index.css';
 
-// Protected Route component
+// Protected Route Component
 const ProtectedRoute = ({ children }) => {
-  const isAuthenticated = localStorage.getItem('token') ? true : false;
+  const { isAuthenticated, loading } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
+  
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 };
 
-// Public Route component
+// Public Route Component (redirects to dashboard if already authenticated)
 const PublicRoute = ({ children }) => {
-  const isAuthenticated = localStorage.getItem('token') ? true : false;
+  const { isAuthenticated, loading } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
+  
   return !isAuthenticated ? children : <Navigate to="/dashboard" replace />;
 };
 
-// Error Boundary component
-class ErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error, errorInfo) {
-    console.error('Error caught by boundary:', error, errorInfo);
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-          <div className="text-center text-white">
-            <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
-            <p className="mb-4">The application encountered an error</p>
-            <p className="text-sm text-gray-400 mb-4">
-              {this.state.error?.message}
-            </p>
-            <button 
-              onClick={() => {
-                this.setState({ hasError: false, error: null });
-                window.location.reload();
-              }} 
-              className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
-            >
-              Refresh Page
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    return this.props.children;
-  }
-}
-
-// Main App component
 function App() {
-  const isAuthenticated = localStorage.getItem('token') ? true : false;
-
   return (
-    <ErrorBoundary>
+    <AuthProvider>
       <Router>
-        <div className="App min-h-screen bg-gray-900">
-          {isAuthenticated && <Navbar />}
+        <div className="App">
+          <Toast />
           <Routes>
-            {/* Public routes */}
-            <Route path="/login" element={
-              <PublicRoute>
-                <Login />
-              </PublicRoute>
-            } />
-            <Route path="/register" element={
-              <PublicRoute>
-                <Register />
-              </PublicRoute>
-            } />
-
-            {/* Protected routes */}
-            <Route path="/dashboard" element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/tasks" element={
-              <ProtectedRoute>
-                <AllTasks />
-              </ProtectedRoute>
-            } />
-            <Route path="/create-task" element={
-              <ProtectedRoute>
-                <CreateTask />
-              </ProtectedRoute>
-            } />
-            <Route path="/expenses" element={
-              <ProtectedRoute>
-                <Expenses />
-              </ProtectedRoute>
-            } />
-            <Route path="/analytics" element={
-              <ProtectedRoute>
-                <Analytics />
-              </ProtectedRoute>
-            } />
-            <Route path="/ai-insights" element={
-              <ProtectedRoute>
-                <AIInsights />
-              </ProtectedRoute>
-            } />
-            <Route path="/group" element={
-              <ProtectedRoute>
-                <GroupMembers />
-              </ProtectedRoute>
-            } />
-            <Route path="/settlement" element={
-              <ProtectedRoute>
-                <Settlement />
-              </ProtectedRoute>
-            } />
-            <Route path="/recurring-tasks" element={
-              <ProtectedRoute>
-                <RecurringTasks />
-              </ProtectedRoute>
-            } />
-            <Route path="/availability" element={
-              <ProtectedRoute>
-                <Availability />
-              </ProtectedRoute>
-            } />
-
+            {/* Public Routes */}
+            <Route 
+              path="/login" 
+              element={
+                <PublicRoute>
+                  <Login />
+                </PublicRoute>
+              } 
+            />
+            <Route 
+              path="/register" 
+              element={
+                <PublicRoute>
+                  <Register />
+                </PublicRoute>
+              } 
+            />
+            
+            {/* Protected Routes */}
+            <Route 
+              path="/dashboard" 
+              element={
+                <ProtectedRoute>
+                  <Navbar />
+                  <Dashboard />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/tasks" 
+              element={
+                <ProtectedRoute>
+                  <Navbar />
+                  <AllTasks />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/create-task" 
+              element={
+                <ProtectedRoute>
+                  <Navbar />
+                  <CreateTask />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/expenses" 
+              element={
+                <ProtectedRoute>
+                  <Navbar />
+                  <Expenses />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/settlement" 
+              element={
+                <ProtectedRoute>
+                  <Navbar />
+                  <Settlement />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/analytics" 
+              element={
+                <ProtectedRoute>
+                  <Navbar />
+                  <Analytics />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/group" 
+              element={
+                <ProtectedRoute>
+                  <Navbar />
+                  <GroupMembers />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/ai-insights" 
+              element={
+                <ProtectedRoute>
+                  <Navbar />
+                  <AIInsights />
+                </ProtectedRoute>
+              } 
+            />
+            
             {/* Default redirect */}
-            <Route path="/" element={
-              isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
-            } />
-
-            {/* Catch all route */}
-            <Route path="*" element={
-              isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
-            } />
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          <ToastContainer 
+            position="top-right"
+            autoClose={3000}
+            hideProgressBar={false}
+            newestOnTop
+            closeOnClick
+            rtl={false}
+            pauseOnFocusLoss
+            draggable
+            pauseOnHover
+            theme="dark"
+          />
         </div>
       </Router>
-    </ErrorBoundary>
+    </AuthProvider>
   );
 }
 
