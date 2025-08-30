@@ -134,9 +134,6 @@ export const aiAnalyticsAPI = {
 
 // Add missing expense API methods
 expenseAPI.categorizeExpense = async (data) => {
-  const response = await apiRequest('/api/expense/categorize', {
-    method: 'POST',
-    body: JSON.stringify(data)
-  });
+  const response = await api.post('/expense/categorize', data);
   return response;
 };
