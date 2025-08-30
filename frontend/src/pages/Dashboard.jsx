@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { expenseAPI } from '../api/api';
@@ -15,83 +14,129 @@ const Dashboard = () => {
   const [recentActivity, setRecentActivity] = useState([]);
   const [error, setError] = useState('');
 
+  // Placeholder for setDashboardData and setLoading, as they are not defined in the original snippet but used in the changes.
+  // Assuming they are meant to manage the dashboard's overall state.
+  const [dashboardData, setDashboardData] = useState({});
+  const [isLoading, setLoading] = useState(true); // Renamed from loading to avoid conflict with useAuth's loading
+
   useEffect(() => {
-    if (isAuthenticated && user) {
-      loadDashboardData();
-    }
-  }, [isAuthenticated, user]);
-
-  const loadDashboardData = async () => {
-    try {
-      setDataLoading(true);
-      setError('');
-
-      // Fetch expenses
-      const expensesResponse = await expenseAPI.getGroupExpenses();
-      const expenses = expensesResponse.data?.expenses || [];
-      
-      // Fetch tasks
-      const tasksResponse = await fetch('/api/tasks', {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
-      
-      let tasks = [];
-      if (tasksResponse.ok) {
-        const tasksData = await tasksResponse.json();
-        tasks = tasksData.tasks || [];
+    const fetchDashboardData = async () => {
+      // Removed the check for 'user' here as it's handled by the outer useEffect dependency and the initial loading state.
+      // The original code intended to fetch when isAuthenticated and user are available.
+      if (!isAuthenticated || !user) {
+        // If not authenticated or user data is not available, set loading to false and potentially clear data/error.
+        setLoading(false);
+        return;
       }
 
-      // Calculate stats
-      const totalExpenses = expenses.reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0);
-      const completedTasks = tasks.filter(task => task.status === 'completed').length;
-      const pendingTasks = tasks.filter(task => task.status === 'pending').length;
+      try {
+        setLoading(true); // Use the local setLoading state
+        setError('');
 
-      setStats({
-        totalTasks: tasks.length,
-        completedTasks,
-        pendingTasks,
-        totalExpenses
-      });
-
-      // Generate recent activity
-      const activity = [];
-      
-      // Add recent tasks
-      tasks.slice(0, 3).forEach(task => {
-        activity.push({
-          id: `task-${task.id}`,
-          type: 'task',
-          message: `Task "${task.title}" ${task.status === 'completed' ? 'was completed' : 'is pending'}`,
-          timestamp: task.created_at,
-          status: task.status
+        // Fetch tasks data
+        const tasksResponse = await fetch('http://localhost:5000/api/tasks', {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+            'Content-Type': 'application/json'
+          }
         });
-      });
 
-      // Add recent expenses
-      expenses.slice(0, 3).forEach(expense => {
-        activity.push({
-          id: `expense-${expense.id}`,
-          type: 'expense',
-          message: `New expense: ${expense.description} $${parseFloat(expense.amount).toFixed(2)}`,
-          timestamp: expense.created_at,
-          status: 'expense'
+        // Fetch expenses data
+        const expensesResponse = await fetch('http://localhost:5000/api/expenses', {
+          headers: {
+            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+            'Content-Type': 'application/json'
+          }
         });
-      });
 
-      // Sort by timestamp
-      activity.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-      setRecentActivity(activity.slice(0, 5));
+        let tasks = [];
+        let expenses = [];
 
-    } catch (error) {
-      console.error('Error loading dashboard data:', error);
-      setError('Failed to load dashboard data');
-    } finally {
+        if (tasksResponse.ok) {
+          tasks = await tasksResponse.json();
+        } else {
+          // Handle specific task fetching errors if needed
+          console.error('Failed to fetch tasks');
+        }
+
+        if (expensesResponse.ok) {
+          expenses = await expensesResponse.json();
+        } else {
+          // Handle specific expense fetching errors if needed
+          console.error('Failed to fetch expenses');
+        }
+
+        // Calculate dashboard metrics
+        const totalTasks = tasks.length;
+        const completedTasks = tasks.filter(task => task.status === 'completed').length;
+        const pendingTasks = tasks.filter(task => task.status === 'pending').length;
+        const totalExpenses = expenses.reduce((sum, expense) => sum + parseFloat(expense.amount || 0), 0); // Ensure amount is treated as number
+
+        setStats({
+          totalTasks: totalTasks,
+          completedTasks: completedTasks,
+          pendingTasks: pendingTasks,
+          totalExpenses: totalExpenses
+        });
+
+        // Generate recent activity
+        const activity = [];
+
+        // Add recent tasks
+        tasks.slice(0, 3).forEach(task => {
+          activity.push({
+            id: `task-${task.id}`,
+            type: 'task',
+            message: `Task "${task.title}" ${task.status === 'completed' ? 'was completed' : 'is pending'}`,
+            timestamp: task.created_at,
+            status: task.status
+          });
+        });
+
+        // Add recent expenses
+        expenses.slice(0, 3).forEach(expense => {
+          activity.push({
+            id: `expense-${expense.id}`,
+            type: 'expense',
+            message: `New expense: ${expense.description} $${parseFloat(expense.amount).toFixed(2)}`,
+            timestamp: expense.created_at,
+            status: 'expense'
+          });
+        });
+
+        // Sort by timestamp
+        activity.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        setRecentActivity(activity.slice(0, 5));
+
+
+      } catch (error) {
+        console.error('Dashboard fetch error:', error);
+        setError('Failed to load dashboard data');
+        // Set default data to prevent UI breaking
+        setStats({
+          totalTasks: 0,
+          completedTasks: 0,
+          pendingTasks: 0,
+          totalExpenses: 0
+        });
+        setRecentActivity([]);
+      } finally {
+        setDataLoading(false); // Use original setDataLoading
+        setLoading(false); // Use local setLoading
+      }
+    };
+
+    // Only call if isAuthenticated and user are true
+    if (isAuthenticated && user) {
+      fetchDashboardData();
+    } else {
+      // If not authenticated or user not loaded, ensure loading states are properly managed
       setDataLoading(false);
+      setLoading(false);
     }
-  };
+  }, [isAuthenticated, user]); // Dependencies ensure this runs when auth state changes
 
+  // If useAuth is loading, show loading indicator
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -100,7 +145,8 @@ const Dashboard = () => {
     );
   }
 
-  if (!isAuthenticated || !user) {
+  // If not authenticated after loading, show login prompt
+  if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -113,6 +159,7 @@ const Dashboard = () => {
     );
   }
 
+  // Render the dashboard content
   return (
     <div className="min-h-screen bg-gray-900 p-6">
       <div className="max-w-7xl mx-auto">
@@ -168,20 +215,20 @@ const Dashboard = () => {
         <div className="bg-gray-800 rounded-lg p-6 mb-8">
           <h2 className="text-2xl font-bold text-white mb-4">Quick Actions</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <a 
-              href="/create-task" 
+            <a
+              href="/create-task"
               className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-lg text-center transition-colors"
             >
               📝 Create Task
             </a>
-            <a 
-              href="/expenses" 
+            <a
+              href="/expenses"
               className="bg-green-600 hover:bg-green-700 text-white p-4 rounded-lg text-center transition-colors"
             >
               💰 Add Expense
             </a>
-            <a 
-              href="/analytics" 
+            <a
+              href="/analytics"
               className="bg-purple-600 hover:bg-purple-700 text-white p-4 rounded-lg text-center transition-colors"
             >
               📊 View Analytics

@@ -131,14 +131,9 @@ const monitoring = require('./middleware/monitoring');
 app.use(monitoring.logRequest.bind(monitoring));
 
 app.use(cors({
-  origin: [
-    'http://localhost:3000',
-    'http://localhost:3001',
-    'http://localhost:5000',
-    'https://3000-workspace.vchandrashekarr.replit.dev',
-    'https://3001-workspace.vchandrashekarr.replit.dev',
-    /https:\/\/.*\.replit\.dev$/
-  ],
+  origin: process.env.NODE_ENV === 'production'
+    ? process.env.FRONTEND_URL
+    : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:5000'],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
