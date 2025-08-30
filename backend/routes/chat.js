@@ -43,7 +43,7 @@ router.get('/messages/:channel', protect, async (req, res) => {
 // @route   POST /api/chat/send
 router.post('/send', protect, async (req, res) => {
   try {
-    const { text, channel, type = 'text', files = [] } = req.body;
+    const { text, channel, type = 'text', files = [], replyToId } = req.body;
     const userId = req.user.id;
     
     // Allow empty text if files are present
@@ -73,7 +73,8 @@ router.post('/send', protect, async (req, res) => {
       groupCode: user.group_code,
       type,
       timestamp: new Date().toISOString(),
-      files: files || []
+      files: files || [],
+      replyToId: replyToId || null
     };
 
     // Save message to database

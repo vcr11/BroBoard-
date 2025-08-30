@@ -4,7 +4,7 @@ class Chat {
       const { text, sender, senderId, channel, groupCode, type, timestamp, replyToId } = messageData;
 
       const query = `
-        INSERT INTO chat_messages (text, sender_name, sender_id, channel, group_code, type, created_at, reply_to_id)
+        INSERT INTO chat_messages (text, sender_name, sender_id, channel, group_code, type, created_at, reply_to)
         VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
         RETURNING *
       `;
@@ -48,7 +48,7 @@ class Chat {
           channel,
           type,
           COALESCE(reactions, '{}') as reactions,
-          reply_to_id as "replyToId",
+          reply_to as "replyToId",
           created_at as timestamp
         FROM chat_messages 
         WHERE group_code = $1 AND channel = $2
