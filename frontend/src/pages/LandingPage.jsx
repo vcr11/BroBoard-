@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -66,7 +65,7 @@ const LandingPage = () => {
           className="absolute -inset-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-blue-600 rounded-2xl opacity-20 blur-sm"
         />
       </motion.div>
-      
+
       <motion.div
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
@@ -123,7 +122,7 @@ const LandingPage = () => {
       >
         <div className="max-w-7xl mx-auto flex items-center justify-between">
           <BroboardLogo />
-          
+
           <div className="flex items-center space-x-4">
             <motion.div
               initial={{ opacity: 0, x: 20 }}
@@ -136,7 +135,7 @@ const LandingPage = () => {
               <span className="hover:text-indigo-600 cursor-pointer transition-colors">Resources</span>
               <span className="hover:text-indigo-600 cursor-pointer transition-colors">Pricing</span>
             </motion.div>
-            
+
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
@@ -161,7 +160,7 @@ const LandingPage = () => {
                   Get Started →
                 </motion.button>
               </Link>
-            </div>
+            </motion.div>
           </div>
         </div>
       </motion.header>
@@ -188,7 +187,7 @@ const LandingPage = () => {
               teamwork
             </span>
           </motion.h2>
-          
+
           <motion.p
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
@@ -247,7 +246,7 @@ const LandingPage = () => {
               className="bg-white/80 backdrop-blur-sm rounded-3xl p-8 shadow-xl border border-white/20"
             >
               <h3 className="text-2xl font-bold text-gray-900 mb-6">What would you like to manage?</h3>
-              
+
               <div className="grid grid-cols-3 gap-4">
                 {[
                   { icon: "📋", label: "Projects", active: currentFeature === 0 },
@@ -340,7 +339,7 @@ const LandingPage = () => {
                       </h4>
                       <span className="text-2xl">{features[currentFeature].icon}</span>
                     </div>
-                    
+
                     <div className="space-y-3">
                       {[1, 2, 3].map((item) => (
                         <motion.div
@@ -382,7 +381,7 @@ const LandingPage = () => {
               🎯
             </motion.div>
           </motion.div>
-        </div>
+        </motion.div>
 
         {/* Trust Indicators */}
         <motion.div
