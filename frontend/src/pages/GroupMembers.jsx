@@ -17,55 +17,32 @@ function GroupMembers() {
         setLoading(true);
         setError('');
 
-        // Get current user info
-        let userData = null;
-        const storedUser = localStorage.getItem('user');
-        
-        if (storedUser) {
-          try {
-            userData = JSON.parse(storedUser);
-          } catch (e) {
-            console.log('Error parsing stored user:', e);
-          }
-        }
-
-        // If no stored user or incomplete data, fetch from API
-        if (!userData || (!userData.groupCode && !userData.group_code)) {
-          try {
-            const userResponse = await api.get('/auth/me');
-            userData = userResponse.data.user;
-            // Update localStorage with fresh user data
-            localStorage.setItem('user', JSON.stringify(userData));
-          } catch (error) {
-            console.error('Error fetching user data:', error);
-            setError('Please log in again');
-            setLoading(false);
-            return;
-          }
-        }
-
+        // Get current user info first
+        const userResponse = await api.get('/auth/me');
+        const userData = userResponse.data.user;
         setCurrentUser(userData);
-        const groupCode = userData.groupCode || userData.group_code;
-        
-        if (!groupCode) {
+
+        if (!userData.group_code) {
           setError('You are not in any group. Join a group to see members.');
           setLoading(false);
           return;
         }
 
-        // Fetch group members and info in parallel
-        const [membersResponse, groupInfoResponse] = await Promise.all([
-          api.get('/group/users'),
-          api.get('/group/info').catch(() => null) // Don't fail if group info isn't available
-        ]);
-
+        // Fetch group members
+        const membersResponse = await api.get('/group/users');
         console.log('Group members response:', membersResponse.data);
         
-        const membersData = membersResponse.data.users || membersResponse.data.data?.users || [];
-        setMembers(membersData);
-        
-        if (groupInfoResponse?.data) {
-          setGroupInfo(groupInfoResponse.data.group);
+        if (membersResponse.data.success) {
+          const membersData = membersResponse.data.users || [];
+          setMembers(membersData);
+          
+          // Set group info from user data
+          setGroupInfo({
+            code: userData.group_code,
+            memberCount: membersData.length
+          });
+        } else {
+          throw new Error(membersResponse.data.error || 'Failed to fetch members');
         }
 
       } catch (error) {
@@ -75,7 +52,7 @@ function GroupMembers() {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
         } else {
-          setError(error.response?.data?.error || 'Failed to load group members');
+          setError(error.response?.data?.error || error.message || 'Failed to load group members');
         }
       } finally {
         setLoading(false);
@@ -88,6 +65,7 @@ function GroupMembers() {
   const handleRefresh = () => {
     setLoading(true);
     setError('');
+    // Refresh the component
     window.location.reload();
   };
 
@@ -109,9 +87,9 @@ function GroupMembers() {
         <div className="bg-gradient-to-r from-blue-800 to-purple-800 p-8 rounded-xl shadow-lg mb-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between">
             <div>
-              <h1 className="text-4xl font-bold text-white mb-2">Group Members</h1>
+              <h1 className="text-4xl font-bold text-white mb-2">Team Members</h1>
               <p className="text-blue-100 text-lg">
-                {groupInfo ? `Group: ${groupInfo.code}` : 'Manage your group members'}
+                {groupInfo ? `Group: ${groupInfo.code} • ${groupInfo.memberCount} members` : 'Manage your group members'}
               </p>
             </div>
             <div className="mt-4 md:mt-0 flex gap-3">
@@ -174,7 +152,7 @@ function GroupMembers() {
                 </div>
                 <div>
                   <p className="text-gray-400 text-sm">Group Code</p>
-                  <p className="text-white text-lg font-bold">{currentUser?.groupCode || currentUser?.group_code || 'N/A'}</p>
+                  <p className="text-white text-lg font-bold">{currentUser?.group_code || 'N/A'}</p>
                 </div>
               </div>
             </div>
@@ -203,7 +181,7 @@ function GroupMembers() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </div>
-            <h3 className="text-xl font-semibold text-white mb-2">No Group Members Found</h3>
+            <h3 className="text-xl font-semibold text-white mb-2">No Team Members Found</h3>
             <p className="text-gray-400 mb-6">It looks like you're not part of any group yet.</p>
             <button
               onClick={() => navigate('/join-group')}
@@ -218,7 +196,13 @@ function GroupMembers() {
         ) : members.length > 0 ? (
           <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
             <div className="p-6 border-b border-gray-700">
-              <h2 className="text-xl font-semibold text-white">Members List</h2>
+              <h2 className="text-xl font-semibold text-white flex items-center gap-2">
+                <svg className="w-6 h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                Team Members
+                <span className="bg-blue-500 text-white text-sm px-2 py-1 rounded-full">{members.length}</span>
+              </h2>
               <p className="text-gray-400 mt-1">All members in your group</p>
             </div>
             

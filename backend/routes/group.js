@@ -85,18 +85,23 @@ router.get('/users', protect, async (req, res) => {
     const groupUsers = await User.find({ group_code: currentUser.group_code });
     console.log('📋 Found', groupUsers.length, 'users in group:', currentUser.group_code);
 
-    // Format user data for response
+    // Format user data for response with more details
     const usersData = groupUsers.map(user => ({
       id: user.id,
       name: user.name,
       email: user.email,
       groupCode: user.group_code,
-      createdAt: user.created_at
+      createdAt: user.created_at,
+      isCurrentUser: user.id === currentUser.id
     }));
 
     res.json({
       success: true,
-      users: usersData
+      users: usersData,
+      group: {
+        code: currentUser.group_code,
+        memberCount: usersData.length
+      }
     });
   } catch (error) {
     console.error('❌ Get group users error:', error);
