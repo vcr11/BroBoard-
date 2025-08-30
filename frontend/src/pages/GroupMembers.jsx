@@ -23,7 +23,7 @@ function GroupMembers() {
         setCurrentUser(userData);
 
         if (!userData.group_code) {
-          setError('You are not in any group. Join a group to see members.');
+          setError('You are not in any team. Join a team to see members.');
           setLoading(false);
           return;
         }
@@ -74,7 +74,7 @@ function GroupMembers() {
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <div className="text-white text-xl">Loading group members...</div>
+          <div className="text-white text-xl">Loading team members...</div>
         </div>
       </div>
     );
@@ -87,9 +87,9 @@ function GroupMembers() {
         <div className="bg-gradient-to-r from-blue-800 to-purple-800 p-8 rounded-xl shadow-lg mb-8">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between">
             <div>
-              <h1 className="text-4xl font-bold text-white mb-2">Team Members</h1>
+              <h1 className="text-4xl font-bold text-white mb-2">Teams</h1>
               <p className="text-blue-100 text-lg">
-                {groupInfo ? `Group: ${groupInfo.code} • ${groupInfo.memberCount} members` : 'Manage your group members'}
+                {groupInfo ? `Team: ${groupInfo.code} • ${groupInfo.memberCount} members` : 'Manage your team members'}
               </p>
             </div>
             <div className="mt-4 md:mt-0 flex gap-3">
@@ -151,7 +151,7 @@ function GroupMembers() {
                   </svg>
                 </div>
                 <div>
-                  <p className="text-gray-400 text-sm">Group Code</p>
+                  <p className="text-gray-400 text-sm">Team Code</p>
                   <p className="text-white text-lg font-bold">{currentUser?.group_code || 'N/A'}</p>
                 </div>
               </div>
@@ -182,7 +182,7 @@ function GroupMembers() {
               </svg>
             </div>
             <h3 className="text-xl font-semibold text-white mb-2">No Team Members Found</h3>
-            <p className="text-gray-400 mb-6">It looks like you're not part of any group yet.</p>
+            <p className="text-gray-400 mb-6">It looks like you're not part of any team yet.</p>
             <button
               onClick={() => navigate('/join-group')}
               className="bg-blue-600 hover:bg-blue-700 text-white py-3 px-6 rounded-lg font-semibold transition duration-200 inline-flex items-center gap-2"
@@ -190,7 +190,7 @@ function GroupMembers() {
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
               </svg>
-              Join a Group
+              Join a Team
             </button>
           </div>
         ) : members.length > 0 ? (
@@ -203,7 +203,7 @@ function GroupMembers() {
                 Team Members
                 <span className="bg-blue-500 text-white text-sm px-2 py-1 rounded-full">{members.length}</span>
               </h2>
-              <p className="text-gray-400 mt-1">All members in your group</p>
+              <p className="text-gray-400 mt-1">All members in your team</p>
             </div>
             
             <div className="divide-y divide-gray-700">
@@ -226,7 +226,7 @@ function GroupMembers() {
                         <p className="text-gray-400">{member.email}</p>
                         {member.groupCode && (
                           <p className="text-gray-500 text-sm mt-1">
-                            Group: {member.groupCode}
+                            Team: {member.groupCode}
                           </p>
                         )}
                       </div>
@@ -273,7 +273,7 @@ function GroupMembers() {
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
             </svg>
-            Join Different Group
+            Join Different Team
           </button>
         </div>
       </div>

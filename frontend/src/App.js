@@ -143,7 +143,7 @@ function App() {
               }
             />
             <Route
-              path="/group"
+              path="/teams"
               element={
                 <ProtectedRoute>
                   <Navbar />
