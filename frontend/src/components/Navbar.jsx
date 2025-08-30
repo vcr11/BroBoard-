@@ -166,7 +166,7 @@ const Navbar = () => {
   );
 
   return (
-    <nav className="bg-white border-b border-gray-200 px-6 py-3 sticky top-0 z-50">
+    <motion.nav className="bg-white border-b border-gray-200 px-6 py-3 sticky top-0 z-50">
       <div className="max-w-full mx-auto flex items-center justify-between">
         {/* Simple Logo */}
         <Link to="/dashboard" className="flex items-center space-x-3">
