@@ -83,10 +83,9 @@ function Settlement() {
   // }
 
   // Fetch balances on component mount
-  useEffect(() => {
+  React.useEffect(() => {
     fetchBalances();
   }, [fetchBalances]);
-
 
   if (loading) {
     return (
