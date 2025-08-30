@@ -1,8 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
-import { API_BASE_URL } from '../config/config';
+import config from '../config/config';
 
 const Analytics = () => {
   const { user, isAuthenticated } = useAuth();
@@ -37,10 +36,10 @@ const Analytics = () => {
           taskInsightsResponse,
           fairnessMetricsResponse
         ] = await Promise.all([
-          fetch(`${API_BASE_URL}/ai-analytics/comprehensive`, { headers }),
-          fetch(`${API_BASE_URL}/expense/analytics`, { headers }),
-          fetch(`${API_BASE_URL}/ai-analytics/task-insights`, { headers }),
-          fetch(`${API_BASE_URL}/analytics/fairness`, { headers })
+          fetch(`${config.API_BASE_URL}/ai-analytics/comprehensive`, { headers }),
+          fetch(`${config.API_BASE_URL}/expense/analytics`, { headers }),
+          fetch(`${config.API_BASE_URL}/ai-analytics/task-insights`, { headers }),
+          fetch(`${config.API_BASE_URL}/analytics/fairness`, { headers })
         ]);
 
         const aiData = aiAnalyticsResponse.ok ? await aiAnalyticsResponse.json() : null;
@@ -289,7 +288,7 @@ const Analytics = () => {
               <p className="text-gray-600 text-lg">Advanced insights and performance metrics</p>
             </div>
           </div>
-          
+
           <div className="flex justify-center">
             <TimeRangeSelector />
           </div>
@@ -359,7 +358,7 @@ const Analytics = () => {
                 color="purple"
                 label="Quality Score"
               />
-              
+
               <div className="grid grid-cols-3 gap-4 mt-6">
                 <div className="text-center p-4 bg-red-50 rounded-xl">
                   <div className="text-2xl font-bold text-red-600">{analyticsData?.taskMetrics.tasksByPriority.high || 0}</div>
@@ -393,7 +392,7 @@ const Analytics = () => {
                   other: 'gray'
                 };
                 const colorKey = colors[category.toLowerCase()] || 'gray';
-                
+
                 return (
                   <div key={category} className="space-y-2">
                     <div className="flex justify-between items-center">
