@@ -18,35 +18,13 @@ import './index.css';
 
 // Protected Route component
 const ProtectedRoute = ({ children }) => {
-  // const { isAuthenticated, loading } = useAuth();
-  const isAuthenticated = true; // Temporary hardcoded
-  const loading = false;
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
-      </div>
-    );
-  }
-
+  const isAuthenticated = localStorage.getItem('token') ? true : false;
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 };
 
 // Public Route component
 const PublicRoute = ({ children }) => {
-  // const { isAuthenticated, loading } = useAuth();
-  const isAuthenticated = false; // Temporary hardcoded
-  const loading = false;
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white text-xl">Loading...</div>
-      </div>
-    );
-  }
-
+  const isAuthenticated = localStorage.getItem('token') ? true : false;
   return !isAuthenticated ? children : <Navigate to="/dashboard" replace />;
 };
 
@@ -95,8 +73,7 @@ class ErrorBoundary extends React.Component {
 
 // Main App component
 function App() {
-  // Enhanced safety checks removed
-  const isAuthenticated = true; // Temporary hardcoded
+  const isAuthenticated = localStorage.getItem('token') ? true : false;
 
   return (
     <ErrorBoundary>
