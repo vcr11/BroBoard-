@@ -1,0 +1,103 @@
+React in App.jsx: object ok
+App.js:66 React hooks available: {useContext: 'function', useState: 'function', useEffect: 'function'}
+App.js:27 ErrorBoundary caught error: TypeError: Cannot read properties of null (reading 'useContext')
+    at react.production.js:491:33
+    at s (index.mjs:42:16)
+    at go (react-dom.production.min.js:160:137)
+    at ws (react-dom.production.min.js:192:57)
+    at jl (react-dom.production.min.js:293:275)
+    at xu (react-dom.production.min.js:279:389)
+    at yu (react-dom.production.min.js:279:320)
+    at gu (react-dom.production.min.js:279:180)
+    at au (react-dom.production.min.js:267:209)
+    at S (scheduler.production.min.js:13:203)
+getDerivedStateFromError @ App.js:27
+(anonymous) @ react-dom.production.min.js:189
+zi @ react-dom.production.min.js:154
+Cs @ react-dom.production.min.js:198
+jl @ react-dom.production.min.js:291
+xu @ react-dom.production.min.js:279
+yu @ react-dom.production.min.js:279
+gu @ react-dom.production.min.js:279
+au @ react-dom.production.min.js:267
+S @ scheduler.production.min.js:13
+F @ scheduler.production.min.js:14Understand this error
+App.js:27 ErrorBoundary caught error: TypeError: Cannot read properties of null (reading 'useContext')
+    at react.production.js:491:33
+    at s (index.mjs:42:16)
+    at go (react-dom.production.min.js:160:137)
+    at ws (react-dom.production.min.js:192:57)
+    at jl (react-dom.production.min.js:293:275)
+    at xu (react-dom.production.min.js:279:389)
+    at yu (react-dom.production.min.js:279:320)
+    at gu (react-dom.production.min.js:279:180)
+    at iu (react-dom.production.min.js:270:88)
+    at au (react-dom.production.min.js:267:429)
+getDerivedStateFromError @ App.js:27
+(anonymous) @ react-dom.production.min.js:189
+zi @ react-dom.production.min.js:154
+Cs @ react-dom.production.min.js:198
+jl @ react-dom.production.min.js:291
+xu @ react-dom.production.min.js:279
+yu @ react-dom.production.min.js:279
+gu @ react-dom.production.min.js:279
+iu @ react-dom.production.min.js:270
+au @ react-dom.production.min.js:267
+S @ scheduler.production.min.js:13
+F @ scheduler.production.min.js:14Understand this error
+react-dom.production.min.js:188 TypeError: Cannot read properties of null (reading 'useContext')
+    at react.production.js:491:33
+    at s (index.mjs:42:16)
+    at go (react-dom.production.min.js:160:137)
+    at ws (react-dom.production.min.js:192:57)
+    at jl (react-dom.production.min.js:293:275)
+    at xu (react-dom.production.min.js:279:389)
+    at yu (react-dom.production.min.js:279:320)
+    at gu (react-dom.production.min.js:279:180)
+    at iu (react-dom.production.min.js:270:88)
+    at au (react-dom.production.min.js:267:429)
+ds @ react-dom.production.min.js:188
+(anonymous) @ react-dom.production.min.js:189
+Wi @ react-dom.production.min.js:156
+bl @ react-dom.production.min.js:260
+xl @ react-dom.production.min.js:259
+vl @ react-dom.production.min.js:258
+(anonymous) @ react-dom.production.min.js:282
+wu @ react-dom.production.min.js:280
+au @ react-dom.production.min.js:269
+S @ scheduler.production.min.js:13
+F @ scheduler.production.min.js:14Understand this error
+App.js:32 App Error: TypeError: Cannot read properties of null (reading 'useContext')
+    at react.production.js:491:33
+    at s (index.mjs:42:16)
+    at go (react-dom.production.min.js:160:137)
+    at ws (react-dom.production.min.js:192:57)
+    at jl (react-dom.production.min.js:293:275)
+    at xu (react-dom.production.min.js:279:389)
+    at yu (react-dom.production.min.js:279:320)
+    at gu (react-dom.production.min.js:279:180)
+    at iu (react-dom.production.min.js:270:88)
+    at au (react-dom.production.min.js:267:429) {componentStack: '\n    at s (https://ee7e8a19-d704-4e02-a7d4-cba8cc7…ev/static/js/main.43cf2134.js:2:418696)\n    at eh'}
+componentDidCatch @ App.js:32
+(anonymous) @ react-dom.production.min.js:189
+Wi @ react-dom.production.min.js:156
+bl @ react-dom.production.min.js:260
+xl @ react-dom.production.min.js:259
+vl @ react-dom.production.min.js:258
+(anonymous) @ react-dom.production.min.js:282
+wu @ react-dom.production.min.js:280
+au @ react-dom.production.min.js:269
+S @ scheduler.production.min.js:13
+F @ scheduler.production.min.js:14Understand this error
+App.js:36 React Context Error detected - this might be due to version mismatch or improper context usage
+componentDidCatch @ App.js:36
+(anonymous) @ react-dom.production.min.js:189
+Wi @ react-dom.production.min.js:156
+bl @ react-dom.production.min.js:260
+xl @ react-dom.production.min.js:259
+vl @ react-dom.production.min.js:258
+(anonymous) @ react-dom.production.min.js:282
+wu @ react-dom.production.min.js:280
+au @ react-dom.production.min.js:269
+S @ scheduler.production.min.js:13
+F @ scheduler.production.min.js:14Understand this error
