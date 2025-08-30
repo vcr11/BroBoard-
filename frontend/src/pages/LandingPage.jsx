@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from "react-router-dom";
 import {
   motion,
@@ -336,7 +336,8 @@ const LandingPage = () => {
                   transition={{ delay: 1, duration: 0.8 }}
                 />
               </motion.span>
-            </motion.h1>
+            </motion.span>
+          </motion.h1>
 
             <motion.p
               initial={{ opacity: 0, y: 30 }}
