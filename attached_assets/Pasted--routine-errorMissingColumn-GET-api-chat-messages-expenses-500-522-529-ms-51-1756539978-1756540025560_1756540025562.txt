@@ -1,0 +1,74 @@
+  routine: 'errorMissingColumn'
+}
+GET /api/chat/messages/expenses 500 522.529 ms - 51
+📨 [1756539978686.0093] GET /api/chat/messages/announcements
+📡 API Request: GET / with auth
+🔐 Auth middleware - Headers: Present
+🔍 Extracted token length: 137
+🔓 Verifying token with JWT_SECRET...
+✅ Token verified successfully. User ID: 1
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+✅ Authenticated user: 1 vchandrashekarreddy2001@gmail.com ip: 172.31.114.66 userAgent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15
+🔍 Looking for user with ID: 1
+📊 Query result: 1 rows found
+✅ Found user: vchandrashekarreddy2001@gmail.com Group: 302
+❌ Error getting channel messages: error: column "sender_name" does not exist
+    at /home/runner/workspace/backend/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Chat.getChannelMessages (/home/runner/workspace/backend/models/Chat.js:26:22)
+    at async /home/runner/workspace/backend/routes/chat.js:27:22 {
+  length: 111,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '58',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3722',
+  routine: 'errorMissingColumn'
+}
+❌ Get chat messages error: error: column "sender_name" does not exist
+    at /home/runner/workspace/backend/node_modules/pg-pool/index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async Chat.getChannelMessages (/home/runner/workspace/backend/models/Chat.js:26:22)
+    at async /home/runner/workspace/backend/routes/chat.js:27:22 {
+  length: 111,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '58',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3722',
+  routine: 'errorMissingColumn'
+}
+GET /api/chat/messages/announcements 500 529.474 ms - 51
+📨 [1756539991722.7236] POST /api/chat/send
+📡 API Request: POST / with auth
+📦 Request body: {
+  text: '',
+  sender: 'Chandra',
+  senderId: 1,
+  channel: 'announcements',
+  timestamp: '2025-08-30T07:46:31.669Z',
+  type: 'file',
+  replyTo: null,
+  files: [ {} ]
