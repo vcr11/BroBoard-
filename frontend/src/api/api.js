@@ -1,4 +1,3 @@
-
 import axios from 'axios';
 
 const API_BASE_URL = process.env.NODE_ENV === 'production' ? '/api' : 'http://0.0.0.0:5000/api';
@@ -15,8 +14,8 @@ export const getAuthToken = () => {
 };
 
 export const clearAuthToken = () => {
-  try { 
-    localStorage.removeItem(TOKEN_KEY); 
+  try {
+    localStorage.removeItem(TOKEN_KEY);
   } catch {}
 };
 
@@ -130,4 +129,28 @@ export const aiAnalyticsAPI = {
   getComprehensiveAnalytics: (timeRange) => api.get(`/ai-analytics/comprehensive/${timeRange}`),
   getTaskPredictions: (userId) => api.get(`/ai-analytics/predict/tasks/${userId}`),
   getHarmonyScore: () => api.get('/ai-analytics/harmony-score')
+};
+
+
+// Add missing expense API methods
+expenseAPI.categorizeExpense = async (data) => {
+  const response = await apiRequest('/api/expense/categorize', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  });
+  return response;
+};
+
+// Export API functions
+export {
+  authAPI,
+  taskAPI,
+  availabilityAPI,
+  groupAPI,
+  notificationAPI,
+  announcementAPI,
+  recurringTaskAPI,
+  expenseAPI,
+  analyticsAPI,
+  aiAgentsAPI
 };

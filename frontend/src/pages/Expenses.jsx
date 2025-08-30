@@ -262,34 +262,46 @@ function Expenses() {
     }
   };
 
-  // Replace the old handleSubmit with the new one that includes AI categorization
+  // Updated handleSubmit with proper API integration
   const handleSubmit = async (e) => {
     e.preventDefault();
-    try {
-      const token = localStorage.getItem('authToken');
+    
+    // Basic validation
+    if (!newExpense.description.trim() || !newExpense.amount || parseFloat(newExpense.amount) <= 0) {
+      setError('Description and a valid amount are required.');
+      window.showToast?.('Description and a valid amount are required.', 'error');
+      return;
+    }
 
+    // Validate split amounts if needed
+    if (newExpense.splitType === 'percentage' && getTotalPercentage() !== 100) {
+      setError('Percentage splits must total 100%');
+      window.showToast?.('Percentage splits must total 100%', 'error');
+      return;
+    }
+
+    if (newExpense.splitType === 'exact' && Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) >= 0.01) {
+      setError('Exact split amounts must equal the total expense amount');
+      window.showToast?.('Exact split amounts must equal the total expense amount', 'error');
+      return;
+    }
+
+    try {
+      setError('');
+      const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+      
       // Get AI categorization suggestion if description is provided
-      let finalCategory = category;
-      if (description && description.length > 3) {
+      let finalCategory = newExpense.category;
+      if (newExpense.description && newExpense.description.length > 3) {
         try {
-          const categorizationResponse = await fetch(`${config.API_BASE_URL}/expense/categorize`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({
-              description,
-              amount: parseFloat(amount)
-            })
+          const categorizationResponse = await expenseAPI.categorizeExpense({
+            description: newExpense.description,
+            amount: parseFloat(newExpense.amount)
           });
 
-          if (categorizationResponse.ok) {
-            const { data } = await categorizationResponse.json();
-            if (data.confidence > 60) {
-              finalCategory = data.suggestedCategory;
-              setSuccessMessage(`AI suggested category: ${data.suggestedCategory} (${Math.round(data.confidence)}% confidence)`);
-            }
+          if (categorizationResponse.data && categorizationResponse.data.confidence > 60) {
+            finalCategory = categorizationResponse.data.suggestedCategory;
+            setSuccessMessage(`AI suggested category: ${categorizationResponse.data.suggestedCategory} (${Math.round(categorizationResponse.data.confidence)}% confidence)`);
           }
         } catch (aiError) {
           console.log('AI categorization failed, using manual category');
@@ -297,41 +309,43 @@ function Expenses() {
       }
 
       const expenseData = {
-        description,
-        amount: parseFloat(amount),
+        description: newExpense.description.trim(),
+        amount: parseFloat(newExpense.amount),
         category: finalCategory,
-        paidBy: parseInt(paidBy),
-        splitMembers: selectedMembers.length > 0 ? selectedMembers : [parseInt(paidBy)]
+        splitWith: newExpense.splitWith,
+        splitType: newExpense.splitType,
+        customSplits: newExpense.customSplits,
+        notes: newExpense.notes
       };
 
-      const response = await fetch(`${config.API_BASE_URL}/expense`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(expenseData)
+      await expenseAPI.createExpense(expenseData);
+      
+      // Reset form
+      setShowAddExpense(false);
+      setNewExpense({
+        description: '',
+        amount: '',
+        category: 'household',
+        splitWith: [],
+        splitType: 'equal',
+        customSplits: {},
+        notes: '',
+        receipt: null
       });
-
-      if (response.ok) {
-        setDescription('');
-        setAmount('');
-        setCategory('groceries');
-        setPaidBy('');
-        setSelectedMembers([]);
-        fetchExpenses();
-        if (!successMessage) { // Only show default success if AI didn't set one
-          setSuccessMessage('Expense added successfully!');
-        }
-        setTimeout(() => setSuccessMessage(''), 3000);
-      } else {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to add expense');
+      
+      // Refresh data
+      fetchData();
+      
+      if (!successMessage) {
+        window.showToast?.('Expense added successfully!', 'success');
       }
+      
+      setTimeout(() => setSuccessMessage(''), 3000);
     } catch (error) {
       console.error('Error adding expense:', error);
-      setError(error.message || 'Failed to add expense. Please try again.');
-      window.showToast?.(error.message || 'Failed to add expense. Please try again.', 'error');
+      const errorMessage = error.response?.data?.error || error.message || 'Failed to add expense. Please try again.';
+      setError(errorMessage);
+      window.showToast?.(errorMessage, 'error');
     }
   };
 
@@ -587,8 +601,12 @@ function Expenses() {
                   </label>
                   <input
                     type="text"
-                    value={description}
-                    onChange={(e) => { setDescription(e.target.value); setError(''); setSuccessMessage(''); }}
+                    value={newExpense.description}
+                    onChange={(e) => { 
+                      setNewExpense(prev => ({...prev, description: e.target.value})); 
+                      setError(''); 
+                      setSuccessMessage(''); 
+                    }}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                     placeholder="Enter expense description"
                     required
@@ -603,8 +621,12 @@ function Expenses() {
                     type="number"
                     step="0.01"
                     min="0.01"
-                    value={amount}
-                    onChange={(e) => { setAmount(e.target.value); setError(''); setSuccessMessage(''); }}
+                    value={newExpense.amount}
+                    onChange={(e) => { 
+                      setNewExpense(prev => ({...prev, amount: e.target.value})); 
+                      setError(''); 
+                      setSuccessMessage(''); 
+                    }}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                     placeholder="0.00"
                     required
@@ -616,8 +638,8 @@ function Expenses() {
                     Category
                   </label>
                   <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    value={newExpense.category}
+                    onChange={(e) => setNewExpense(prev => ({...prev, category: e.target.value}))}
                     className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
                   >
                     <option value="rent">🏡 Rent & Housing</option>
@@ -663,111 +685,75 @@ function Expenses() {
                     Split with (select group members)
                   </label>
                   <div className="space-y-3 max-h-48 overflow-y-auto">
-                    {groupMembers.map((member) => (
-                      <div key={member.id} className="bg-gray-700/30 p-3 rounded-lg">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center">
-                            <input
-                              type="checkbox"
-                              id={`member-${member.id}`}
-                              checked={selectedMembers.includes(member.id)}
-                              onChange={() => {
-                                setSelectedMembers(prev => prev.includes(member.id) ? prev.filter(id => id !== member.id) : [...prev, member.id]);
-                                setError(''); setSuccessMessage('');
-                              }}
-                              className="mr-2 text-green-600 focus:ring-green-500"
-                            />
-                            <label htmlFor={`member-${member.id}`} className="text-gray-300 font-medium">
-                              {member.name}
-                            </label>
+                    {groupMembers.map((member) => {
+                      const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+                      const isCurrentUser = member.id === currentUser.id;
+                      
+                      return (
+                        <div key={member.id} className={`p-3 rounded-lg ${isCurrentUser ? 'bg-blue-700/20 border border-blue-500/30' : 'bg-gray-700/30'}`}>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center">
+                              <input
+                                type="checkbox"
+                                id={`member-${member.id}`}
+                                checked={newExpense.splitWith.includes(member.id) || isCurrentUser}
+                                onChange={() => {
+                                  if (!isCurrentUser) {
+                                    toggleMemberInSplit(member.id);
+                                    setError(''); 
+                                    setSuccessMessage('');
+                                  }
+                                }}
+                                disabled={isCurrentUser}
+                                className="mr-2 text-green-600 focus:ring-green-500"
+                              />
+                              <label htmlFor={`member-${member.id}`} className={`font-medium ${isCurrentUser ? 'text-blue-400' : 'text-gray-300'}`}>
+                                {member.name} {isCurrentUser && '(You - Paying)'}
+                              </label>
+                            </div>
+
+                            {(newExpense.splitWith.includes(member.id) || isCurrentUser) && (
+                              <div className="ml-4">
+                                {newExpense.splitType === 'equal' && (
+                                  <span className={`text-sm ${isCurrentUser ? 'text-blue-400' : 'text-green-400'}`}>
+                                    ${calculateEqualSplit()}
+                                  </span>
+                                )}
+                                {newExpense.splitType === 'percentage' && (
+                                  <div className="flex items-center gap-1">
+                                    <input
+                                      type="number"
+                                      placeholder="0"
+                                      value={newExpense.customSplits[member.id] || ''}
+                                      onChange={(e) => { updateCustomSplit(member.id, e.target.value); setError(''); setSuccessMessage(''); }}
+                                      className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                      min="0"
+                                      max="100"
+                                      step="0.1"
+                                    />
+                                    <span className="text-gray-400 text-sm">%</span>
+                                  </div>
+                                )}
+                                {newExpense.splitType === 'exact' && (
+                                  <div className="flex items-center gap-1">
+                                    <span className="text-gray-400 text-sm">$</span>
+                                    <input
+                                      type="number"
+                                      placeholder="0.00"
+                                      value={newExpense.customSplits[member.id] || ''}
+                                      onChange={(e) => { updateCustomSplit(member.id, e.target.value); setError(''); setSuccessMessage(''); }}
+                                      className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                      min="0"
+                                      step="0.01"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            )}
                           </div>
-
-                          {selectedMembers.includes(member.id) && (
-                            <div className="ml-4">
-                              {newExpense.splitType === 'equal' && (
-                                <span className="text-green-400 text-sm">
-                                  ${(parseFloat(amount) / (selectedMembers.length + 1)).toFixed(2)} {/* Simplified for example */}
-                                </span>
-                              )}
-                              {newExpense.splitType === 'percentage' && (
-                                <div className="flex items-center gap-1">
-                                  <input
-                                    type="number"
-                                    placeholder="0"
-                                    value={newExpense.customSplits[member.id] || ''}
-                                    onChange={(e) => { updateCustomSplit(member.id, e.target.value); setError(''); setSuccessMessage(''); }}
-                                    className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
-                                    min="0"
-                                    max="100"
-                                    step="0.1"
-                                  />
-                                  <span className="text-gray-400 text-sm">%</span>
-                                </div>
-                              )}
-                              {newExpense.splitType === 'exact' && (
-                                <div className="flex items-center gap-1">
-                                  <span className="text-gray-400 text-sm">$</span>
-                                  <input
-                                    type="number"
-                                    placeholder="0.00"
-                                    value={newExpense.customSplits[member.id] || ''}
-                                    onChange={(e) => { updateCustomSplit(member.id, e.target.value); setError(''); setSuccessMessage(''); }}
-                                    className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
-                                    min="0"
-                                    step="0.01"
-                                  />
-                                </div>
-                              )}
-                            </div>
-                          )}
                         </div>
-                      </div>
-                    ))}
-
-                    {/* Current user (payer) - always included */}
-                    <div className="bg-blue-700/20 p-3 rounded-lg border border-blue-500/30">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center">
-                          <span className="text-blue-400 font-medium">You (Paying)</span>
-                        </div>
-                        <div className="ml-4">
-                          {newExpense.splitType === 'equal' && (
-                            <span className="text-blue-400 text-sm">
-                              ${(parseFloat(amount) / (selectedMembers.length + 1)).toFixed(2)} {/* Simplified for example */}
-                            </span>
-                          )}
-                          {newExpense.splitType === 'percentage' && (
-                            <div className="flex items-center gap-1">
-                              <input
-                                type="number"
-                                placeholder="0"
-                                value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
-                                onChange={(e) => { updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value); setError(''); setSuccessMessage(''); }}
-                                className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
-                                min="0"
-                                max="100"
-                                step="0.1"
-                              />
-                              <span className="text-gray-400 text-sm">%</span>
-                            </div>
-                          )}
-                          {newExpense.splitType === 'exact' && (
-                            <div className="flex items-center gap-1">
-                              <span className="text-gray-400 text-sm">$</span>
-                              <input
-                                type="number"
-                                placeholder="0.00"
-                                value={newExpense.customSplits[JSON.parse(localStorage.getItem('user') || '{}').id] || ''}
-                                onChange={(e) => { updateCustomSplit(JSON.parse(localStorage.getItem('user') || '{}').id, e.target.value); setError(''); setSuccessMessage(''); }}
-                                className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
-                                min="0"
-                                step="0.01"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                      );
+                    })}
                   </div>
 
                   {/* Split validation messages */}
@@ -826,10 +812,17 @@ function Expenses() {
                     onClick={() => {
                       setShowAddExpense(false);
                       setNewExpense({
-                        description: '', amount: '', category: 'household', splitWith: [],
-                        splitType: 'equal', customSplits: {}, notes: '', receipt: null
+                        description: '', 
+                        amount: '', 
+                        category: 'household', 
+                        splitWith: [],
+                        splitType: 'equal', 
+                        customSplits: {}, 
+                        notes: '', 
+                        receipt: null
                       });
-                      setDescription(''); setAmount(''); setCategory('groceries'); setPaidBy(''); setSelectedMembers([]); setError(''); setSuccessMessage('');
+                      setError(''); 
+                      setSuccessMessage('');
                     }}
                     className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors"
                   >
