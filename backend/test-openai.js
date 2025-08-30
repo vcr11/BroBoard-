@@ -1,6 +1,4 @@
 
-#!/usr/bin/env node
-
 // Load environment variables
 require('dotenv').config();
 
@@ -17,31 +15,34 @@ console.log('✅ OpenAI API key found');
 console.log('🔑 API key starts with:', process.env.OPENAI_API_KEY.substring(0, 20) + '...');
 
 // Test the OpenAI service
-try {
-  const OpenAIService = require('./services/openaiService');
-  
-  console.log('🧠 Testing OpenAI service...');
-  
-  // Test with a simple prompt
-  OpenAIService.generateResponse(1, 'Hello, can you help me with my expenses?', {
-    user: { name: 'Test User', id: 1 },
-    recentActivity: {
-      expenses: [
-        { amount: 50, description: 'Groceries', category: 'food' },
-        { amount: 25, description: 'Gas', category: 'transportation' }
-      ]
-    }
-  }, {}).then(response => {
+async function testOpenAI() {
+  try {
+    const OpenAIService = require('./services/openaiService');
+    
+    console.log('🧠 Testing OpenAI service...');
+    
+    // Test with a simple prompt
+    const response = await OpenAIService.generateResponse(1, 'Hello, can you help me with my expenses?', {
+      user: { name: 'Test User', id: 1 },
+      recentActivity: {
+        expenses: [
+          { amount: 50, description: 'Groceries', category: 'food' },
+          { amount: 25, description: 'Gas', category: 'transportation' }
+        ]
+      }
+    }, {});
+
     console.log('✅ OpenAI API test successful!');
     console.log('📝 Response:', response.content.substring(0, 100) + '...');
     console.log('🎯 Confidence:', response.confidence);
     console.log('🔢 Tokens used:', response.tokensUsed);
-  }).catch(error => {
+    
+  } catch (error) {
     console.error('❌ OpenAI API test failed:', error.message);
     console.error('🔍 Full error:', error);
-  });
-  
-} catch (error) {
-  console.error('❌ Failed to load OpenAI service:', error.message);
-  process.exit(1);
+    process.exit(1);
+  }
 }
+
+// Run the test
+testOpenAI();
