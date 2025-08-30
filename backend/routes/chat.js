@@ -1,4 +1,3 @@
-
 const express = require('express');
 const protect = require('../middleware/auth');
 const Chat = require('../models/Chat');
@@ -12,11 +11,11 @@ router.get('/messages/:channel', protect, async (req, res) => {
   try {
     const { channel } = req.params;
     const userId = req.user.id;
-    
+
     // Get user's group code
     const User = require('../models/User');
     const user = await User.findById(userId);
-    
+
     if (!user || !user.group_code) {
       return res.status(400).json({
         success: false,
@@ -45,7 +44,7 @@ router.post('/send', protect, async (req, res) => {
   try {
     const { text, channel, type = 'text', files = [], replyToId } = req.body;
     const userId = req.user.id;
-    
+
     // Allow empty text if files are present
     if ((!text || !text.trim()) && (!files || files.length === 0)) {
       return res.status(400).json({
@@ -57,7 +56,7 @@ router.post('/send', protect, async (req, res) => {
     // Get user's group code
     const User = require('../models/User');
     const user = await User.findById(userId);
-    
+
     if (!user || !user.group_code) {
       return res.status(400).json({
         success: false,
@@ -107,7 +106,7 @@ router.delete('/message/:messageId', protect, async (req, res) => {
     const userId = req.user.id;
 
     const message = await Chat.findById(messageId);
-    
+
     if (!message) {
       return res.status(404).json({
         success: false,
@@ -128,7 +127,7 @@ router.delete('/message/:messageId', protect, async (req, res) => {
     // Notify group members
     const User = require('../models/User');
     const user = await User.findById(userId);
-    
+
     if (user && user.group_code) {
       websocketService.notifyGroup(user.group_code, {
         type: 'chat_message_deleted',
@@ -155,7 +154,7 @@ router.post('/reaction', protect, async (req, res) => {
   try {
     const { messageId, emoji, channel } = req.body;
     const userId = req.user.id;
-    
+
     if (!messageId || !emoji) {
       return res.status(400).json({
         success: false,
@@ -166,7 +165,7 @@ router.post('/reaction', protect, async (req, res) => {
     // Get user's group code
     const User = require('../models/User');
     const user = await User.findById(userId);
-    
+
     if (!user || !user.group_code) {
       return res.status(400).json({
         success: false,
@@ -207,7 +206,7 @@ router.get('/search/:channel', protect, async (req, res) => {
     const { channel } = req.params;
     const { query, limit = 20 } = req.query;
     const userId = req.user.id;
-    
+
     if (!query) {
       return res.status(400).json({
         success: false,
@@ -218,7 +217,7 @@ router.get('/search/:channel', protect, async (req, res) => {
     // Get user's group code
     const User = require('../models/User');
     const user = await User.findById(userId);
-    
+
     if (!user || !user.group_code) {
       return res.status(400).json({
         success: false,
@@ -247,11 +246,11 @@ router.get('/pinned/:channel', protect, async (req, res) => {
   try {
     const { channel } = req.params;
     const userId = req.user.id;
-    
+
     // Get user's group code
     const User = require('../models/User');
     const user = await User.findById(userId);
-    
+
     if (!user || !user.group_code) {
       return res.status(400).json({
         success: false,
@@ -281,11 +280,11 @@ router.get('/pinned/:channel', protect, async (req, res) => {
 router.get('/channels', protect, async (req, res) => {
   try {
     const userId = req.user.id;
-    
+
     // Get user's group code
     const User = require('../models/User');
     const user = await User.findById(userId);
-    
+
     if (!user || !user.group_code) {
       return res.status(400).json({
         success: false,
