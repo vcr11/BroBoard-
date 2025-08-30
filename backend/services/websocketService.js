@@ -146,13 +146,30 @@ class WebSocketService {
   }
 
   // Handle chat message broadcasting
-  handleChatMessage(ws, messageData) {
+  async handleChatMessage(ws, messageData) {
     if (ws.userId && ws.groupCode) {
-      this.notifyGroup(ws.groupCode, {
-        type: 'chat_message',
-        data: messageData,
-        timestamp: new Date().toISOString()
-      }, ws.userId);
+      try {
+        // Ensure message is saved to database first
+        const Chat = require('../models/Chat');
+        const savedMessage = await Chat.createMessage({
+          ...messageData,
+          groupCode: ws.groupCode
+        });
+
+        // Then broadcast the saved message
+        this.notifyGroup(ws.groupCode, {
+          type: 'chat_message',
+          data: savedMessage,
+          timestamp: new Date().toISOString()
+        }, ws.userId);
+      } catch (error) {
+        console.error('Error handling chat message:', error);
+        // Send error back to sender
+        ws.send(JSON.stringify({
+          type: 'message_error',
+          error: 'Failed to save message'
+        }));
+      }
     }
   }
 

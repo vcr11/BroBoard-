@@ -43,13 +43,14 @@ router.get('/messages/:channel', protect, async (req, res) => {
 // @route   POST /api/chat/send
 router.post('/send', protect, async (req, res) => {
   try {
-    const { text, channel, type = 'text' } = req.body;
+    const { text, channel, type = 'text', files = [] } = req.body;
     const userId = req.user.id;
     
-    if (!text || !text.trim()) {
+    // Allow empty text if files are present
+    if ((!text || !text.trim()) && (!files || files.length === 0)) {
       return res.status(400).json({
         success: false,
-        error: 'Message text is required'
+        error: 'Message text or files are required'
       });
     }
 
@@ -65,13 +66,14 @@ router.post('/send', protect, async (req, res) => {
     }
 
     const messageData = {
-      text: text.trim(),
+      text: text ? text.trim() : '',
       sender: user.name,
       senderId: userId,
       channel: channel || 'general',
       groupCode: user.group_code,
       type,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
+      files: files || []
     };
 
     // Save message to database

@@ -23,6 +23,22 @@ class Chat {
   // Get channel messages with pagination
   static async getChannelMessages(groupCode, channel, limit = 50) {
     try {
+      // First ensure the table exists
+      await global.pool.query(`
+        CREATE TABLE IF NOT EXISTS chat_messages (
+          id SERIAL PRIMARY KEY,
+          text TEXT NOT NULL,
+          sender_name VARCHAR(255) NOT NULL,
+          sender_id INTEGER NOT NULL,
+          channel VARCHAR(100) DEFAULT 'general',
+          group_code VARCHAR(10) NOT NULL,
+          type VARCHAR(50) DEFAULT 'text',
+          reactions JSONB DEFAULT '{}',
+          reply_to_id INTEGER REFERENCES chat_messages(id),
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
       const result = await global.pool.query(`
         SELECT 
           id,
@@ -31,7 +47,7 @@ class Chat {
           sender_id as "senderId",
           channel,
           type,
-          reactions,
+          COALESCE(reactions, '{}') as reactions,
           reply_to_id as "replyToId",
           created_at as timestamp
         FROM chat_messages 
@@ -43,7 +59,8 @@ class Chat {
       return result.rows.reverse(); // Return in chronological order
     } catch (error) {
       console.error('❌ Error getting channel messages:', error);
-      throw error;
+      // Return empty array instead of throwing to prevent chat from breaking
+      return [];
     }
   }
 

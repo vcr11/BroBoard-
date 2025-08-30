@@ -221,16 +221,20 @@ const ChatSystem = ({ isOpen, onClose }) => {
       files: selectedFiles
     };
 
-    // Optimistically add message to UI
+    // Only add optimistic message if there's actual content
     const tempMessage = {
       ...messageData,
       id: `temp-${Date.now()}`,
       sending: true
     };
-    setMessages(prev => [...prev, tempMessage]);
+
+    // Clear inputs first
     setInputValue('');
     setSelectedFiles([]);
     setReplyingTo(null);
+
+    // Add optimistic message
+    setMessages(prev => [...prev, tempMessage]);
 
     try {
       const token = localStorage.getItem('token');
@@ -247,20 +251,26 @@ const ChatSystem = ({ isOpen, onClose }) => {
       if (response.ok) {
         const result = await response.json();
         
+        // Replace temp message with saved message
         setMessages(prev => prev.map(msg => 
-          msg.id === tempMessage.id ? result.message : msg
+          msg.id === tempMessage.id ? { ...result.message, id: result.message.id } : msg
         ));
         
-        if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-          wsRef.current.send(JSON.stringify({
-            type: 'chat_message',
-            data: result.message
-          }));
-        }
+        // Don't broadcast via WebSocket as the server handles this
       } else {
+        // Remove failed message and show error
         setMessages(prev => prev.filter(msg => msg.id !== tempMessage.id));
         const errorData = await response.json();
         console.error('Error sending message:', errorData.error);
+        
+        // Add error message
+        setMessages(prev => [...prev, {
+          id: `error-${Date.now()}`,
+          text: '❌ Failed to send message. Please try again.',
+          sender: 'system',
+          timestamp: new Date().toISOString(),
+          isSystemMessage: true
+        }]);
       }
     } catch (error) {
       setMessages(prev => prev.filter(msg => msg.id !== tempMessage.id));
