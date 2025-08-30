@@ -66,7 +66,7 @@ const LandingPage = () => {
   const ThemeToggle = () => (
     <motion.button
       onClick={() => setIsDarkMode(!isDarkMode)}
-      className={`fixed top-4 right-4 z-50 p-3 rounded-full transition-all duration-300 ${
+      className={`fixed top-6 right-6 z-50 p-3 rounded-full transition-all duration-300 ${
         isDarkMode 
           ? 'bg-yellow-400 text-gray-900 shadow-yellow-400/25' 
           : 'bg-gray-800 text-yellow-400 shadow-gray-800/25'
@@ -88,7 +88,7 @@ const LandingPage = () => {
 
   return (
     <div className={`min-h-screen transition-colors duration-500 ${
-      isDarkMode ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'
+      isDarkMode ? 'dark bg-gray-900 text-white' : 'bg-white text-gray-900'
     }`}>
       <ThemeToggle />
       
@@ -166,12 +166,7 @@ const LandingPage = () => {
       </motion.nav>
 
       {/* Hero Section */}
-      <motion.section 
-        className="pt-32 pb-20 px-6"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1 }}
-      >
+      <section className="pt-32 pb-20 px-6 relative">
         <div className="max-w-7xl mx-auto text-center">
           <motion.div
             initial={{ opacity: 0, y: 50 }}
@@ -180,7 +175,7 @@ const LandingPage = () => {
           >
             <h1 className="text-5xl md:text-7xl font-bold mb-8">
               <motion.span
-                className="bg-gradient-to-r from-blue-500 via-purple-600 to-pink-500 bg-clip-text text-transparent"
+                className="bg-gradient-to-r from-blue-500 via-purple-600 to-pink-500 bg-clip-text text-transparent inline-block"
                 initial={{ backgroundPosition: '0% 50%' }}
                 animate={{ backgroundPosition: '100% 50%' }}
                 transition={{ duration: 3, repeat: Infinity, repeatType: 'reverse' }}
@@ -246,7 +241,7 @@ const LandingPage = () => {
             </motion.div>
           </motion.div>
 
-          {/* Floating Feature Cards */}
+          {/* Features Cards */}
           <motion.div 
             className="mt-20 relative"
             initial={{ opacity: 0 }}
@@ -277,15 +272,10 @@ const LandingPage = () => {
             </div>
           </motion.div>
         </div>
-      </motion.section>
+      </section>
 
       {/* Interactive Demo Section */}
-      <motion.section 
-        className="py-20 px-6"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-      >
+      <section className="py-20 px-6">
         <div className="max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 50 }}
@@ -382,15 +372,10 @@ const LandingPage = () => {
             </motion.div>
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* Stats Section */}
-      <motion.section 
-        className={`py-20 px-6 ${isDarkMode ? 'bg-gray-800' : 'bg-gray-50'}`}
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-      >
+      <section className={`py-20 px-6 ${isDarkMode ? 'bg-gray-800' : 'bg-gray-50'}`}>
         <div className="max-w-7xl mx-auto">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             {stats.map((stat, index) => (
@@ -418,15 +403,10 @@ const LandingPage = () => {
             ))}
           </div>
         </div>
-      </motion.section>
+      </section>
 
       {/* CTA Section */}
-      <motion.section 
-        className="py-20 px-6"
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-      >
+      <section className="py-20 px-6">
         <div className="max-w-4xl mx-auto text-center">
           <motion.h2
             initial={{ opacity: 0, y: 30 }}
@@ -474,10 +454,10 @@ const LandingPage = () => {
             </motion.div>
           </motion.div>
         </div>
-      </motion.section>
+      </section>
 
       {/* Floating Particles Background */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         {[...Array(20)].map((_, i) => (
           <motion.div
             key={i}
@@ -485,12 +465,12 @@ const LandingPage = () => {
               isDarkMode ? 'bg-blue-400/20' : 'bg-blue-500/10'
             }`}
             initial={{
-              x: Math.random() * window.innerWidth,
-              y: Math.random() * window.innerHeight,
+              x: Math.random() * (typeof window !== 'undefined' ? window.innerWidth : 1200),
+              y: Math.random() * (typeof window !== 'undefined' ? window.innerHeight : 800),
             }}
             animate={{
-              x: Math.random() * window.innerWidth,
-              y: Math.random() * window.innerHeight,
+              x: Math.random() * (typeof window !== 'undefined' ? window.innerWidth : 1200),
+              y: Math.random() * (typeof window !== 'undefined' ? window.innerHeight : 800),
             }}
             transition={{
               duration: Math.random() * 10 + 10,
