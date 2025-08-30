@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ToastContainer } from 'react-toastify';
@@ -19,6 +19,8 @@ import AIInsights from './pages/AIInsights';
 // Components
 import Navbar from './components/Navbar';
 import Toast from './components/Toast';
+import ChatSystem from './components/ChatSystem';
+
 
 import 'react-toastify/dist/ReactToastify.css';
 import './index.css';
@@ -54,6 +56,20 @@ const PublicRoute = ({ children }) => {
 };
 
 function App() {
+  const { user } = useAuth();
+  const [isChatOpen, setIsChatOpen] = useState(false);
+
+  // Listen for chat open events from Navbar
+  useEffect(() => {
+    const handleOpenChat = () => {
+      setIsChatOpen(true);
+    };
+
+    window.addEventListener('openChat', handleOpenChat);
+    return () => window.removeEventListener('openChat', handleOpenChat);
+  }, []);
+
+
   return (
     <AuthProvider>
       <Router>
@@ -176,6 +192,17 @@ function App() {
             pauseOnHover
             theme="dark"
           />
+
+          {/* AI ChatBot - Only show when user is authenticated */}
+          {user && <AIChatBot />}
+
+          {/* Chat System - Only show when user is authenticated */}
+          {user && (
+            <ChatSystem 
+              isOpen={isChatOpen} 
+              onClose={() => setIsChatOpen(false)} 
+            />
+          )}
         </div>
       </Router>
     </AuthProvider>
