@@ -1,7 +1,7 @@
 
 const express = require('express');
 const protect = require('../middleware/auth');
-const ConflictResolutionService = require('../services/conflictResolutionService');
+const { createBroBot } = require('@broboard/brobot');
 
 const router = express.Router();
 
@@ -9,7 +9,8 @@ const router = express.Router();
 router.get('/fairness', protect, async (req, res) => {
   try {
     const user = req.user;
-    const metrics = await ConflictResolutionService.calculateFairnessMetrics(user.group_code);
+    const broBot = createBroBot();
+    const metrics = await broBot.calculateFairnessMetrics(user.group_code);
     
     res.json({
       success: true,
@@ -30,7 +31,8 @@ router.post('/mediation', protect, async (req, res) => {
     const user = req.user;
     const { conflictType } = req.body;
     
-    const suggestions = await ConflictResolutionService.generateMediationSuggestions(
+    const broBot = createBroBot();
+    const suggestions = await broBot.generateMediationSuggestions(
       user.group_code, 
       conflictType
     );
@@ -54,7 +56,8 @@ router.get('/performance/:timeRange', protect, async (req, res) => {
     const { timeRange } = req.params;
     const user = req.user;
     
-    const metrics = await ConflictResolutionService.calculateFairnessMetrics(user.group_code);
+    const broBot = createBroBot();
+    const metrics = await broBot.calculateFairnessMetrics(user.group_code);
     
     res.json({
       success: true,
