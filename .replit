@@ -1,4 +1,4 @@
-modules = ["nodejs-20", "web", "postgresql-16"]
+modules = ["nodejs-20", "postgresql-16", "web"]
 run = "node index.js"
 
 [nix]
@@ -9,7 +9,7 @@ run = ["sh", "-c", "cd backend && node server.js"]
 build = ["sh", "-c", "cd frontend && npm run build"]
 
 [workflows]
-runButton = "Clean Build and Start"
+runButton = "Fresh Clean Build"
 
 [[workflows.workflow]]
 name = "Run Backend Server"
@@ -439,6 +439,27 @@ args = "cd frontend && npm install"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "cd frontend && npm run build"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend && node server.js"
+
+[[workflows.workflow]]
+name = "Fresh Clean Build"
+author = 46978082
+mode = "sequential"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm install"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd frontend && npm run build"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd backend && npm install"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
