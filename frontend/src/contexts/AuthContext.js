@@ -2,6 +2,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import api, { setAuthToken, clearAuthToken, getAuthToken } from '../api/api';
 
+console.log('AuthContext module loaded');
+
 const AuthContext = createContext(null);
 
 export const useAuth = () => {

@@ -61,6 +61,9 @@ class ErrorBoundary extends React.Component {
   }
 }
 
+// Add sanity check for React
+console.log('React in App.jsx:', typeof React, React?.createContext ? 'ok' : 'missing');
+
 // Protected Route component
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
