@@ -230,14 +230,14 @@ const AdvancedAIChatBot = () => {
       setIsTyping(false);
       console.error('Error sending message:', error);
 
-      // Show fallback message
+      // Show actual error message
       setTimeout(() => {
         setMessages(prev => [...prev, {
           id: Date.now() + 1,
-          text: "I apologize, but I'm experiencing some technical difficulties. Let me try to help you anyway! Could you rephrase your question?",
+          text: `❌ Error: ${error.message}\n\nPlease ensure:\n• Your OpenAI API key is properly configured\n• You have a stable internet connection\n• The backend service is running\n\nTry asking your question again.`,
           sender: 'ai',
           timestamp: new Date().toLocaleTimeString(),
-          confidence: 0.5,
+          confidence: 0.0,
           isSystemMessage: true
         }]);
       }, 1000);
@@ -248,6 +248,8 @@ const AdvancedAIChatBot = () => {
     const token = localStorage.getItem('token');
 
     try {
+      console.log('Calling OpenAI API with context:', context);
+      
       // Call the real OpenAI service through our backend
       const response = await fetch(`${config.API_BASE_URL}/ai-learning/generate-llm-response`, {
         method: 'POST',
@@ -262,23 +264,27 @@ const AdvancedAIChatBot = () => {
         })
       });
 
+      console.log('OpenAI API response status:', response.status);
+
       if (!response.ok) {
-        throw new Error('Failed to get AI response');
+        const errorText = await response.text();
+        console.error('OpenAI API error:', errorText);
+        throw new Error(`API Error: ${response.status} - ${errorText}`);
       }
 
       const data = await response.json();
+      console.log('OpenAI API response:', data);
+      
+      if (!data.success || !data.data) {
+        throw new Error('Invalid API response format');
+      }
+
       return data.data;
     } catch (error) {
       console.error('Error calling OpenAI service:', error);
-
-      // Fallback to mock response if API fails
-      return {
-        content: generateFallbackResponse(userInput, context),
-        confidence: 0.8,
-        intent: { intent: 'general_assistance', confidence: 0.5 },
-        learningPoints: [],
-        suggestions: ["Try asking your question again", "Check if there are any specific details you'd like me to focus on"]
-      };
+      
+      // Show error message to user instead of fallback
+      throw new Error(`AI service unavailable: ${error.message}. Please check your OpenAI API key and try again.`);
     }
   };
 

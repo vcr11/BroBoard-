@@ -39,27 +39,53 @@ router.post('/store', protect, async (req, res) => {
 // Generate real LLM response using OpenAI
 router.post('/generate-llm-response', protect, async (req, res) => {
   try {
+    console.log('Received LLM request from user:', req.user.id);
     const { userInput, context, conversationHistory } = req.body;
-    const user = req.user;
+    const userId = req.user.id;
 
-    // Get user's learning data for personalization
-    const learningData = await AILearningService.getUserLearningData(user.id);
+    if (!userInput) {
+      return res.status(400).json({
+        success: false,
+        error: 'User input is required'
+      });
+    }
 
-    // Use the real OpenAI service
+    console.log('User input:', userInput);
+    console.log('Context provided:', Object.keys(context || {}));
+
+    // Check if OpenAI API key is configured
+    if (!process.env.OPENAI_API_KEY) {
+      console.error('OpenAI API key not configured');
+      return res.status(500).json({
+        success: false,
+        error: 'OpenAI API key not configured. Please add OPENAI_API_KEY to your environment variables.'
+      });
+    }
+
+    // Load user learning data
+    const learningData = await AILearningService.getUserLearningData(userId);
+    console.log('Learning data loaded:', Object.keys(learningData || {}));
+
+    // Generate personalized response
+    console.log('Calling OpenAI service...');
     const response = await OpenAIService.generatePersonalizedResponse(
-      user.id,
+      userId,
       userInput,
       {
-        user: { name: user.name, id: user.id },
+        user: { name: req.user.name, id: userId },
         recentActivity: context,
         conversationHistory
       },
       learningData
     );
 
-    // Store learning points from this interaction
+    console.log('OpenAI response generated successfully');
+
+    // Store learning data
     if (response.learningPoints && response.learningPoints.length > 0) {
-      await AILearningService.storeLearningPoint(user.id, response.learningPoints[0]);
+      for (const learningPoint of response.learningPoints) {
+        await AILearningService.storeLearningPoint(userId, learningPoint);
+      }
     }
 
     res.json({
@@ -68,10 +94,11 @@ router.post('/generate-llm-response', protect, async (req, res) => {
     });
 
   } catch (error) {
-    console.error('LLM generation error:', error);
+    console.error('OpenAI response generation error:', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to generate AI response'
+      error: error.message || 'Failed to generate AI response',
+      details: error.message
     });
   }
 });
@@ -99,54 +126,6 @@ router.post('/generate-response', protect, async (req, res) => {
     res.status(500).json({
       success: false,
       error: 'Failed to generate personalized response'
-    });
-  }
-});
-
-// Generate real LLM response using OpenAI
-router.post('/generate-llm-response', protect, async (req, res) => {
-  try {
-    const { userInput, context, conversationHistory } = req.body;
-    const user = req.user;
-
-    // Get user's learning data for personalization
-    const learningData = await AILearningService.exportLearningInsights(user.id);
-    const userLearning = learningData.user || {};
-
-    // Generate response using OpenAI
-    const response = await OpenAIService.generatePersonalizedResponse(
-      user.id,
-      userInput,
-      {
-        ...context,
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email
-        },
-        conversationHistory
-      },
-      userLearning
-    );
-
-    // Store learning points from this interaction
-    if (response.learningPoints && response.learningPoints.length > 0) {
-      for (const learningPoint of response.learningPoints) {
-        await AILearningService.storeLearningPoint(user.id, learningPoint);
-      }
-    }
-
-    res.json({
-      success: true,
-      data: response
-    });
-
-  } catch (error) {
-    console.error('OpenAI response generation error:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to generate AI response',
-      details: error.message
     });
   }
 });

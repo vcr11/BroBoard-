@@ -93,8 +93,17 @@ CURRENT CONTEXT:`;
     }
 
     if (context.recentActivity?.expenses) {
-      const totalExpenses = context.recentActivity.expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
-      basePrompt += `\n- Recent expenses: $${totalExpenses.toFixed(2)} across ${context.recentActivity.expenses.length} transactions`;
+      const expenses = context.recentActivity.expenses;
+      const totalExpenses = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+      const categories = expenses.reduce((acc, e) => {
+        const cat = e.category || 'other';
+        acc[cat] = (acc[cat] || 0) + (e.amount || 0);
+        return acc;
+      }, {});
+      
+      basePrompt += `\n- Recent expenses: $${totalExpenses.toFixed(2)} across ${expenses.length} transactions`;
+      basePrompt += `\n- Expense breakdown: ${Object.entries(categories).map(([cat, amt]) => `${cat}: $${amt.toFixed(2)}`).join(', ')}`;
+      basePrompt += `\n- Latest expenses: ${expenses.slice(0, 3).map(e => `$${e.amount} - ${e.description || 'No description'} (${e.category || 'uncategorized'})`).join('; ')}`;
     }
 
     // Add learning insights
