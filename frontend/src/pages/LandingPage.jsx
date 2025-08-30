@@ -383,26 +383,164 @@ const LandingPage = () => {
           </motion.div>
         </motion.div>
 
-        {/* Trust Indicators */}
+        {/* Social Proof & Testimonials */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 2 }}
-          className="mt-20 text-center"
+          className="mt-20"
         >
-          <p className="text-gray-600 mb-8">Trusted by innovative teams worldwide</p>
-          <div className="flex justify-center items-center space-x-12 opacity-60">
-            {['🏢 Enterprise', '🔒 Secure', '⚡ Fast', '🚀 Scalable', '🎯 Smart'].map((badge, index) => (
+          <div className="text-center mb-12">
+            <p className="text-gray-600 mb-8">Trusted by innovative teams worldwide</p>
+            <div className="flex justify-center items-center space-x-12 opacity-60 mb-16">
+              {['🏢 Enterprise', '🔒 Secure', '⚡ Fast', '🚀 Scalable', '🎯 Smart'].map((badge, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 2 + index * 0.1 }}
+                  className="text-sm font-medium text-gray-500"
+                >
+                  {badge}
+                </motion.div>
+              ))}
+            </div>
+          </div>
+
+          {/* Testimonials */}
+          <div className="grid md:grid-cols-3 gap-8 mb-16">
+            {[
+              {
+                quote: "BroBoard transformed how our team collaborates. The AI suggestions are incredibly accurate!",
+                author: "Sarah Chen",
+                role: "Product Manager",
+                company: "TechCorp"
+              },
+              {
+                quote: "Managing household chores has never been easier. Everyone knows what to do!",
+                author: "Mike Johnson",
+                role: "Family Organizer",
+                company: "Johnson Household"
+              },
+              {
+                quote: "The expense tracking with AI insights saved us $500 last month alone.",
+                author: "Alex Rivera",
+                role: "Finance Lead",
+                company: "StartupXYZ"
+              }
+            ].map((testimonial, index) => (
               <motion.div
                 key={index}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 2 + index * 0.1 }}
-                className="text-sm font-medium text-gray-500"
+                transition={{ delay: 2.2 + index * 0.1 }}
+                className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20"
               >
-                {badge}
+                <div className="text-yellow-500 text-lg mb-3">⭐⭐⭐⭐⭐</div>
+                <p className="text-gray-700 mb-4 italic">"{testimonial.quote}"</p>
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-full flex items-center justify-center text-white font-bold">
+                    {testimonial.author.charAt(0)}
+                  </div>
+                  <div>
+                    <div className="font-semibold text-gray-900">{testimonial.author}</div>
+                    <div className="text-sm text-gray-600">{testimonial.role}, {testimonial.company}</div>
+                  </div>
+                </div>
               </motion.div>
             ))}
+          </div>
+
+          {/* Use Cases */}
+          <div className="text-center mb-16">
+            <motion.h3
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 2.5 }}
+              className="text-3xl font-bold text-gray-900 mb-8"
+            >
+              Perfect for any team structure
+            </motion.h3>
+            <div className="grid md:grid-cols-3 gap-6">
+              {[
+                {
+                  icon: "🏠",
+                  title: "Households",
+                  description: "Coordinate chores, expenses, and family schedules effortlessly",
+                  benefits: ["Shared calendars", "Chore rotation", "Expense splitting"]
+                },
+                {
+                  icon: "💼",
+                  title: "Small Teams",
+                  description: "Boost productivity with AI-powered task management",
+                  benefits: ["Smart assignments", "Progress tracking", "Team insights"]
+                },
+                {
+                  icon: "🚀",
+                  title: "Startups",
+                  description: "Scale efficiently with intelligent automation",
+                  benefits: ["Resource optimization", "Growth analytics", "Smart budgeting"]
+                }
+              ].map((useCase, index) => (
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 2.7 + index * 0.1 }}
+                  whileHover={{ scale: 1.05, y: -5 }}
+                  className="bg-white/60 backdrop-blur-sm rounded-2xl p-6 shadow-lg border border-white/20 hover:bg-white/80 transition-all duration-300"
+                >
+                  <div className="text-4xl mb-4">{useCase.icon}</div>
+                  <h4 className="font-bold text-xl text-gray-900 mb-3">{useCase.title}</h4>
+                  <p className="text-gray-600 mb-4">{useCase.description}</p>
+                  <ul className="space-y-2">
+                    {useCase.benefits.map((benefit, idx) => (
+                      <li key={idx} className="flex items-center text-sm text-gray-700">
+                        <span className="text-green-500 mr-2">✓</span>
+                        {benefit}
+                      </li>
+                    ))}
+                  </ul>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+      {/* Final CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 3 }}
+          className="text-center bg-gradient-to-r from-indigo-600 to-purple-600 rounded-3xl p-12 text-white"
+        >
+          <h3 className="text-3xl font-bold mb-4">Ready to transform your teamwork?</h3>
+          <p className="text-xl mb-8 opacity-90">Join thousands of teams already using BroBoard</p>
+          <div className="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6 mb-6">
+            <Link to="/register">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="px-8 py-4 bg-white text-indigo-600 rounded-2xl font-semibold text-lg shadow-xl hover:shadow-2xl transition-all duration-300"
+              >
+                Start Free Today
+              </motion.button>
+            </Link>
+            <Link to="/login">
+              <motion.button
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                className="px-8 py-4 border-2 border-white text-white rounded-2xl font-semibold text-lg hover:bg-white hover:text-indigo-600 transition-all duration-300"
+              >
+                Sign In
+              </motion.button>
+            </Link>
+          </div>
+          <div className="flex items-center justify-center space-x-6 text-sm opacity-80">
+            <span>✨ Free forever plan</span>
+            <span>•</span>
+            <span>🚀 Upgrade anytime</span>
+            <span>•</span>
+            <span>💳 No credit card required</span>
           </div>
         </motion.div>
       </div>
