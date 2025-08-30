@@ -73,7 +73,7 @@ class OpenAIService {
   }
 
   buildSystemPrompt(context, learningData) {
-    const basePrompt = `You are an advanced AI assistant for BroBoard, a household management application. You are designed to be conversational, helpful, and adaptive to user preferences.
+    let basePrompt = `You are an advanced AI assistant for BroBoard, a household management application. You are designed to be conversational, helpful, and adaptive to user preferences.
 
 PERSONALITY:
 - Be conversational and human-like in your responses
