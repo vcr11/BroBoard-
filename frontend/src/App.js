@@ -20,7 +20,7 @@ import AIInsights from './pages/AIInsights';
 import Navbar from './components/Navbar';
 import Toast from './components/Toast';
 import ChatSystem from './components/ChatSystem';
-
+import AIChatBot from './components/AIChatBot';
 
 import 'react-toastify/dist/ReactToastify.css';
 import './index.css';
