@@ -8,6 +8,9 @@ const helmet = require('helmet');
 const compression = require('compression');
 const path = require('path');
 const http = require('http');
+const morgan = require('morgan');
+const fs = require('fs');
+const multer = require('multer');
 
 // Import BroBoard packages
 const { createBroBot } = require('@broboard/brobot');
