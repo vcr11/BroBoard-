@@ -140,14 +140,18 @@ const AdvancedAIChatBot = () => {
     setIsTyping(true);
 
     try {
+      // Load real user data for context
+      const userContext = await loadUserContext();
+      
       // Enhanced context for better AI responses
       const context = {
-        tasks: mockTasks,
-        completedTasks: mockCompletedTasks,
-        recentExpenses: mockExpenses,
+        tasks: userContext.recentActivity.tasks || [],
+        completedTasks: userContext.recentActivity.tasks?.filter(t => t.status === 'completed') || [],
+        recentExpenses: userContext.recentActivity.expenses || [],
         userPreferences: conversationContext.userPreferences,
         conversationLength: messages.length,
-        lastInteraction: conversationContext.lastInteraction
+        lastInteraction: conversationContext.lastInteraction,
+        analytics: userContext.analytics || {}
       };
 
       // Analyze emotional context
@@ -388,8 +392,9 @@ const AdvancedAIChatBot = () => {
   };
 
   const generateTaskManagementResponse = async (input, tasks, context) => {
-    const pendingTasks = tasks?.filter(t => t.status === 'pending') || [];
-    const completedTasks = tasks?.filter(t => t.status === 'completed') || [];
+    const allTasks = tasks || [];
+    const pendingTasks = allTasks.filter(t => t.status === 'pending' || t.status === 'todo');
+    const completedTasks = allTasks.filter(t => t.status === 'completed' || t.status === 'done');
 
     // Analyze emotional context and user patterns
     const emotionalContext = await analyzeEmotionalContext(input);
@@ -436,11 +441,12 @@ const AdvancedAIChatBot = () => {
     }
 
     if (input.toLowerCase().includes('efficiency') || input.toLowerCase().includes('optimize')) {
-      const completionRate = tasks.length > 0 ? (completedTasks.length / tasks.length * 100).toFixed(1) : 0;
-      return `📊 **Task Efficiency Analysis**\n\nCurrent completion rate: **${completionRate}%**\n\n**AI Insights:**\n• Your household shows strong collaboration patterns\n• Peak productivity time: ${getPeakProductivityTime(tasks)}\n• Most efficient categories: ${getMostEfficientCategories(tasks)}\n\n**Learning Observation:** I've noticed your team works best with clear deadlines. Should I suggest implementing smart deadline recommendations?`;
+      const completionRate = allTasks.length > 0 ? (completedTasks.length / allTasks.length * 100).toFixed(1) : 0;
+      return `📊 **Task Efficiency Analysis**\n\nCurrent completion rate: **${completionRate}%**\n\n**AI Insights:**\n• Your household shows strong collaboration patterns\n• Peak productivity time: ${getPeakProductivityTime(allTasks)}\n• Most efficient categories: ${getMostEfficientCategories(allTasks)}\n\n**Learning Observation:** I've noticed your team works best with clear deadlines. Should I suggest implementing smart deadline recommendations?`;
     }
 
-    return `📝 **Task Intelligence**\n\nI'm analyzing your task patterns and learning your preferences. With ${tasks?.length || 0} tasks in my analysis:\n\n• **Current Status:** ${pendingTasks.length} pending, ${completedTasks.length} completed\n• **Learning Focus:** I'm studying your assignment preferences and timing patterns\n• **Adaptation:** Each interaction helps me better understand your household dynamics\n\nWhat specific aspect of task management would you like to explore?`;
+    const totalTasks = allTasks.length;
+    return `📝 **Task Intelligence**\n\nI'm analyzing your task patterns and learning your preferences. With ${totalTasks} tasks in my analysis:\n\n• **Current Status:** ${pendingTasks.length} pending, ${completedTasks.length} completed\n• **Learning Focus:** I'm studying your assignment preferences and timing patterns\n• **Adaptation:** Each interaction helps me better understand your household dynamics\n\nWhat specific aspect of task management would you like to explore?`;
   };
 
   const generateExpenseAnalysisResponse = async (input, expenses, context) => {
