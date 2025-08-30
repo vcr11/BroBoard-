@@ -1,0 +1,18 @@
+
+{
+  "name": "@broboard/ai-system",
+  "version": "1.0.0",
+  "description": "AI and machine learning services for BroBoard",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "openai": "^4.0.0",
+    "@tensorflow/tfjs-node": "^4.15.0",
+    "dotenv": "^16.0.0"
+  },
+  "keywords": ["ai", "openai", "machine-learning", "tensorflow", "household-management"],
+  "author": "BroBoard Team",
+  "license": "MIT"
+}

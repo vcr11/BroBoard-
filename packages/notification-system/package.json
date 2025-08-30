@@ -23,3 +23,21 @@
   "author": "BroBoard Team",
   "license": "MIT"
 }
+{
+  "name": "@broboard/notification-system",
+  "version": "1.0.0",
+  "description": "Comprehensive notification system for BroBoard",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.0",
+    "web-push": "^3.6.0",
+    "twilio": "^4.19.0",
+    "socket.io": "^4.7.0"
+  },
+  "keywords": ["notifications", "email", "sms", "push-notifications"],
+  "author": "BroBoard Team",
+  "license": "MIT"
+}

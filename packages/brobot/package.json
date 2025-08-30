@@ -22,3 +22,19 @@
   "author": "BroBoard Team",
   "license": "MIT"
 }
+{
+  "name": "@broboard/brobot",
+  "version": "1.0.0",
+  "description": "Intelligent household management bot for BroBoard",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "openai": "^4.0.0",
+    "dotenv": "^16.0.0"
+  },
+  "keywords": ["ai", "household-management", "intelligent-assistant", "brobot"],
+  "author": "BroBoard Team",
+  "license": "MIT"
+}
