@@ -1,6 +1,5 @@
 
 import React from 'react';
-// import { useAuth } from '../contexts/AuthContext';
 
 const Analytics = () => {
   // const { isAuthenticated } = useAuth();

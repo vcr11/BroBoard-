@@ -1,10 +1,10 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { expenseAPI } from '../api/api';
 
 function Settlement() {
   // Removed useAuth and replaced with mock data
   // const { isAuthenticated } = useAuth();
-  const isAuthenticated = true; // Mock value
+  // const isAuthenticated = true; // Mock value
 
   const [balances, setBalances] = useState({});
   const [settlements, setSettlements] = useState([]);

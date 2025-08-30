@@ -2,18 +2,13 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import NotificationBell from './NotificationBell';
-// import { useAuth } from '../contexts/AuthContext';
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  // const { user, logout } = useAuth();
   const user = { name: 'Demo User', email: 'demo@example.com' };
-  // const logout = () => {
-  //   console.log('Logout clicked');
-  // };
 
   const handleLogout = async () => {
     try {

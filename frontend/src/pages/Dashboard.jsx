@@ -1,12 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
-// import { useAuth } from '../contexts/AuthContext';
 
 const Dashboard = () => {
-  // const { user, token } = useAuth();
   const token = 'demo-token';
-
-  const [tasks, setTasks] = useState([]);
-  const [expenses, setExpenses] = useState([]);
   const [dataLoading, setDataLoading] = useState(true);
 
   const user = useMemo(() => ({ 

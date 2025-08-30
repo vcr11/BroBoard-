@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-// import { useAuth } from '../contexts/AuthContext';
 
 const Login = () => {
   const navigate = useNavigate();
-  // const { login, isAuthenticated, loading } = useAuth();
   const login = async () => ({ success: true }); // Mock login function
-  // const isAuthenticated = false; // Mock isAuthenticated value
   const loading = false; // Mock loading value
 
   const [formData, setFormData] = useState({

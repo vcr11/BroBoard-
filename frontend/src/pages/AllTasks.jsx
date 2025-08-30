@@ -1,5 +1,4 @@
 import React from 'react';
-// import { useAuth } from '../contexts/AuthContext';
 
 const AllTasks = () => {
   // const { isAuthenticated } = useAuth();
