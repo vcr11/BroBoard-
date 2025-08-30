@@ -305,6 +305,21 @@ async function initializeDatabase() {
       )
     `);
 
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS chat_messages (
+        id SERIAL PRIMARY KEY,
+        text TEXT NOT NULL,
+        sender VARCHAR(255) NOT NULL,
+        sender_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        channel VARCHAR(50) DEFAULT 'general',
+        group_code VARCHAR(10) NOT NULL,
+        type VARCHAR(20) DEFAULT 'text',
+        timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
     console.log('✅ Database tables initialized successfully');
   } catch (error) {
     console.error('❌ Error initializing database tables:', error.message);

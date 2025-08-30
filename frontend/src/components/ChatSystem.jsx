@@ -31,11 +31,18 @@ const ChatSystem = ({ isOpen, onClose }) => {
     }
 
     return () => {
-      if (wsRef.current) {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
         wsRef.current.close();
       }
     };
   }, [isOpen]);
+
+  // Separate effect for channel changes
+  useEffect(() => {
+    if (isOpen) {
+      initializeChat();
+    }
+  }, [activeChannel]);
 
   useEffect(() => {
     scrollToBottom();
@@ -61,7 +68,12 @@ const ChatSystem = ({ isOpen, onClose }) => {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}`;
     
-    wsRef.current = new WebSocket(wsUrl);
+    try {
+      wsRef.current = new WebSocket(wsUrl);
+    } catch (error) {
+      console.error('WebSocket connection failed:', error);
+      return;
+    }
     
     wsRef.current.onopen = () => {
       console.log('🔌 Chat WebSocket connected');
@@ -142,14 +154,22 @@ const ChatSystem = ({ isOpen, onClose }) => {
     if (!inputValue.trim()) return;
 
     const messageData = {
-      id: Date.now(),
-      text: inputValue,
+      text: inputValue.trim(),
       sender: user.name,
       senderId: user.id,
       channel: activeChannel,
       timestamp: new Date().toISOString(),
       type: 'text'
     };
+
+    // Optimistically add message to UI
+    const tempMessage = {
+      ...messageData,
+      id: Date.now(),
+      sending: true
+    };
+    setMessages(prev => [...prev, tempMessage]);
+    setInputValue('');
 
     try {
       const token = localStorage.getItem('token');
@@ -165,18 +185,32 @@ const ChatSystem = ({ isOpen, onClose }) => {
       });
 
       if (response.ok) {
-        setInputValue('');
+        const result = await response.json();
         
-        // Send via WebSocket for real-time delivery
+        // Update the temporary message with the real one
+        setMessages(prev => prev.map(msg => 
+          msg.id === tempMessage.id ? { ...result.message, id: result.message.id } : msg
+        ));
+        
+        // Send via WebSocket for real-time delivery to others
         if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
           wsRef.current.send(JSON.stringify({
             type: 'chat_message',
-            data: messageData
+            data: result.message
           }));
         }
+      } else {
+        // Remove the temporary message on error
+        setMessages(prev => prev.filter(msg => msg.id !== tempMessage.id));
+        const errorData = await response.json();
+        console.error('Error sending message:', errorData.error);
+        alert('Failed to send message: ' + errorData.error);
       }
     } catch (error) {
+      // Remove the temporary message on error
+      setMessages(prev => prev.filter(msg => msg.id !== tempMessage.id));
       console.error('Error sending message:', error);
+      alert('Failed to send message. Please check your connection.');
     }
   };
 

@@ -320,7 +320,10 @@ const Navbar = () => {
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
-              onClick={() => window.dispatchEvent(new CustomEvent('openChat'))}
+              onClick={() => {
+                const event = new CustomEvent('openChat');
+                window.dispatchEvent(event);
+              }}
               className="p-3 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-xl transition-all duration-200 group relative"
               title="Group Chat"
             >

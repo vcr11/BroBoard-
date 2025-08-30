@@ -26,7 +26,7 @@ const Dashboard = () => {
   const [smartSuggestions, setSmartSuggestions] = useState([]);
   const [error, setError] = useState('');
   const [timeOfDay, setTimeOfDay] = useState('');
-  const [isChatOpen, setIsChatOpen] = useState(false); // Added chat state
+  const [isChatOpen, setIsChatOpen] = useState(false);
 
   useEffect(() => {
     const hour = new Date().getHours();
@@ -196,15 +196,21 @@ const Dashboard = () => {
     } else {
       setDataLoading(false);
     }
-
-    // Listen for chat open events
-    const handleOpenChat = () => setIsChatOpen(true);
-    window.addEventListener('openChat', handleOpenChat);
-
-    return () => {
-      window.removeEventListener('openChat', handleOpenChat);
-    };
   }, [isAuthenticated, user]);
+
+  useEffect(() => {
+    const handleOpenChat = (event) => {
+      console.log('Chat open event received');
+      setIsChatOpen(true);
+    };
+
+    window.addEventListener('openChat', handleOpenChat);
+    return () => window.removeEventListener('openChat', handleOpenChat);
+  }, []);
+
+  const handleCloseChat = () => {
+    setIsChatOpen(false);
+  };
 
   if (loading) {
     return (
@@ -729,7 +735,7 @@ const Dashboard = () => {
       {/* Chat System */}
       <ChatSystem 
         isOpen={isChatOpen} 
-        onClose={() => setIsChatOpen(false)} 
+        onClose={handleCloseChat} 
       />
     </div>
   );

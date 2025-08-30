@@ -19,9 +19,19 @@ class WebSocketService {
           
           if (data.type === 'authenticate') {
             this.authenticateClient(ws, data.token);
+          } else if (data.type === 'chat_message') {
+            // Handle real-time chat messages
+            this.handleChatMessage(ws, data.data);
+          } else if (data.type === 'user_typing') {
+            // Handle typing indicators
+            this.handleUserTyping(ws, data.data);
           }
         } catch (error) {
           console.error('WebSocket message error:', error);
+          ws.send(JSON.stringify({
+            type: 'error',
+            message: 'Invalid message format'
+          }));
         }
       });
 
@@ -129,6 +139,28 @@ class WebSocketService {
       });
     } catch (error) {
       console.error('Error triggering analytics refresh:', error);
+    }
+  }
+
+  // Handle chat message broadcasting
+  handleChatMessage(ws, messageData) {
+    if (ws.userId && ws.groupCode) {
+      this.notifyGroup(ws.groupCode, {
+        type: 'chat_message',
+        data: messageData,
+        timestamp: new Date().toISOString()
+      }, ws.userId);
+    }
+  }
+
+  // Handle typing indicators
+  handleUserTyping(ws, typingData) {
+    if (ws.userId && ws.groupCode) {
+      this.notifyGroup(ws.groupCode, {
+        type: 'user_typing',
+        data: typingData,
+        timestamp: new Date().toISOString()
+      }, ws.userId);
     }
   }
 
