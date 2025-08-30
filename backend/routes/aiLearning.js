@@ -1,8 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const protect = require('../middleware/auth');
-const AILearningService = require('../services/aiLearningService');
-const OpenAIService = require('../services/openaiService');
+const { AILearningService } = require('@broboard/ai-system');
+const { OpenAIService } = require('@broboard/ai-system');
+
+// Initialize AI Learning Service
+const aiLearningService = new AILearningService();
 
 // Store learning data from conversations
 router.post('/store', protect, async (req, res) => {
@@ -14,7 +17,7 @@ router.post('/store', protect, async (req, res) => {
     const results = [];
 
     for (const learningPoint of learningPoints) {
-      const result = await AILearningService.storeLearningPoint(targetUserId, learningPoint);
+      const result = await aiLearningService.storeLearningPoint(targetUserId, learningPoint);
       results.push(result);
     }
 
@@ -65,7 +68,7 @@ router.post('/generate-llm-response', protect, async (req, res) => {
     console.log('✅ OpenAI API key found in environment');
 
     // Load user learning data
-    const learningData = await AILearningService.getUserLearningData(userId);
+    const learningData = await aiLearningService.getUserLearningData(userId);
     console.log('Learning data loaded:', Object.keys(learningData || {}));
 
     // Generate personalized response
@@ -86,7 +89,7 @@ router.post('/generate-llm-response', protect, async (req, res) => {
     // Store learning data
     if (response.learningPoints && response.learningPoints.length > 0) {
       for (const learningPoint of response.learningPoints) {
-        await AILearningService.storeLearningPoint(userId, learningPoint);
+        await aiLearningService.storeLearningPoint(userId, learningPoint);
       }
     }
 
@@ -111,7 +114,7 @@ router.post('/generate-response', protect, async (req, res) => {
     const { query, intent, context } = req.body;
     const user = req.user;
 
-    const response = await AILearningService.generatePersonalizedResponse(
+    const response = await aiLearningService.generatePersonalizedResponse(
       user.id,
       query,
       intent,
@@ -139,7 +142,7 @@ router.post('/feedback', protect, async (req, res) => {
     const user = req.user;
 
     // Store feedback in learning service
-    const result = await AILearningService.processFeedback(user.id, messageId, {
+    const result = await aiLearningService.processFeedback(user.id, messageId, {
       rating,
       comments: feedback,
       responseContent
@@ -163,12 +166,12 @@ router.post('/feedback', protect, async (req, res) => {
 router.get('/insights', protect, async (req, res) => {
   try {
     const user = req.user;
-    const insights = await AILearningService.exportLearningInsights(user.id);
+    const insights = await aiLearningService.exportLearningInsights(user.id);
 
     res.json({
       success: true,
       data: {
-        personalizationLevel: AILearningService.calculatePersonalizationLevel(insights.user || {}),
+        personalizationLevel: aiLearningService.calculatePersonalizationLevel(insights.user || {}),
         totalInteractions: insights.user?.interactions || 0,
         learnedPreferences: insights.user?.preferences || {},
         adaptations: insights.adaptations || {},
@@ -189,7 +192,7 @@ router.get('/insights', protect, async (req, res) => {
 router.get('/global-analytics', protect, async (req, res) => {
   try {
     // Only allow for admin users (you could add admin check here)
-    const globalInsights = await AILearningService.exportLearningInsights();
+    const globalInsights = await aiLearningService.exportLearningInsights();
 
     res.json({
       success: true,
@@ -208,7 +211,7 @@ router.get('/global-analytics', protect, async (req, res) => {
 // Trigger daily AI evolution
 router.post('/evolve', protect, async (req, res) => {
   try {
-    await AILearningService.evolveDaily();
+    await aiLearningService.evolveDaily();
 
     res.json({
       success: true,

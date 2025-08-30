@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import config from '../config/config';
 
+// Note: In a real implementation, these would be imported properly
+// For now, we'll use the API endpoints that connect to the packages
+
 const AdvancedAIChatBot = () => {
   const { user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);

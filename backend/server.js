@@ -1,16 +1,25 @@
 // Load environment variables first
 require('dotenv').config();
 
+// Import required packages
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
-const morgan = require('morgan');
-const { createServer } = require('http');
-const path = require('path'); // Added path import
-const fs = require('fs');
-const multer = require('multer'); // Added multer
-// const authenticateToken = require('./middleware/auth'); // Moved authenticateToken usage to specific routes
+const path = require('path');
+const http = require('http');
+
+// Import BroBoard packages
+const { createBroBot } = require('@broboard/brobot');
+const { createChatServer } = require('@broboard/chat-system');
+const { createNotificationSystem } = require('@broboard/notification-system');
+const {
+  OpenAIService,
+  AILearningService,
+  LLMAgentService,
+  AIExpenseService,
+  NeuralNetworkService
+} = require('@broboard/ai-system');
 
 // Import pg for PostgreSQL
 const { Pool } = require('pg');
@@ -44,7 +53,7 @@ let notificationSystem;
 // Add request ID for tracing
 app.use((req, res, next) => {
   req.id = Date.now() + Math.random();
-  console.log(`📨 [${req.id}] ${req.method} ${req.path}`);
+  console.log(`\x1b[36m📨 [${req.id}] ${req.method} ${req.path}\x1b[0m`);
   next();
 });
 
@@ -84,7 +93,7 @@ app.use(cors({
     if (isAllowed) {
       callback(null, true);
     } else {
-      console.log(`🚫 CORS blocked request from origin: ${origin}`);
+      console.log(`\x1b[31m🚫 CORS blocked request from origin: ${origin}\x1b[0m`);
       callback(new Error('Not allowed by CORS'));
     }
   },
@@ -113,9 +122,9 @@ const upload = multer({
 
 // Debug middleware to log all API requests
 app.use('/api/*', (req, res, next) => {
-  console.log(`📡 API Request: ${req.method} ${req.path}`, req.headers.authorization ? 'with auth' : 'no auth');
+  console.log(`\x1b[35m📡 API Request: ${req.method} ${req.path}\x1b[0m`, req.headers.authorization ? 'with auth' : 'no auth');
   if (req.body && Object.keys(req.body).length > 0) {
-    console.log('📦 Request body:', req.body);
+    console.log('\x1b[34m📦 Request body:\x1b[0m', req.body);
   }
   next();
 });
@@ -194,7 +203,7 @@ app.use(express.static(path.join(__dirname, '../frontend/build'), {
 app.get('*', (req, res) => {
   // If it's an API route that doesn't exist, return 404 JSON
   if (req.path.startsWith('/api/')) {
-    console.log(`❌ [${req.id}] 404: API route not found`);
+    console.log(`\x1b[31m❌ [${req.id}] 404: API route not found\x1b[0m`);
     return res.status(404).json({
       success: false,
       error: 'API route not found'
@@ -223,13 +232,13 @@ app.get('*', (req, res) => {
   }
 
   // Otherwise serve the React app's index.html
-  console.log(`✅ Serving index.html for route: ${req.path}`);
+  console.log(`\x1b[32m✅ Serving index.html for route: ${req.path}\x1b[0m`);
   res.sendFile(indexPath);
 });
 
 // Error handling middleware
 app.use((err, req, res, next) => {
-  console.error(`❌ [${req.id}] Unhandled Error:`, err.stack || err.message);
+  console.error(`\x1b[31m❌ [${req.id}] Unhandled Error: ${err.stack || err.message}\x1b[0m`);
 
   // Database connection errors
   if (err.code === 'ECONNREFUSED' || err.message?.includes('terminating connection')) {
@@ -355,11 +364,28 @@ const startServer = async () => {
   console.log('🧠 Initializing AI services...');
   try {
     // Ensure the service path is correct
-    const NeuralNetworkService = require('./services/neuralNetworkService');
     await NeuralNetworkService.initialize();
     console.log('✅ Neural Network Service initialized!');
+
+    // Initialize other AI services
+    const openAIService = new OpenAIService();
+    await openAIService.initialize();
+    console.log('✅ OpenAI Service initialized!');
+
+    const aiLearningService = new AILearningService();
+    await aiLearningService.initialize();
+    console.log('✅ AI Learning Service initialized!');
+
+    const llmAgentService = new LLMAgentService();
+    await llmAgentService.initialize();
+    console.log('✅ LLM Agent Service initialized!');
+
+    const aiExpenseService = new AIExpenseService();
+    await aiExpenseService.initialize();
+    console.log('✅ AI Expense Service initialized!');
+
   } catch (error) {
-    console.error('⚠️ Neural Network Service initialization failed:', error.message);
+    console.error('⚠️ AI services initialization failed:', error.message);
     console.log('📝 AI will fall back to rule-based systems');
   }
 

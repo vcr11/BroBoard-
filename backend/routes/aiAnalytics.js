@@ -398,7 +398,7 @@ router.get('/predict/tasks/:userId', auth, async (req, res) => {
 
   } catch (error) {
     console.error('Task prediction error:', error);
-    
+
     // Provide fallback predictions even when there's an error
     const fallbackPredictions = [
       {

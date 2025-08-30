@@ -1,28 +1,30 @@
-
 const express = require('express');
 const router = express.Router();
 const protect = require('../middleware/auth');
+const { LLMAgentService } = require('@broboard/ai-system');
 const NeuralNetworkService = require('../services/neuralNetworkService');
-const LLMAgentService = require('../services/llmAgentService');
 
-// Initialize services
-const llmService = new LLMAgentService();
+
+// Initialize LLM Agent Service
+const llmAgentService = new LLMAgentService({
+  apiKey: process.env.OPENAI_API_KEY
+});
 
 // Neural Network Task Classification
 router.post('/neural/classify-task', protect, async (req, res) => {
   try {
     const { taskData } = req.body;
     const classification = await NeuralNetworkService.intelligentTaskClassification(taskData);
-    
+
     res.json({
       success: true,
       data: classification
     });
   } catch (error) {
     console.error('Neural task classification error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to classify task with neural network' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to classify task with neural network'
     });
   }
 });
@@ -32,16 +34,16 @@ router.post('/neural/analyze-expense', protect, async (req, res) => {
   try {
     const { expenseData } = req.body;
     const analysis = await NeuralNetworkService.deepExpenseAnalysis(expenseData);
-    
+
     res.json({
       success: true,
       data: analysis
     });
   } catch (error) {
     console.error('Deep expense analysis error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to analyze expense with deep learning' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to analyze expense with deep learning'
     });
   }
 });
@@ -51,16 +53,16 @@ router.post('/neural/optimize-household', protect, async (req, res) => {
   try {
     const { householdData } = req.body;
     const optimization = await NeuralNetworkService.optimizeHouseholdOperations(householdData);
-    
+
     res.json({
       success: true,
       data: optimization
     });
   } catch (error) {
     console.error('Neural optimization error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to optimize household with neural networks' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to optimize household with neural networks'
     });
   }
 });
@@ -69,17 +71,17 @@ router.post('/neural/optimize-household', protect, async (req, res) => {
 router.post('/llm/optimize-task-assignment', protect, async (req, res) => {
   try {
     const { taskData, groupMembers, historicalData } = req.body;
-    const optimization = await llmService.optimizeTaskAssignment(taskData, groupMembers, historicalData);
-    
+    const optimization = await llmAgentService.optimizeTaskAssignment(taskData, groupMembers, historicalData);
+
     res.json({
       success: true,
       data: optimization
     });
   } catch (error) {
     console.error('LLM task optimization error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to optimize task assignment with LLM agent' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to optimize task assignment with LLM agent'
     });
   }
 });
@@ -88,17 +90,17 @@ router.post('/llm/optimize-task-assignment', protect, async (req, res) => {
 router.post('/llm/analyze-expense-patterns', protect, async (req, res) => {
   try {
     const { expenseData, groupContext } = req.body;
-    const analysis = await llmService.analyzeExpensePatterns(expenseData, groupContext);
-    
+    const analysis = await llmAgentService.analyzeExpensePatterns(expenseData, groupContext);
+
     res.json({
       success: true,
       data: analysis
     });
   } catch (error) {
     console.error('LLM expense analysis error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to analyze expenses with LLM agent' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to analyze expenses with LLM agent'
     });
   }
 });
@@ -107,17 +109,17 @@ router.post('/llm/analyze-expense-patterns', protect, async (req, res) => {
 router.post('/llm/coordinate-household', protect, async (req, res) => {
   try {
     const { householdState } = req.body;
-    const coordination = await llmService.coordinateHouseholdActivities(householdState);
-    
+    const coordination = await llmAgentService.coordinateHouseholdActivities(householdState);
+
     res.json({
       success: true,
       data: coordination
     });
   } catch (error) {
     console.error('LLM coordination error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to coordinate household with LLM agent' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to coordinate household with LLM agent'
     });
   }
 });
@@ -126,17 +128,17 @@ router.post('/llm/coordinate-household', protect, async (req, res) => {
 router.post('/llm/resolve-conflict', protect, async (req, res) => {
   try {
     const { conflictData } = req.body;
-    const resolution = await llmService.resolveConflicts(conflictData);
-    
+    const resolution = await llmAgentService.resolveConflicts(conflictData);
+
     res.json({
       success: true,
       data: resolution
     });
   } catch (error) {
     console.error('LLM conflict resolution error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to resolve conflict with LLM agent' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to resolve conflict with LLM agent'
     });
   }
 });
@@ -146,23 +148,23 @@ router.post('/neural/generate-smart-tasks', protect, async (req, res) => {
   try {
     const user = req.user;
     const { context, preferences } = req.body;
-    
+
     // Get group data for context
     const groupMembers = await global.queryWithRetry(`
       SELECT id, name, email FROM users WHERE group_code = $1
     `, [user.group_code]);
-    
+
     // Get recent task patterns
     const recentTasks = await global.queryWithRetry(`
       SELECT title, description, category, status, assigned_to, created_at
       FROM tasks t
       JOIN users u ON t.assigned_to = u.id
-      WHERE u.group_code = $1 
+      WHERE u.group_code = $1
       AND t.created_at >= NOW() - INTERVAL '30 days'
       ORDER BY t.created_at DESC
       LIMIT 50
     `, [user.group_code]);
-    
+
     // Generate intelligent task suggestions
     const suggestions = await generateIntelligentTaskSuggestions({
       context,
@@ -171,7 +173,7 @@ router.post('/neural/generate-smart-tasks', protect, async (req, res) => {
       recentTasks: recentTasks.rows,
       userProfile: user
     });
-    
+
     res.json({
       success: true,
       data: {
@@ -180,12 +182,12 @@ router.post('/neural/generate-smart-tasks', protect, async (req, res) => {
         method: 'neural_network_generation'
       }
     });
-    
+
   } catch (error) {
     console.error('Smart task generation error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to generate smart tasks' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate smart tasks'
     });
   }
 });
@@ -195,13 +197,13 @@ router.get('/neural/predictive-analytics/:timeframe', protect, async (req, res) 
   try {
     const user = req.user;
     const { timeframe } = req.params;
-    
+
     // Gather comprehensive household data
     const householdData = await gatherHouseholdData(user.group_code, timeframe);
-    
+
     // Run predictive analytics
     const predictions = await runPredictiveAnalytics(householdData);
-    
+
     res.json({
       success: true,
       data: {
@@ -211,12 +213,12 @@ router.get('/neural/predictive-analytics/:timeframe', protect, async (req, res) 
         generatedAt: new Date().toISOString()
       }
     });
-    
+
   } catch (error) {
     console.error('Predictive analytics error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to generate predictive analytics' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate predictive analytics'
     });
   }
 });
@@ -224,13 +226,13 @@ router.get('/neural/predictive-analytics/:timeframe', protect, async (req, res) 
 // Helper functions
 async function generateIntelligentTaskSuggestions(data) {
   const { context, preferences, groupMembers, recentTasks, userProfile } = data;
-  
+
   // Analyze patterns in recent tasks
   const taskPatterns = analyzeTaskPatterns(recentTasks);
-  
+
   // Generate context-aware suggestions
   const suggestions = [];
-  
+
   if (context === 'kitchen' || context.includes('kitchen')) {
     suggestions.push({
       id: 'neural_kitchen_1',
@@ -246,7 +248,7 @@ async function generateIntelligentTaskSuggestions(data) {
         'Efficiency optimization'
       ]
     });
-    
+
     suggestions.push({
       id: 'neural_kitchen_2',
       title: '🛒 Intelligent Grocery Planning',
@@ -262,7 +264,7 @@ async function generateIntelligentTaskSuggestions(data) {
       ]
     });
   }
-  
+
   if (context === 'living_room' || context.includes('living')) {
     suggestions.push({
       id: 'neural_living_1',
@@ -279,15 +281,15 @@ async function generateIntelligentTaskSuggestions(data) {
       ]
     });
   }
-  
+
   // Add seasonal and predictive suggestions
   const seasonalSuggestions = generateSeasonalSuggestions();
   suggestions.push(...seasonalSuggestions);
-  
+
   // Add personalized suggestions based on user behavior
   const personalizedSuggestions = generatePersonalizedSuggestions(userProfile, taskPatterns);
   suggestions.push(...personalizedSuggestions);
-  
+
   return suggestions;
 }
 
@@ -298,12 +300,12 @@ function analyzeTaskPatterns(recentTasks) {
     averageDuration: {},
     memberPreferences: {}
   };
-  
+
   recentTasks.forEach(task => {
     // Category frequency
-    patterns.categoryFrequency[task.category] = 
+    patterns.categoryFrequency[task.category] =
       (patterns.categoryFrequency[task.category] || 0) + 1;
-    
+
     // Completion tracking
     if (!patterns.completionRates[task.category]) {
       patterns.completionRates[task.category] = { completed: 0, total: 0 };
@@ -313,14 +315,14 @@ function analyzeTaskPatterns(recentTasks) {
       patterns.completionRates[task.category].completed++;
     }
   });
-  
+
   return patterns;
 }
 
 function generateSeasonalSuggestions() {
   const month = new Date().getMonth();
   const suggestions = [];
-  
+
   // Winter tasks (Dec, Jan, Feb)
   if (month === 11 || month === 0 || month === 1) {
     suggestions.push({
@@ -333,7 +335,7 @@ function generateSeasonalSuggestions() {
       aiReasoning: 'Seasonal adaptation for optimal comfort and efficiency'
     });
   }
-  
+
   // Spring tasks (Mar, Apr, May)
   if (month >= 2 && month <= 4) {
     suggestions.push({
@@ -346,18 +348,18 @@ function generateSeasonalSuggestions() {
       aiReasoning: 'Seasonal refresh with efficiency maximization'
     });
   }
-  
+
   return suggestions;
 }
 
 function generatePersonalizedSuggestions(userProfile, patterns) {
   const suggestions = [];
-  
+
   // Generate suggestions based on user's completion patterns
   const preferredCategories = Object.entries(patterns.completionRates)
     .filter(([_, rates]) => rates.completed / rates.total > 0.8)
     .map(([category]) => category);
-  
+
   preferredCategories.forEach(category => {
     suggestions.push({
       id: `personalized_${category}_1`,
@@ -369,35 +371,35 @@ function generatePersonalizedSuggestions(userProfile, patterns) {
       aiReasoning: `High success rate detected in ${category} tasks`
     });
   });
-  
+
   return suggestions;
 }
 
 async function gatherHouseholdData(groupCode, timeframe) {
   const days = timeframe === 'week' ? 7 : timeframe === 'month' ? 30 : 90;
-  
+
   const [tasks, expenses, members] = await Promise.all([
     global.queryWithRetry(`
       SELECT t.*, u.name as assignee_name
       FROM tasks t
       JOIN users u ON t.assigned_to = u.id
-      WHERE u.group_code = $1 
+      WHERE u.group_code = $1
       AND t.created_at >= NOW() - INTERVAL '${days} days'
     `, [groupCode]),
-    
+
     global.queryWithRetry(`
       SELECT e.*, u.name as payer_name
       FROM expenses e
       JOIN users u ON e.paid_by = u.id
-      WHERE u.group_code = $1 
+      WHERE u.group_code = $1
       AND e.created_at >= NOW() - INTERVAL '${days} days'
     `, [groupCode]),
-    
+
     global.queryWithRetry(`
       SELECT * FROM users WHERE group_code = $1
     `, [groupCode])
   ]);
-  
+
   return {
     tasks: tasks.rows,
     expenses: expenses.rows,
@@ -408,19 +410,19 @@ async function gatherHouseholdData(groupCode, timeframe) {
 
 async function runPredictiveAnalytics(householdData) {
   const { tasks, expenses, members, timeframe } = householdData;
-  
+
   // Task completion predictions
   const taskPredictions = predictTaskCompletion(tasks);
-  
+
   // Expense predictions
   const expensePredictions = predictExpenses(expenses);
-  
+
   // Household harmony predictions
   const harmonyPredictions = predictHouseholdHarmony(tasks, expenses, members);
-  
+
   // Resource optimization predictions
   const optimizationPredictions = predictOptimizations(householdData);
-  
+
   return {
     tasks: taskPredictions,
     expenses: expensePredictions,
@@ -435,7 +437,7 @@ function predictTaskCompletion(tasks) {
   const completedTasks = tasks.filter(t => t.status === 'completed').length;
   const totalTasks = tasks.length;
   const completionRate = totalTasks > 0 ? completedTasks / totalTasks : 0;
-  
+
   return {
     currentCompletionRate: completionRate,
     predictedNextWeek: Math.min(completionRate * 1.05, 1),
@@ -452,7 +454,7 @@ function predictTaskCompletion(tasks) {
 function predictExpenses(expenses) {
   const totalExpenses = expenses.reduce((sum, e) => sum + parseFloat(e.amount), 0);
   const avgDaily = totalExpenses / 30; // Assuming 30-day period
-  
+
   return {
     currentMonthly: totalExpenses,
     predictedNextMonth: totalExpenses * 1.05,
@@ -467,7 +469,7 @@ function predictCategorySpending(expenses) {
   expenses.forEach(e => {
     categoryTotals[e.category] = (categoryTotals[e.category] || 0) + parseFloat(e.amount);
   });
-  
+
   return Object.entries(categoryTotals).map(([category, amount]) => ({
     category,
     currentAmount: amount,
@@ -481,17 +483,17 @@ function predictHouseholdHarmony(tasks, expenses, members) {
   // Simple harmony calculation based on task distribution and expense balance
   const memberTasks = {};
   const memberExpenses = {};
-  
+
   tasks.forEach(task => {
     memberTasks[task.assignee_name] = (memberTasks[task.assignee_name] || 0) + 1;
   });
-  
+
   expenses.forEach(expense => {
     memberExpenses[expense.payer_name] = (memberExpenses[expense.payer_name] || 0) + parseFloat(expense.amount);
   });
-  
+
   const currentHarmony = calculateHarmonyScore(memberTasks, memberExpenses);
-  
+
   return {
     currentScore: currentHarmony,
     predictedNextWeek: Math.min(currentHarmony * 1.02, 100),
@@ -512,10 +514,10 @@ function calculateHarmonyScore(memberTasks, memberExpenses) {
   // Simple calculation - in reality would be more sophisticated
   const taskValues = Object.values(memberTasks);
   const expenseValues = Object.values(memberExpenses);
-  
+
   const taskBalance = taskValues.length > 0 ? 1 - (Math.max(...taskValues) - Math.min(...taskValues)) / Math.max(...taskValues) : 1;
   const expenseBalance = expenseValues.length > 0 ? 1 - (Math.max(...expenseValues) - Math.min(...expenseValues)) / Math.max(...expenseValues) : 1;
-  
+
   return Math.round((taskBalance + expenseBalance) * 50);
 }
 
