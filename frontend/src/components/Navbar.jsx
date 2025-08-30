@@ -10,8 +10,10 @@ const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   // const { user, logout } = useAuth();
-  const user = { name: 'Demo User', email: 'test@example.com' }; // Mock user
-  const logout = async () => { console.log('Mock logout'); }; // Mock logout function
+  const user = { name: 'Demo User', email: 'demo@example.com' };
+  // const logout = () => {
+  //   console.log('Logout clicked');
+  // };
 
   const handleLogout = async () => {
     try {

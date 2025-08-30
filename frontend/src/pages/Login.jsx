@@ -6,7 +6,7 @@ const Login = () => {
   const navigate = useNavigate();
   // const { login, isAuthenticated, loading } = useAuth();
   const login = async () => ({ success: true }); // Mock login function
-  const isAuthenticated = false; // Mock isAuthenticated value
+  // const isAuthenticated = false; // Mock isAuthenticated value
   const loading = false; // Mock loading value
 
   const [formData, setFormData] = useState({
