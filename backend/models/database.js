@@ -120,15 +120,16 @@ async function initializeDatabase() {
     await pool.query(`
       CREATE TABLE IF NOT EXISTS expenses (
         id SERIAL PRIMARY KEY,
-        title VARCHAR(255) NOT NULL,
-        description TEXT,
+        description TEXT NOT NULL,
         amount DECIMAL(10, 2) NOT NULL,
         category VARCHAR(100),
-        receipt_url VARCHAR(500),
+        paid_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        split_with JSONB DEFAULT '[]',
         split_type VARCHAR(50) DEFAULT 'equal',
         custom_splits JSONB DEFAULT '{}',
-        created_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
         group_code VARCHAR(255) NOT NULL,
+        notes TEXT,
+        receipt_url VARCHAR(500),
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
       )

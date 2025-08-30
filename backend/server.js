@@ -123,7 +123,7 @@ console.log('🔗 Mounting API routes...');
 app.use('/api/auth', authRoutes);
 // Apply authenticateToken middleware to routes that require authentication
 app.use('/api/tasks', require('./middleware/auth'), taskRoutes);
-app.use('/api/expenses', require('./middleware/auth'), expenseRoutes);
+app.use('/api/expense', require('./middleware/auth'), expenseRoutes);
 app.use('/api/availability', require('./middleware/auth'), availabilityRoutes);
 app.use('/api/group', require('./middleware/auth'), groupRoutes);
 app.use('/api/notifications', require('./middleware/auth'), notificationRoutes);
@@ -266,6 +266,24 @@ async function initializeDatabase() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         group_code VARCHAR(10) NOT NULL
+      )
+    `);
+
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS expenses (
+        id SERIAL PRIMARY KEY,
+        description TEXT NOT NULL,
+        amount DECIMAL(10, 2) NOT NULL,
+        category VARCHAR(100),
+        paid_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        split_with JSONB DEFAULT '[]',
+        split_type VARCHAR(50) DEFAULT 'equal',
+        custom_splits JSONB DEFAULT '{}',
+        group_code VARCHAR(255) NOT NULL,
+        notes TEXT,
+        receipt_url VARCHAR(500),
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
       )
     `);
 
@@ -466,8 +484,8 @@ const queryWithRetry = async (text, params, retries = 3, delay = 2000) => {
 };
 
 // Make pool and query wrapper available globally (use with caution)
-// global.pool = pool;
-// global.queryWithRetry = queryWithRetry;
+global.pool = pool;
+global.queryWithRetry = queryWithRetry;
 
 // Test database connection with better error handling
 const testConnection = async (maxRetries = 3, initialDelay = 3000) => {

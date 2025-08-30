@@ -145,117 +145,81 @@ class Expense {
 
   static async getGroupBalances(groupCode) {
     try {
-      const expenses = await this.findByGroupCode(groupCode);
+      // Get all group members
+      const membersQuery = `SELECT id, name FROM users WHERE group_code = $1`;
+      const membersResult = await global.pool.query(membersQuery, [groupCode]);
+      const members = membersResult.rows;
+
+      // Get all expenses for the group
+      const expensesQuery = `
+        SELECT e.*, u.name as paid_by_name
+        FROM expenses e
+        LEFT JOIN users u ON e.paid_by = u.id
+        WHERE e.group_code = $1
+      `;
+      const expensesResult = await global.pool.query(expensesQuery, [groupCode]);
+      const expenses = expensesResult.rows;
+
+      // Calculate balances
       const balances = {};
 
-      // Initialize balances for all users in group
-      const usersQuery = 'SELECT id, name FROM users WHERE group_code = $1';
-      const usersResult = await global.pool.query(usersQuery, [groupCode]);
-
-      usersResult.rows.forEach(user => {
-        balances[user.id] = {
-          name: user.name,
+      // Initialize balances for all members
+      members.forEach(member => {
+        balances[member.id] = {
+          name: member.name,
           totalPaid: 0,
           totalOwes: 0,
           netBalance: 0
         };
       });
 
-      // Calculate balances from expenses
+      // Calculate what each person paid and owes
       expenses.forEach(expense => {
-        const amount = parseFloat(expense.amount);
         const paidBy = expense.paid_by;
-        const splitWith = expense.split_with;
-
-        if (!balances[paidBy]) return;
+        const amount = parseFloat(expense.amount);
+        const splitWith = JSON.parse(expense.split_with || '[]');
+        const splitType = expense.split_type || 'equal';
+        const customSplits = JSON.parse(expense.custom_splits || '{}');
 
         // Add to total paid
-        balances[paidBy].totalPaid += amount;
+        if (balances[paidBy]) {
+          balances[paidBy].totalPaid += amount;
+        }
 
-        // Calculate splits based on split type
-        if (expense.split_type === 'equal') {
-          // Always include the payer in equal splits
-          const allPeople = [paidBy, ...splitWith.filter(id => id !== paidBy)];
-          const splitAmount = amount / allPeople.length;
+        // Calculate who owes what
+        const participants = [paidBy, ...splitWith];
+        const uniqueParticipants = [...new Set(participants)];
 
-          // Everyone (including payer) owes their equal share
-          allPeople.forEach(userId => {
-            if (balances[userId]) {
-              balances[userId].totalOwes += splitAmount;
+        if (splitType === 'equal') {
+          const splitAmount = amount / uniqueParticipants.length;
+          uniqueParticipants.forEach(participantId => {
+            if (balances[participantId]) {
+              balances[participantId].totalOwes += splitAmount;
             }
           });
-        } else if (expense.split_type === 'percentage') {
-          const customSplits = expense.custom_splits;
-
-          // Calculate payer's share
-          const payerPercentage = customSplits[paidBy] || 0;
-          const payerAmount = (amount * payerPercentage) / 100;
-          balances[paidBy].totalOwes += payerAmount;
-
-          // Calculate others' shares
-          splitWith.forEach(userId => {
-            if (balances[userId] && customSplits[userId]) {
-              const userPercentage = customSplits[userId];
-              const userAmount = (amount * userPercentage) / 100;
-              balances[userId].totalOwes += userAmount;
+        } else if (splitType === 'exact') {
+          Object.entries(customSplits).forEach(([participantId, owedAmount]) => {
+            if (balances[participantId]) {
+              balances[participantId].totalOwes += parseFloat(owedAmount || 0);
             }
           });
-        } else if (expense.split_type === 'exact') {
-          const customSplits = expense.custom_splits;
-
-          // Calculate payer's share
-          const payerAmount = parseFloat(customSplits[paidBy]) || 0;
-          balances[paidBy].totalOwes += payerAmount;
-
-          // Calculate others' shares
-          splitWith.forEach(userId => {
-            if (balances[userId] && customSplits[userId]) {
-              const userAmount = parseFloat(customSplits[userId]) || 0;
-              balances[userId].totalOwes += userAmount;
-            }
-          });
-        } else if (expense.split_type === 'shares') {
-          const customSplits = expense.custom_splits;
-          let totalShares = 0;
-
-          // Calculate total shares for validation
-          Object.values(customSplits).forEach(share => {
-            totalShares += parseFloat(share) || 0;
-          });
-
-          if (totalShares === 0) {
-            console.warn(`Expense ${expense.id}: No shares defined for 'shares' split type. Skipping.`);
-            return;
-          }
-
-          // Calculate payer's share
-          const payerShare = customSplits[paidBy] || 0;
-          const payerAmount = (amount * parseFloat(payerShare)) / totalShares;
-          if (!isNaN(payerAmount) && balances[paidBy]) {
-            balances[paidBy].totalOwes += payerAmount;
-          }
-
-          // Calculate others' shares
-          splitWith.forEach(userId => {
-            if (balances[userId]) {
-              const userShare = customSplits[userId] || 0;
-              const userAmount = (amount * parseFloat(userShare)) / totalShares;
-              if (!isNaN(userAmount)) {
-                balances[userId].totalOwes += userAmount;
-              }
+        } else if (splitType === 'percentage') {
+          Object.entries(customSplits).forEach(([participantId, percentage]) => {
+            if (balances[participantId]) {
+              balances[participantId].totalOwes += (amount * parseFloat(percentage || 0)) / 100;
             }
           });
         }
       });
 
-      // Calculate net balances
+      // Calculate net balance (what they paid minus what they owe)
       Object.keys(balances).forEach(userId => {
         balances[userId].netBalance = balances[userId].totalPaid - balances[userId].totalOwes;
       });
 
       return balances;
     } catch (error) {
-      console.error('Error in Expense.getGroupBalances:', error);
+      console.error('Error calculating group balances:', error);
       throw error;
     }
   }
