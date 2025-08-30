@@ -1,10 +1,34 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 
 const Login = () => {
   const navigate = useNavigate();
-  const login = async () => ({ success: true }); // Mock login function
-  const loading = false; // Mock loading value
+  const [loading, setLoading] = useState(false);
+
+  const login = async (email, password) => {
+    try {
+      const response = await axios.post('/api/auth/login', {
+        email,
+        password
+      });
+
+      if (response.data.success) {
+        // Store the token in localStorage
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('user', JSON.stringify(response.data.user));
+        return { success: true };
+      } else {
+        return { success: false, message: response.data.message };
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      return { 
+        success: false, 
+        message: error.response?.data?.message || 'Login failed. Please try again.' 
+      };
+    }
+  };
 
   const [formData, setFormData] = useState({
     email: '',
@@ -30,6 +54,7 @@ const Login = () => {
       return;
     }
 
+    setLoading(true);
     try {
       console.log('🔐 Attempting login...');
       const result = await login(formData.email, formData.password);
@@ -44,6 +69,8 @@ const Login = () => {
     } catch (err) {
       console.error('❌ Login error:', err);
       setError('An unexpected error occurred');
+    } finally {
+      setLoading(false);
     }
   };
 
