@@ -179,8 +179,10 @@ const ChatSystem = ({ isOpen, onClose }) => {
   };
 
   const connectWebSocket = () => {
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const wsUrl = `${protocol}//${window.location.host}`;
+    // Use the backend URL for WebSocket connection
+    const wsUrl = process.env.NODE_ENV === 'production' 
+      ? `wss://${window.location.host}`
+      : 'ws://0.0.0.0:5000';
 
     try {
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
