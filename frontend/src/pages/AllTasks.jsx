@@ -1,22 +1,21 @@
-
 import React from 'react';
-import { useAuth } from '../contexts/AuthContext';
+// import { useAuth } from '../contexts/AuthContext';
 
 const AllTasks = () => {
-  const { isAuthenticated } = useAuth();
+  // const { isAuthenticated } = useAuth();
 
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-white text-xl mb-4">Please log in to view tasks</div>
-          <a href="/login" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-            Go to Login
-          </a>
-        </div>
-      </div>
-    );
-  }
+  // if (!isAuthenticated) {
+  //   return (
+  //     <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+  //       <div className="text-center">
+  //         <div className="text-white text-xl mb-4">Please log in to view tasks</div>
+  //         <a href="/login" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+  //           Go to Login
+  //         </a>
+  //       </div>
+  //     </div>
+  //   );
+  // }
 
   return (
     <div className="min-h-screen bg-gray-900 p-6">
@@ -32,8 +31,8 @@ const AllTasks = () => {
           <p className="text-gray-300 mb-6">
             Start by creating your first task to organize your group's activities.
           </p>
-          <a 
-            href="/create-task" 
+          <a
+            href="/create-task"
             className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition-colors"
           >
             Create First Task
