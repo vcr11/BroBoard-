@@ -4,9 +4,30 @@ import api, { setAuthToken, clearAuthToken, getAuthToken } from '../api/api';
 
 console.log('AuthContext module loaded');
 
+// Ensure React is properly loaded before creating context
+if (typeof React === 'undefined' || !React.createContext) {
+  console.error('React is not properly loaded in AuthContext');
+  throw new Error('React is not available');
+}
+
 const AuthContext = createContext(null);
 
 export const useAuth = () => {
+  // Safety check for React hooks
+  if (typeof React === 'undefined' || !React.useContext) {
+    console.error('React.useContext is not available');
+    return {
+      user: null,
+      token: null,
+      login: async () => ({ success: false, message: 'React not loaded' }),
+      logout: () => {},
+      register: async () => ({ success: false, message: 'React not loaded' }),
+      loading: false,
+      isAuthenticated: false,
+      clearAuthData: () => {}
+    };
+  }
+
   const context = useContext(AuthContext);
   if (!context) {
     console.error('useAuth must be used within an AuthProvider');
