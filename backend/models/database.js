@@ -109,10 +109,16 @@ async function initializeDatabase() {
         status VARCHAR(20) DEFAULT 'pending',
         due_date DATE,
         group_code VARCHAR(255) NOT NULL,
+        category VARCHAR(100) DEFAULT 'general',
         completed_at TIMESTAMP,
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
       )
+    `);
+
+    // Add category column if it doesn't exist (for existing tables)
+    await pool.query(`
+      ALTER TABLE tasks ADD COLUMN IF NOT EXISTS category VARCHAR(100) DEFAULT 'general'
     `);
     console.log('✅ Tasks table created or already exists');
 

@@ -9,7 +9,8 @@ class Task {
         priority = 'medium',
         status = 'pending',
         dueDate,
-        groupCode
+        groupCode,
+        category = 'general'
       } = taskData;
 
       console.log('📝 Task.create called with data:', taskData);
@@ -30,17 +31,23 @@ class Task {
           status VARCHAR(20) DEFAULT 'pending',
           due_date DATE,
           group_code VARCHAR(255) NOT NULL,
+          category VARCHAR(100) DEFAULT 'general',
           completed_at TIMESTAMP,
           created_at TIMESTAMP DEFAULT NOW(),
           updated_at TIMESTAMP DEFAULT NOW()
         )
       `);
 
+      // Add category column if it doesn't exist (for existing tables)
+      await global.pool.query(`
+        ALTER TABLE tasks ADD COLUMN IF NOT EXISTS category VARCHAR(100) DEFAULT 'general'
+      `);
+
       const query = `
         INSERT INTO tasks (
-          title, description, assigned_to, created_by, priority, status, due_date, group_code, created_at, updated_at
+          title, description, assigned_to, created_by, priority, status, due_date, group_code, category, created_at, updated_at
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
         RETURNING *
       `;
 
@@ -52,7 +59,8 @@ class Task {
         priority,
         status,
         dueDate || null,
-        groupCode
+        groupCode,
+        category
       ];
 
       console.log('🔍 Executing query with values:', values);
