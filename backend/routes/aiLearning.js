@@ -36,6 +36,46 @@ router.post('/store', protect, async (req, res) => {
   }
 });
 
+// Generate real LLM response using OpenAI
+router.post('/generate-llm-response', protect, async (req, res) => {
+  try {
+    const { userInput, context, conversationHistory } = req.body;
+    const user = req.user;
+
+    // Get user's learning data for personalization
+    const learningData = await AILearningService.getUserLearningData(user.id);
+
+    // Use the real OpenAI service
+    const response = await OpenAIService.generatePersonalizedResponse(
+      user.id,
+      userInput,
+      {
+        user: { name: user.name, id: user.id },
+        recentActivity: context,
+        conversationHistory
+      },
+      learningData
+    );
+
+    // Store learning points from this interaction
+    if (response.learningPoints && response.learningPoints.length > 0) {
+      await AILearningService.storeLearningPoint(user.id, response.learningPoints[0]);
+    }
+
+    res.json({
+      success: true,
+      data: response
+    });
+
+  } catch (error) {
+    console.error('LLM generation error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate AI response'
+    });
+  }
+});
+
 // Generate personalized AI response (this might be the old mocked one, to be replaced by LLM)
 router.post('/generate-response', protect, async (req, res) => {
   try {

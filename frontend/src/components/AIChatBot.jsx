@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,7 +9,26 @@ const AdvancedAIChatBot = () => {
   const [messages, setMessages] = useState([]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
-  const [conversationContext, setConversationContext] = useState({});
+  const [conversationContext, setConversationContext] = useState({
+    conversationLength: 0,
+    userPreferences: {
+      preferredResponseStyle: 'detailed',
+      interests: ['task_management', 'productivity'],
+      communicationTone: 'friendly',
+      learningStyle: 'adaptive',
+      personalityTraits: ['analytical', 'goal_oriented']
+    },
+    lastInteraction: null,
+    sessionStartTime: new Date().toISOString(),
+    learningHistory: [],
+    emotionalState: {
+      stress: 0,
+      enthusiasm: 0.5,
+      satisfaction: 0.5,
+      engagement: 0.8
+    },
+    adaptationLevel: 1
+  });
   const [learningMode, setLearningMode] = useState(true);
   const [aiPersonality, setAiPersonality] = useState('adaptive');
   const messagesEndRef = useRef(null);
@@ -25,7 +43,7 @@ const AdvancedAIChatBot = () => {
   const initializeConversation = async () => {
     const userContext = await loadUserContext();
     const aiGreeting = generateContextualGreeting(userContext);
-    
+
     setMessages([{
       type: 'ai',
       content: aiGreeting,
@@ -38,7 +56,7 @@ const AdvancedAIChatBot = () => {
   const loadUserContext = async () => {
     try {
       const token = localStorage.getItem('token');
-      
+
       // Fetch comprehensive user data for context
       const [tasksRes, expensesRes, analyticsRes] = await Promise.all([
         fetch(`${config.API_BASE_URL}/tasks`, {
@@ -82,7 +100,7 @@ const AdvancedAIChatBot = () => {
 
   const generateContextualGreeting = (context) => {
     const hour = new Date().getHours();
-    const timeGreeting = 
+    const timeGreeting =
       hour < 12 ? 'Good morning' :
       hour < 17 ? 'Good afternoon' :
       hour < 21 ? 'Good evening' : 'Good night';
@@ -92,11 +110,11 @@ const AdvancedAIChatBot = () => {
     const recentExpenses = context.recentActivity.expenses?.length || 0;
 
     let greeting = `${timeGreeting}, ${userName}! 🤖✨\n\n`;
-    
+
     if (pendingTasks > 0) {
       greeting += `I notice you have ${pendingTasks} pending tasks. Would you like me to help prioritize them or suggest optimal assignments?\n\n`;
     }
-    
+
     if (recentExpenses > 0) {
       greeting += `I've been analyzing your recent expenses and can provide insights on spending patterns.\n\n`;
     }
@@ -106,61 +124,108 @@ const AdvancedAIChatBot = () => {
     return greeting;
   };
 
-  const handleSend = async () => {
+  const handleSendMessage = async () => {
     if (!inputValue.trim()) return;
 
     const userMessage = {
-      type: 'user',
-      content: inputValue,
-      timestamp: new Date(),
-      context: conversationContext
+      id: Date.now(),
+      text: inputValue,
+      sender: 'user',
+      timestamp: new Date().toLocaleTimeString(),
+      confidence: null
     };
 
     setMessages(prev => [...prev, userMessage]);
-    const currentInput = inputValue;
     setInputValue('');
     setIsTyping(true);
 
     try {
-      const aiResponse = await generateLLMResponse(currentInput, conversationContext);
-      
-      setMessages(prev => [...prev, {
-        type: 'ai',
-        content: aiResponse.content,
-        timestamp: new Date(),
-        context: aiResponse.context,
-        confidence: aiResponse.confidence,
-        learningPoints: aiResponse.learningPoints
-      }]);
+      // Enhanced context for better AI responses
+      const context = {
+        tasks: mockTasks,
+        completedTasks: mockCompletedTasks,
+        recentExpenses: mockExpenses,
+        userPreferences: conversationContext.userPreferences,
+        conversationLength: messages.length,
+        lastInteraction: conversationContext.lastInteraction
+      };
 
-      // Update conversation context with new learning
+      // Analyze emotional context
+      const emotionalContext = await analyzeEmotionalContext(inputValue);
+
+      // Generate response using real LLM
+      const llmResponse = await generateLLMResponse(inputValue, context);
+
+      // Update conversation context with learning
       setConversationContext(prev => ({
         ...prev,
-        ...aiResponse.updatedContext,
-        conversationLength: (prev.conversationLength || 0) + 1
+        conversationLength: prev.conversationLength + 1,
+        lastInteraction: new Date().toISOString(),
+        userPreferences: updateUserPreferences(prev.userPreferences, llmResponse.intent, inputValue),
+        emotionalState: emotionalContext,
+        learningHistory: [...(prev.learningHistory || []), {
+          input: inputValue,
+          intent: llmResponse.intent,
+          sentiment: emotionalContext,
+          timestamp: new Date().toISOString()
+        }].slice(-20) // Keep last 20 interactions
       }));
 
-      // Store learning for future improvements
-      if (learningMode && aiResponse.learningPoints) {
-        await storeLearningData(aiResponse.learningPoints);
-      }
+      // Simulate realistic typing delay based on response length
+      const typingDelay = Math.min(3000, Math.max(1000, llmResponse.content.length * 20));
+
+      setTimeout(() => {
+        setIsTyping(false);
+        const aiMessage = {
+          id: Date.now() + 1,
+          text: llmResponse.content,
+          sender: 'ai',
+          timestamp: new Date().toLocaleTimeString(),
+          confidence: llmResponse.confidence,
+          intent: llmResponse.intent,
+          suggestions: llmResponse.suggestions,
+          isSystemMessage: false,
+          learningInsights: llmResponse.learningPoints || []
+        };
+        setMessages(prev => [...prev, aiMessage]);
+
+        // Show learning indication occasionally
+        if (Math.random() > 0.7 && llmResponse.learningPoints?.length > 0) {
+          setTimeout(() => {
+            setMessages(prev => [...prev, {
+              id: Date.now() + 2,
+              text: `💡 I'm learning from our conversation! I noticed you prefer ${llmResponse.learningPoints[0].type.replace('_', ' ')} discussions. This helps me understand you better.`,
+              sender: 'ai',
+              timestamp: new Date().toLocaleTimeString(),
+              confidence: 0.9,
+              isSystemMessage: true,
+              isLearningMessage: true
+            }]);
+          }, 2000);
+        }
+      }, typingDelay);
 
     } catch (error) {
-      console.error('Error generating AI response:', error);
-      setMessages(prev => [...prev, {
-        type: 'ai',
-        content: 'I apologize, but I encountered an issue processing your request. Let me try a different approach to help you.',
-        timestamp: new Date(),
-        isError: true
-      }]);
-    } finally {
       setIsTyping(false);
+      console.error('Error sending message:', error);
+
+      // Show fallback message
+      setTimeout(() => {
+        setMessages(prev => [...prev, {
+          id: Date.now() + 1,
+          text: "I apologize, but I'm experiencing some technical difficulties. Let me try to help you anyway! Could you rephrase your question?",
+          sender: 'ai',
+          timestamp: new Date().toLocaleTimeString(),
+          confidence: 0.5,
+          isSystemMessage: true
+        }]);
+      }, 1000);
     }
   };
 
   const generateLLMResponse = async (userInput, context) => {
     const token = localStorage.getItem('token');
-    
+
     try {
       // Call the real OpenAI service through our backend
       const response = await fetch(`${config.API_BASE_URL}/ai-learning/generate-llm-response`, {
@@ -184,7 +249,7 @@ const AdvancedAIChatBot = () => {
       return data.data;
     } catch (error) {
       console.error('Error calling OpenAI service:', error);
-      
+
       // Fallback to mock response if API fails
       return {
         content: "I apologize, but I'm having trouble connecting to my AI service right now. Let me try to help you with a simpler response based on your request.",
@@ -198,7 +263,7 @@ const AdvancedAIChatBot = () => {
 
   const analyzeUserIntent = (input) => {
     const lowerInput = input.toLowerCase();
-    
+
     if (lowerInput.includes('task') || lowerInput.includes('todo') || lowerInput.includes('assign')) {
       return 'task_management';
     }
@@ -214,13 +279,13 @@ const AdvancedAIChatBot = () => {
     if (lowerInput.includes('conflict') || lowerInput.includes('problem') || lowerInput.includes('issue')) {
       return 'conflict_resolution';
     }
-    
+
     return 'general_assistance';
   };
 
   const loadRelevantData = async (intent, token) => {
     const data = {};
-    
+
     try {
       switch (intent) {
         case 'task_management':
@@ -232,7 +297,7 @@ const AdvancedAIChatBot = () => {
             data.tasks = tasksData.tasks || [];
           }
           break;
-          
+
         case 'expense_analysis':
           const expensesRes = await fetch(`${config.API_BASE_URL}/expenses`, {
             headers: { 'Authorization': `Bearer ${token}` }
@@ -242,7 +307,7 @@ const AdvancedAIChatBot = () => {
             data.expenses = expensesData.expenses || [];
           }
           break;
-          
+
         case 'predictive_analysis':
           const analyticsRes = await fetch(`${config.API_BASE_URL}/ai-analytics/comprehensive/month`, {
             headers: { 'Authorization': `Bearer ${token}` }
@@ -256,7 +321,7 @@ const AdvancedAIChatBot = () => {
     } catch (error) {
       console.error('Error loading relevant data:', error);
     }
-    
+
     return data;
   };
 
@@ -325,15 +390,15 @@ const AdvancedAIChatBot = () => {
   const generateTaskManagementResponse = async (input, tasks, context) => {
     const pendingTasks = tasks?.filter(t => t.status === 'pending') || [];
     const completedTasks = tasks?.filter(t => t.status === 'completed') || [];
-    
+
     // Analyze emotional context and user patterns
     const emotionalContext = await analyzeEmotionalContext(input);
     const userPatterns = context.userPreferences || {};
-    
+
     if (input.toLowerCase().includes('assign') || input.toLowerCase().includes('who should')) {
       if (pendingTasks.length > 0) {
         const taskToAssign = pendingTasks[0];
-        
+
         // Generate empathetic response based on emotional state
         let response = '';
         if (emotionalContext.stress > 0.6) {
@@ -341,35 +406,35 @@ const AdvancedAIChatBot = () => {
         } else if (emotionalContext.enthusiasm > 0.7) {
           response += `I love your proactive approach to task management! Let's channel that energy efficiently.\n\n`;
         }
-        
+
         response += `🎯 **Smart Assignment for "${taskToAssign.title}"**\n\n`;
-        
+
         // Personalized recommendation based on learning
         if (userPatterns.prefers_detailed_analysis) {
           response += `**Detailed Analysis:** I've analyzed workload patterns, skill matches, and availability windows. `;
         } else {
           response += `**Quick Recommendation:** `;
         }
-        
+
         response += `Based on my understanding of your household dynamics, I suggest assigning this to the member with optimal capacity and skills.\n\n`;
-        
+
         // Adaptive follow-up based on user's typical preference
         if (userPatterns.likes_step_by_step) {
           response += `**Next Steps:**\n• Run optimization algorithm\n• Consider member preferences\n• Schedule optimal timing\n\nShould I proceed with step 1?`;
         } else {
           response += `Would you like me to go ahead and run the full optimization analysis?`;
         }
-        
+
         return response;
       }
-      
+
       // Proactive suggestion when no pending tasks
       const timeOfDay = new Date().getHours();
       let greeting = timeOfDay < 12 ? "Good morning!" : timeOfDay < 17 ? "Good afternoon!" : "Good evening!";
-      
+
       return `${greeting} 📋 I notice you're thinking about task assignments but don't have any pending tasks. Based on your household patterns, this might be a perfect time to:\n\n• Plan tomorrow's workflow\n• Set up automated assignment rules\n• Review what's working well\n\nWhat sounds most helpful right now?`;
     }
-    
+
     if (input.toLowerCase().includes('efficiency') || input.toLowerCase().includes('optimize')) {
       const completionRate = tasks.length > 0 ? (completedTasks.length / tasks.length * 100).toFixed(1) : 0;
       return `📊 **Task Efficiency Analysis**\n\nCurrent completion rate: **${completionRate}%**\n\n**AI Insights:**\n• Your household shows strong collaboration patterns\n• Peak productivity time: ${getPeakProductivityTime(tasks)}\n• Most efficient categories: ${getMostEfficientCategories(tasks)}\n\n**Learning Observation:** I've noticed your team works best with clear deadlines. Should I suggest implementing smart deadline recommendations?`;
@@ -385,7 +450,7 @@ const AdvancedAIChatBot = () => {
     if (input.toLowerCase().includes('pattern') || input.toLowerCase().includes('trend')) {
       const categories = categorizeExpenses(expenses);
       const topCategory = Object.keys(categories).reduce((a, b) => categories[a] > categories[b] ? a : b, 'general');
-      
+
       return `💡 **Expense Pattern Learning**\n\n**Current Insights:**\n• Total spending: $${totalSpent.toFixed(2)}\n• Average per transaction: $${avgExpense}\n• Top category: ${topCategory} ($${categories[topCategory]?.toFixed(2)})\n\n**AI Learning Progress:**\n• I'm identifying your spending cycles and seasonal patterns\n• Detecting anomalies and suggesting optimizations\n• Building predictive models for budget planning\n\n**Adaptive Insight:** Based on ${expenses?.length || 0} transactions, I'm learning that your household prioritizes ${topCategory}. Should I create automated alerts for this category?`;
     }
 
@@ -411,12 +476,12 @@ const AdvancedAIChatBot = () => {
   const generateGeneralResponse = async (input, context) => {
     const responses = [
       `🤖 **Evolving AI Assistant**\n\nI'm constantly learning from our interactions! Based on our conversation history, I understand you prefer ${getPreferredCommunicationStyle(context)} communication style.\n\n**My Current Knowledge About Your Household:**\n• Primary optimization goals\n• Communication preferences\n• Productivity patterns\n• Decision-making style\n\nHow can I apply my growing understanding to help you today?`,
-      
+
       `✨ **Adaptive Intelligence**\n\nEach conversation makes me smarter about your household! I'm currently:\n\n• Learning your terminology and preferences\n• Adapting my analysis style to your needs\n• Building predictive models specific to your patterns\n• Evolving my recommendation algorithms\n\n**Personalization Level:** ${getPersonalizationLevel(context)}%\n\nWhat would you like to explore together?`,
-      
+
       `🧠 **Conversational Learning AI**\n\nI'm not just a chatbot - I'm your household's evolving intelligence! My understanding deepens through:\n\n• Pattern recognition in your daily interactions\n• Preference learning from your feedback\n• Contextual awareness of your household dynamics\n• Predictive modeling of your needs\n\n**Today's Learning Goal:** Better understand your optimization priorities. What matters most to your household right now?`
     ];
-    
+
     return responses[Math.floor(Math.random() * responses.length)];
   };
 
@@ -432,9 +497,9 @@ const AdvancedAIChatBot = () => {
 
   const identifySpendingPersonality = (expenses) => {
     if (!expenses || expenses.length === 0) return 'Conservative';
-    
+
     const avgAmount = expenses.reduce((sum, exp) => sum + parseFloat(exp.amount || 0), 0) / expenses.length;
-    
+
     if (avgAmount > 50) return 'Strategic Spender';
     if (avgAmount > 25) return 'Balanced Budgeter';
     return 'Mindful Saver';
@@ -442,10 +507,10 @@ const AdvancedAIChatBot = () => {
 
   const identifyOptimizations = (expenses) => {
     if (!expenses || expenses.length === 0) return 'Data collection in progress';
-    
+
     const categories = categorizeExpenses(expenses);
     const topCategory = Object.keys(categories).reduce((a, b) => categories[a] > categories[b] ? a : b, 'general');
-    
+
     return `Focus on ${topCategory} category optimization`;
   };
 
@@ -455,11 +520,11 @@ const AdvancedAIChatBot = () => {
 
   const identifySpendingRisks = (expenses) => {
     if (!expenses || expenses.length === 0) return 'None detected';
-    
+
     const amounts = expenses.map(exp => parseFloat(exp.amount || 0));
     const maxAmount = Math.max(...amounts);
     const avgAmount = amounts.reduce((a, b) => a + b, 0) / amounts.length;
-    
+
     if (maxAmount > avgAmount * 3) return 'Large transaction variance';
     return 'Low risk profile';
   };
@@ -477,11 +542,11 @@ const AdvancedAIChatBot = () => {
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     tomorrow.setHours(9, 0, 0, 0);
-    return tomorrow.toLocaleString('en-US', { 
-      weekday: 'short', 
-      hour: 'numeric', 
+    return tomorrow.toLocaleString('en-US', {
+      weekday: 'short',
+      hour: 'numeric',
       minute: '2-digit',
-      hour12: true 
+      hour12: true
     });
   };
 
@@ -575,7 +640,7 @@ const AdvancedAIChatBot = () => {
     try {
       const message = messages[messageIndex];
       const token = localStorage.getItem('token');
-      
+
       await fetch(`${config.API_BASE_URL}/ai-learning/feedback`, {
         method: 'POST',
         headers: {
@@ -603,7 +668,7 @@ const AdvancedAIChatBot = () => {
       setTimeout(() => {
         setMessages(prev => [...prev, {
           type: 'ai',
-          content: rating >= 4 ? 
+          content: rating >= 4 ?
             "Thanks for the feedback! 😊 I'm learning from every interaction to serve you better." :
             "Thanks for the feedback. I'll work on improving my responses for you! 💪",
           timestamp: new Date(),
@@ -688,10 +753,10 @@ const AdvancedAIChatBot = () => {
                   </div>
                 </div>
               </div>
-              
+
               {/* Learning Progress Indicator */}
               <div className="mt-3 bg-white/10 rounded-full h-2">
-                <motion.div 
+                <motion.div
                   className="bg-gradient-to-r from-green-400 to-blue-400 h-2 rounded-full"
                   initial={{ width: 0 }}
                   animate={{ width: `${getPersonalizationLevel(conversationContext)}%` }}
@@ -699,7 +764,7 @@ const AdvancedAIChatBot = () => {
                 />
               </div>
               <p className="text-xs text-purple-100 mt-1">
-                Personalization: {getPersonalizationLevel(conversationContext)}% • 
+                Personalization: {getPersonalizationLevel(conversationContext)}% •
                 Conversations: {conversationContext.conversationLength || 0}
               </p>
             </div>
@@ -712,16 +777,22 @@ const AdvancedAIChatBot = () => {
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.1 }}
-                  className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+                  className={`flex ${message.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                 >
                   <div className={`max-w-[85%] p-3 rounded-2xl ${
-                    message.type === 'user'
+                    message.sender === 'user'
                       ? 'bg-gradient-to-r from-blue-500 to-indigo-600 text-white'
-                      : 'bg-gradient-to-r from-gray-50 to-gray-100 text-gray-800 border border-gray-200'
+                      : message.isSystemMessage
+                        ? message.isLearningMessage
+                          ? 'bg-gradient-to-br from-green-500 to-emerald-600 text-white'
+                          : 'bg-gradient-to-r from-gray-50 to-gray-100 text-gray-800 border border-gray-200'
+                        : 'bg-gradient-to-r from-gray-50 to-gray-100 text-gray-800 border border-gray-200'
                   }`}>
-                    {message.type === 'ai' && (
+                    {message.sender === 'ai' && (
                       <div className="flex items-center space-x-2 mb-2">
-                        <span className="text-lg">🤖</span>
+                        <span className="text-lg">
+                          {message.isLearningMessage ? '🧠' : '🤖'}
+                        </span>
                         <span className="text-xs font-semibold text-purple-600">
                           {message.confidence && `${(message.confidence * 100).toFixed(0)}% confident`}
                         </span>
@@ -732,10 +803,10 @@ const AdvancedAIChatBot = () => {
                         )}
                       </div>
                     )}
-                    <div className="text-sm whitespace-pre-line">{message.content}</div>
-                    
+                    <div className="text-sm whitespace-pre-line">{message.text}</div>
+
                     {/* AI Response Feedback */}
-                    {message.type === 'ai' && !message.feedbackGiven && (
+                    {message.sender === 'ai' && !message.feedbackGiven && (
                       <div className="flex items-center space-x-2 mt-3 pt-2 border-t border-gray-200">
                         <span className="text-xs text-gray-500">Was this helpful?</span>
                         <button
@@ -752,9 +823,9 @@ const AdvancedAIChatBot = () => {
                         </button>
                       </div>
                     )}
-                    
+
                     {/* Follow-up suggestions */}
-                    {message.type === 'ai' && message.suggestions && message.suggestions.length > 0 && (
+                    {message.sender === 'ai' && message.suggestions && message.suggestions.length > 0 && (
                       <div className="mt-3 pt-2 border-t border-gray-200">
                         <div className="text-xs text-gray-500 mb-2">Try asking:</div>
                         <div className="space-y-1">
@@ -770,9 +841,9 @@ const AdvancedAIChatBot = () => {
                         </div>
                       </div>
                     )}
-                    
+
                     <div className="text-xs opacity-70 mt-2">
-                      {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      {message.timestamp}
                       {message.tokensUsed && (
                         <span className="ml-2 text-gray-400">
                           ({message.tokensUsed} tokens)
@@ -830,7 +901,7 @@ const AdvancedAIChatBot = () => {
                     type="text"
                     value={inputValue}
                     onChange={(e) => setInputValue(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                    onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
                     placeholder="Ask me anything... I'm learning from every conversation!"
                     className="w-full px-4 py-3 border border-gray-300 rounded-2xl focus:outline-none focus:ring-2 focus:ring-purple-500/30 focus:border-purple-400 text-sm bg-white/90 backdrop-blur-sm placeholder-gray-500"
                   />
@@ -841,14 +912,14 @@ const AdvancedAIChatBot = () => {
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  onClick={handleSend}
+                  onClick={handleSendMessage}
                   disabled={!inputValue.trim() || isTyping}
                   className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:from-gray-400 disabled:to-gray-500 text-white px-6 py-3 rounded-2xl transition-all duration-300 text-sm font-semibold shadow-lg disabled:cursor-not-allowed"
                 >
                   Send
                 </motion.button>
               </div>
-              
+
               {/* Learning Mode Indicator */}
               <div className="flex items-center justify-between mt-2">
                 <div className="flex items-center space-x-2">
