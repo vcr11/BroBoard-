@@ -1,8 +1,8 @@
-
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import AIHelper from '../utils/aiHelper';
+import config from '../config'; // Assuming config file is available
 
 const AIInsights = () => {
   const { user, isAuthenticated } = useAuth();
@@ -12,6 +12,22 @@ const AIInsights = () => {
   const [analyticsData, setAnalyticsData] = useState(null);
   const [predictions, setPredictions] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  const [insights, setInsights] = useState({
+    harmonyScore: { overall: 0 },
+    taskIntelligence: { completion: 0, weekly: 0 },
+    spendingIntelligence: { total: 0, average: 0, categories: {} },
+    predictions: {},
+    insights: [],
+    aiLearning: {
+      personalizationLevel: 0,
+      totalInteractions: 0,
+      qualityScore: 0,
+      learnedPreferences: {},
+      adaptations: []
+    }
+  });
+
 
   useEffect(() => {
     if (isAuthenticated && user) {
@@ -25,19 +41,37 @@ const AIInsights = () => {
       setError('');
 
       // Fetch real data from multiple sources
-      const [insights, predictiveData, taskSuggestions] = await Promise.all([
+      const [insightsData, predictiveData, taskSuggestions] = await Promise.all([
         AIHelper.getRealtimeInsights(),
         AIHelper.getPredictiveAnalytics('month'),
         AIHelper.getTaskSuggestions(user?.id, { area: 'general' })
       ]);
 
-      if (insights) {
-        setAnalyticsData(insights);
+      if (insightsData) {
+        setAnalyticsData(insightsData);
       }
 
       if (predictiveData) {
         setPredictions(predictiveData);
       }
+
+      // Fetch AI learning insights
+      const token = localStorage.getItem('token');
+      const learningResponse = await fetch(`${config.API_BASE_URL}/ai-learning/insights`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (learningResponse.ok) {
+        const learningData = await learningResponse.json();
+        setInsights(prev => ({
+          ...prev,
+          aiLearning: learningData.data
+        }));
+      } else {
+        // Handle error if learning data fetch fails, but don't block other data
+        console.error('Failed to fetch AI learning insights:', learningResponse.statusText);
+      }
+
 
     } catch (error) {
       console.error('Error fetching AI insights:', error);
@@ -157,7 +191,7 @@ const AIInsights = () => {
                 <p className="text-gray-300 text-lg">Harness the power of artificial intelligence for your household</p>
               </div>
             </div>
-            
+
             <div className="flex items-center space-x-3">
               <div className="text-right">
                 <p className="text-gray-300 text-sm">Last Updated</p>
@@ -275,7 +309,7 @@ const AIInsights = () => {
                   <span>🧠</span>
                   <span>Smart Insights</span>
                 </h3>
-                
+
                 <div className="space-y-4">
                   {analyticsData?.insights?.length > 0 ? (
                     analyticsData.insights.map((insight, index) => (
@@ -298,7 +332,7 @@ const AIInsights = () => {
                   <span>⚡</span>
                   <span>Quick Actions</span>
                 </h3>
-                
+
                 <div className="space-y-4">
                   <ActionButton
                     icon="🎯"
@@ -343,7 +377,7 @@ const AIInsights = () => {
               className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
             >
               <h3 className="text-xl font-bold text-white mb-4">🎯 AI Task Intelligence</h3>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <h4 className="text-lg font-semibold text-blue-300">Performance Metrics</h4>
@@ -360,7 +394,7 @@ const AIInsights = () => {
                     </p>
                   </div>
                 </div>
-                
+
                 <div className="space-y-4">
                   <h4 className="text-lg font-semibold text-purple-300">AI Recommendations</h4>
                   <div className="space-y-3">
@@ -385,7 +419,7 @@ const AIInsights = () => {
               className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
             >
               <h3 className="text-xl font-bold text-white mb-4">💰 AI Expense Intelligence</h3>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
                   <h4 className="text-lg font-semibold text-purple-300">Spending Patterns</h4>
@@ -402,7 +436,7 @@ const AIInsights = () => {
                     </p>
                   </div>
                 </div>
-                
+
                 <div className="space-y-4">
                   <h4 className="text-lg font-semibold text-blue-300">Smart Optimizations</h4>
                   <div className="space-y-3">
@@ -427,7 +461,7 @@ const AIInsights = () => {
               className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
             >
               <h3 className="text-xl font-bold text-white mb-4">🔮 Predictive Analytics</h3>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-blue-400">
@@ -448,7 +482,7 @@ const AIInsights = () => {
                   <div className="text-sm text-gray-400">Confidence Level</div>
                 </div>
               </div>
-              
+
               <div className="mt-6">
                 <h4 className="text-lg font-semibold text-purple-300 mb-4">🤖 AI Insights</h4>
                 {predictions?.insights?.map((insight, index) => (
@@ -474,7 +508,7 @@ const AIInsights = () => {
               className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
             >
               <h3 className="text-xl font-bold text-white mb-4">⚡ Smart Automation</h3>
-              
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                   <h4 className="text-lg font-semibold text-yellow-300 mb-4">Available Automations</h4>
@@ -495,7 +529,7 @@ const AIInsights = () => {
                     </div>
                   </div>
                 </div>
-                
+
                 <div>
                   <h4 className="text-lg font-semibold text-green-300 mb-4">Active Automations</h4>
                   <div className="space-y-3">
@@ -505,6 +539,154 @@ const AIInsights = () => {
                         <span className="text-green-400 text-sm">Active</span>
                       </div>
                       <p className="text-gray-300 text-sm">AI-powered notification timing based on your activity patterns</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+
+          {activeTab === 'learning' && (
+            <motion.div
+              key="learning"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20"
+            >
+              <h2 className="text-2xl font-bold text-gray-800 mb-6">🧠 AI Learning & Evolution</h2>
+
+              {/* Learning Progress Overview */}
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-6 rounded-2xl border border-blue-200">
+                <h3 className="text-lg font-semibold text-blue-800 mb-4 flex items-center">
+                  <span className="mr-2">📊</span>
+                  Learning Progress
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-blue-600">
+                      {insights.aiLearning.personalizationLevel}%
+                    </div>
+                    <div className="text-sm text-blue-700">Personalization</div>
+                    <div className="mt-2 bg-blue-200 rounded-full h-2">
+                      <div
+                        className="bg-blue-600 h-2 rounded-full transition-all duration-1000"
+                        style={{ width: `${insights.aiLearning.personalizationLevel}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-indigo-600">
+                      {insights.aiLearning.totalInteractions}
+                    </div>
+                    <div className="text-sm text-indigo-700">Conversations</div>
+                    <div className="text-xs text-indigo-600 mt-1">Learning from each interaction</div>
+                  </div>
+
+                  <div className="text-center">
+                    <div className="text-3xl font-bold text-purple-600">
+                      {(insights.aiLearning.qualityScore * 20).toFixed(1)}/10
+                    </div>
+                    <div className="text-sm text-purple-700">Quality Score</div>
+                    <div className="text-xs text-purple-600 mt-1">Based on user feedback</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Learned Preferences */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-lg">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <span className="mr-2">🎯</span>
+                    Learned Preferences
+                  </h3>
+                  <div className="space-y-3">
+                    {Object.entries(insights.aiLearning.learnedPreferences).map(([pref, count]) => (
+                      <div key={pref} className="flex justify-between items-center">
+                        <span className="text-gray-700 capitalize">{pref.replace('_', ' ')}</span>
+                        <div className="flex items-center space-x-2">
+                          <div className="bg-gray-200 rounded-full h-2 w-16">
+                            <div
+                              className="bg-blue-500 h-2 rounded-full"
+                              style={{ width: `${Math.min(100, count * 10)}%` }}
+                            />
+                          </div>
+                          <span className="text-sm text-gray-600">{count}</span>
+                        </div>
+                      </div>
+                    ))}
+                    {Object.keys(insights.aiLearning.learnedPreferences).length === 0 && (
+                      <p className="text-gray-500 text-sm">Start chatting with AI to build preferences!</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-lg">
+                  <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                    <span className="mr-2">⚡</span>
+                    Active Adaptations
+                  </h3>
+                  <div className="space-y-3">
+                    {insights.aiLearning.adaptations.map((adaptation, index) => (
+                      <div key={index} className="flex items-center space-x-3">
+                        <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                        <span className="text-gray-700 text-sm">{adaptation}</span>
+                      </div>
+                    ))}
+                    {insights.aiLearning.adaptations.length === 0 && (
+                      <p className="text-gray-500 text-sm">AI will adapt as you interact more!</p>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Evolution Timeline */}
+              <div className="bg-gradient-to-br from-purple-50 to-pink-50 p-6 rounded-2xl border border-purple-200">
+                <h3 className="text-lg font-semibold text-purple-800 mb-4 flex items-center">
+                  <span className="mr-2">🌟</span>
+                  AI Evolution Journey
+                </h3>
+
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white text-sm font-bold">
+                      ✓
+                    </div>
+                    <div>
+                      <div className="font-semibold text-gray-800">Initial Learning Phase</div>
+                      <div className="text-sm text-gray-600">AI has learned basic household patterns</div>
+                    </div>
+                  </div>
+
+                  <div className={`flex items-center space-x-4 ${insights.aiLearning.totalInteractions >= 10 ? 'opacity-100' : 'opacity-40'}`}>
+                    <div className={`w-8 h-8 ${insights.aiLearning.totalInteractions >= 10 ? 'bg-blue-500' : 'bg-gray-300'} rounded-full flex items-center justify-center text-white text-sm font-bold`}>
+                      {insights.aiLearning.totalInteractions >= 10 ? '✓' : '2'}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-gray-800">Preference Adaptation</div>
+                      <div className="text-sm text-gray-600">AI adapts responses to your communication style</div>
+                    </div>
+                  </div>
+
+                  <div className={`flex items-center space-x-4 ${insights.aiLearning.totalInteractions >= 25 ? 'opacity-100' : 'opacity-40'}`}>
+                    <div className={`w-8 h-8 ${insights.aiLearning.totalInteractions >= 25 ? 'bg-purple-500' : 'bg-gray-300'} rounded-full flex items-center justify-center text-white text-sm font-bold`}>
+                      {insights.aiLearning.totalInteractions >= 25 ? '✓' : '3'}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-gray-800">Predictive Intelligence</div>
+                      <div className="text-sm text-gray-600">AI predicts your needs and provides proactive suggestions</div>
+                    </div>
+                  </div>
+
+                  <div className={`flex items-center space-x-4 ${insights.aiLearning.totalInteractions >= 50 ? 'opacity-100' : 'opacity-40'}`}>
+                    <div className={`w-8 h-8 ${insights.aiLearning.totalInteractions >= 50 ? 'bg-gradient-to-r from-purple-500 to-pink-500' : 'bg-gray-300'} rounded-full flex items-center justify-center text-white text-sm font-bold`}>
+                      {insights.aiLearning.totalInteractions >= 50 ? '🌟' : '4'}
+                    </div>
+                    <div>
+                      <div className="font-semibold text-gray-800">Advanced Personalization</div>
+                      <div className="text-sm text-gray-600">AI becomes your personalized household intelligence</div>
                     </div>
                   </div>
                 </div>
