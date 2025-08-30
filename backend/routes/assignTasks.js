@@ -4,7 +4,7 @@ const express = require('express');
 const Task = require('../models/Task');
 const User = require('../models/User');
 const Availability = require('../models/Availability');
-const AITaskAssignmentService = require('../services/aiTaskAssignment');
+const { createBroBot } = require('@broboard/brobot');
 const authenticateToken = require('../middleware/auth');
 const router = express.Router();
 
@@ -60,7 +60,8 @@ router.post('/existing', authenticateToken, async (req, res) => {
     });
 
     // Use AI to assign task
-    const assignment = await AITaskAssignmentService.assignTaskIntelligently(
+    const broBot = createBroBot();
+    const assignment = await broBot.assignTaskIntelligently(
       task, 
       groupMembers, 
       availabilityData
@@ -136,7 +137,8 @@ router.post('/new', authenticateToken, async (req, res) => {
     };
 
     // Use AI to assign task
-    const assignment = await AITaskAssignmentService.assignTaskIntelligently(
+    const broBot = createBroBot();
+    const assignment = await broBot.assignTaskIntelligently(
       taskData, 
       groupMembers, 
       availabilityData
@@ -238,7 +240,8 @@ router.post('/', authenticateToken, async (req, res) => {
         };
 
         // Get AI assignment recommendation
-        const aiAssignment = await AITaskAssignmentService.assignTaskIntelligently(
+        const broBot = createBroBot();
+        const aiAssignment = await broBot.assignTaskIntelligently(
           taskForAssignment, 
           groupUsers, 
           userAvailability
