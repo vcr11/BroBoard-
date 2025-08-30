@@ -1,33 +1,12 @@
+
 import axios from 'axios';
 
 // Base API URL - adjust based on your backend port
 const API_BASE_URL = '/api';
 
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-  timeout: 10000,
-});
-
-// Add request interceptor to include auth token
-api.interceptors.request.use(
-  (config) => {
-    const token = getAuthToken();
-    if (token && token !== 'null' && token !== 'undefined') {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
-
 const TOKEN_KEY = 'token';
 
-// Token management
+// Token management functions - defined first
 export const setAuthToken = (token) => {
   if (token && typeof token === 'string' && token.split('.').length === 3) {
     localStorage.setItem(TOKEN_KEY, token);
@@ -62,13 +41,22 @@ export const clearAuthToken = () => {
   delete api.defaults.headers.common['Authorization'];
 };
 
+// Create axios instance
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+  timeout: 10000,
+});
+
 // Initialize token on load
 const initToken = getAuthToken();
 if (initToken) {
   api.defaults.headers.common['Authorization'] = `Bearer ${initToken}`;
 }
 
-// Request interceptor
+// Single request interceptor
 api.interceptors.request.use(
   (config) => {
     const currentToken = getAuthToken();
@@ -83,7 +71,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor for auth errors
+// Single response interceptor for auth errors
 api.interceptors.response.use(
   (response) => response,
   (error) => {
