@@ -95,7 +95,7 @@ export const expenseAPI = {
 
 // Group API functions
 export const groupAPI = {
-  getMembers: () => api.get('/group/members'),
+  getMembers: () => api.get('/group/users'),
   inviteMember: (email) => api.post('/group/invite', { email }),
   removeMember: (userId) => api.delete(`/group/member/${userId}`)
 };

@@ -26,10 +26,13 @@ const Teams = () => {
     try {
       setLoading(true);
       setError('');
+      console.log('🔄 Fetching team members...');
       const response = await groupAPI.getMembers();
+      console.log('📥 API Response:', response.data);
       
-      if (response.success) {
-        const members = response.data?.users || response.users || [];
+      if (response.data.success) {
+        const members = response.data.users || [];
+        console.log('👥 Found members:', members.length);
         setTeamMembers(members);
         setTeamStats({
           totalMembers: members.length,
@@ -39,7 +42,7 @@ const Teams = () => {
           joinedDate: user.created_at
         });
       } else {
-        setError('Failed to load team members');
+        setError(response.data.error || 'Failed to load team members');
       }
     } catch (error) {
       console.error('Error fetching team members:', error);
@@ -337,8 +340,8 @@ const Teams = () => {
                         </div>
                         <p className="text-gray-600 text-sm mb-2">{member.email}</p>
                         <div className="flex items-center space-x-4 text-xs text-gray-500">
-                          <span>Team: <span className="font-mono font-medium">{member.group_code || teamStats.teamCode}</span></span>
-                          <span>Joined: {formatDate(member.created_at)}</span>
+                          <span>Team: <span className="font-mono font-medium">{member.groupCode || member.group_code || teamStats.teamCode}</span></span>
+                          <span>Joined: {formatDate(member.createdAt || member.created_at)}</span>
                           {member.last_login && (
                             <span>Last seen: {formatDate(member.last_login)}</span>
                           )}
