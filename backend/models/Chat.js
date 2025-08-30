@@ -4,7 +4,7 @@ class Chat {
       const { text, sender, senderId, channel, groupCode, type, timestamp, replyToId } = messageData;
 
       const query = `
-        INSERT INTO chat_messages (text, sender_name, sender_id, channel, group_code, type, reply_to, created_at)
+        INSERT INTO chat_messages (text, sender, sender_id, channel, group_code, type, reply_to, created_at)
         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
         RETURNING *
       `;
@@ -28,7 +28,7 @@ class Chat {
         CREATE TABLE IF NOT EXISTS chat_messages (
           id SERIAL PRIMARY KEY,
           text TEXT NOT NULL,
-          sender_name VARCHAR(255) NOT NULL,
+          sender VARCHAR(255) NOT NULL,
           sender_id INTEGER NOT NULL,
           channel VARCHAR(100) DEFAULT 'general',
           group_code VARCHAR(10) NOT NULL,
@@ -46,7 +46,7 @@ class Chat {
         SELECT 
           id,
           text,
-          sender_name as sender,
+          sender,
           sender_id as "senderId",
           channel,
           type,
@@ -161,7 +161,7 @@ class Chat {
         SELECT 
           id,
           text,
-          sender_name as sender,
+          sender,
           sender_id as "senderId",
           channel,
           type,
