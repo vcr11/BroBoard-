@@ -85,7 +85,8 @@ class OpenAIService {
       if (error.code === 'invalid_api_key') {
         throw new Error('Invalid OpenAI API key. Please check your OPENAI_API_KEY environment variable.');
       } else if (error.code === 'insufficient_quota') {
-        throw new Error('OpenAI API quota exceeded. Please check your OpenAI account.');
+        console.warn('⚠️ OpenAI quota exceeded, using fallback response');
+        return this.generateFallbackResponse(userInput, context);
       } else if (error.status === 429) {
         throw new Error('OpenAI API rate limit exceeded. Please try again later.');
       } else if (error.status === 401) {
@@ -289,6 +290,32 @@ Respond as if you're a knowledgeable household assistant who genuinely cares abo
       averageResponseLength: history
         .filter(msg => msg.role === 'assistant')
         .reduce((avg, msg, _, arr) => avg + msg.content.length / arr.length, 0)
+    };
+  }
+
+  generateFallbackResponse(userInput, context) {
+    const responses = {
+      expense: "I'd be happy to help with your expenses! Based on your recent activity, I can see some transactions. Consider categorizing them for better tracking. Would you like me to analyze your spending patterns?",
+      task: "I can help you manage your tasks! Let me suggest organizing them by priority and deadline. Would you like me to create an optimized task schedule?",
+      general: "I'm here to help with your household management! I can assist with tasks, expenses, analytics, and optimization. What would you like to focus on today?"
+    };
+
+    const lowerInput = userInput.toLowerCase();
+    let responseType = 'general';
+    
+    if (lowerInput.includes('expense') || lowerInput.includes('money') || lowerInput.includes('budget')) {
+      responseType = 'expense';
+    } else if (lowerInput.includes('task') || lowerInput.includes('todo') || lowerInput.includes('chore')) {
+      responseType = 'task';
+    }
+
+    return {
+      content: `🤖 [Fallback Mode] ${responses[responseType]}`,
+      confidence: 0.7,
+      tokensUsed: 0,
+      model: 'fallback',
+      timestamp: new Date().toISOString(),
+      isFallback: true
     };
   }
 }
