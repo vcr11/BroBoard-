@@ -1,118 +1,111 @@
 
 import React, { useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { groupAPI } from '../api/api';
 
-function JoinGroup() {
-  const [groupCode, setGroupCode] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+const JoinGroup = () => {
+  const { user, updateUser } = useAuth();
   const navigate = useNavigate();
+  const [groupCode, setGroupCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError('');
-
+    
     if (!groupCode.trim()) {
       setError('Please enter a group code');
-      setLoading(false);
       return;
     }
 
     try {
-      const response = await groupAPI.join(groupCode.trim());
+      setLoading(true);
+      setError('');
 
-      if (response.data.success) {
-        // Update localStorage with new user data
-        if (response.data.user) {
-          localStorage.setItem('user', JSON.stringify(response.data.user));
-        } else {
-          const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-          const updatedUser = { ...currentUser, groupCode: groupCode.trim() };
-          localStorage.setItem('user', JSON.stringify(updatedUser));
-        }
+      const response = await fetch('/api/group/join', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        },
+        body: JSON.stringify({ groupCode: groupCode.trim() })
+      });
 
-        console.log('Successfully joined group');
+      const data = await response.json();
+
+      if (response.ok) {
+        // Update user context with new group
+        await updateUser();
         navigate('/dashboard');
       } else {
-        setError(response.data.error || 'Failed to join group');
+        setError(data.error || 'Failed to join group');
       }
     } catch (error) {
       console.error('Join group error:', error);
-      
-      if (error.response?.data?.error) {
-        setError(error.response.data.error);
-      } else if (error.code === 'ERR_NETWORK') {
-        setError('Unable to connect to server. Please check if the backend is running.');
-      } else {
-        setError('Failed to join group. Please try again.');
-      }
+      setError('An unexpected error occurred');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 py-8">
-      <div className="container mx-auto px-4">
-        <div className="max-w-md mx-auto">
-          <div className="bg-gray-800 p-8 rounded-lg shadow-md">
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-white">Join a Group</h1>
-              <p className="text-gray-400 mt-2">Enter your group code to join</p>
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-850 to-gray-900 flex items-center justify-center p-4">
+      <div className="max-w-md w-full space-y-8">
+        <div className="text-center">
+          <h1 className="text-4xl font-bold text-white mb-2">BroBoard</h1>
+          <p className="text-gray-400">Professional Edition</p>
+          <h2 className="mt-6 text-3xl font-extrabold text-white">
+            Join a Group
+          </h2>
+          <p className="mt-2 text-sm text-gray-400">
+            Enter the group code to join your housemates
+          </p>
+        </div>
+
+        <div className="bg-gray-800 rounded-lg p-6">
+          {error && (
+            <div className="bg-red-600 text-white p-4 rounded-lg mb-6">
+              {error}
             </div>
+          )}
 
-            {error && (
-              <div className="bg-red-500/10 border border-red-500 text-red-400 px-4 py-3 rounded mb-6">
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  Group Code
-                </label>
-                <input
-                  type="text"
-                  value={groupCode}
-                  onChange={(e) => setGroupCode(e.target.value)}
-                  required
-                  className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-green-500 focus:outline-none"
-                  placeholder="Enter group code"
-                />
-              </div>
-
-              <div className="flex gap-4">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white py-3 rounded-lg font-semibold transition duration-200"
-                >
-                  {loading ? 'Joining...' : 'Join Group'}
-                </button>
-                
-                <button
-                  type="button"
-                  onClick={() => navigate('/dashboard')}
-                  className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-semibold transition duration-200"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-6 text-center">
-              <p className="text-gray-400 text-sm">
-                Don't have a group code? Contact your group administrator.
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                Group Code
+              </label>
+              <input
+                type="text"
+                value={groupCode}
+                onChange={(e) => setGroupCode(e.target.value)}
+                required
+                className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none"
+                placeholder="Enter group code (e.g., house123)"
+                disabled={loading}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Ask your housemates for the group code
               </p>
             </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 text-white py-3 rounded-lg font-semibold transition-colors"
+            >
+              {loading ? 'Joining...' : 'Join Group'}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <p className="text-gray-400 text-sm">
+              Don't have a group code? Contact your group administrator.
+            </p>
           </div>
         </div>
       </div>
     </div>
   );
-}
+};
 
 export default JoinGroup;

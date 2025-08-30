@@ -2,33 +2,71 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-function ForgotPassword() {
+const ForgotPassword = () => {
   const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     
-    // Simulate API call
-    setTimeout(() => {
-      setMessage('If an account with this email exists, you will receive password reset instructions.');
+    if (!email) {
+      setError('Please enter your email address');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      setError('');
+      setMessage('');
+
+      const response = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        setMessage('Password reset link sent to your email!');
+      } else {
+        setError(data.error || 'Failed to send reset email');
+      }
+    } catch (error) {
+      console.error('Forgot password error:', error);
+      setError('An unexpected error occurred');
+    } finally {
       setLoading(false);
-    }, 1000);
+    }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-900">
-      <div className="bg-gray-800 p-8 rounded-lg shadow-md w-full max-w-md">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-white">Reset Password</h1>
-          <p className="text-gray-400 mt-2">Enter your email to reset your password</p>
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-850 to-gray-900 flex items-center justify-center p-4">
+      <div className="max-w-md w-full space-y-8">
+        <div className="text-center">
+          <h1 className="text-4xl font-bold text-white mb-2">BroBoard</h1>
+          <p className="text-gray-400">Professional Edition</p>
+          <h2 className="mt-6 text-3xl font-extrabold text-white">
+            Reset your password
+          </h2>
+          <p className="mt-2 text-sm text-gray-400">
+            Enter your email address and we'll send you a reset link
+          </p>
         </div>
 
         {message && (
-          <div className="bg-blue-500/10 border border-blue-500 text-blue-400 px-4 py-3 rounded mb-4">
+          <div className="bg-green-600 text-white p-4 rounded-lg text-center">
             {message}
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-600 text-white p-4 rounded-lg text-center">
+            {error}
           </div>
         )}
 
@@ -64,6 +102,6 @@ function ForgotPassword() {
       </div>
     </div>
   );
-}
+};
 
 export default ForgotPassword;
