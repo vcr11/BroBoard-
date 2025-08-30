@@ -11,7 +11,8 @@ const Register = () => {
     name: '',
     email: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    groupCode: 'DEFAULT'
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);

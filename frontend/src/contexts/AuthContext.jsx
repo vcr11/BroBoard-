@@ -82,9 +82,16 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const register = async (userData) => {
+  const register = async (name, email, password) => {
     try {
       setLoading(true);
+      const userData = {
+        name,
+        email,
+        password,
+        groupCode: 'DEFAULT' // Add default group code
+      };
+      
       const response = await authAPI.register(userData);
       
       if (response.data?.success && response.data?.token) {
