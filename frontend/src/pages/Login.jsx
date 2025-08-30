@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -48,214 +49,216 @@ const Login = () => {
     }
   };
 
-  const BroboardLogo = () => (
-    <motion.div
-      initial={{ scale: 0, rotate: -180 }}
-      animate={{ scale: 1, rotate: 0 }}
-      transition={{ duration: 0.8, type: "spring" }}
-      className="flex items-center space-x-3 mb-8"
-    >
-      <motion.div 
-        className="relative"
-        whileHover={{ scale: 1.05 }}
-      >
-        <motion.div
-          animate={{ 
-            boxShadow: [
-              "0 0 20px rgba(99, 102, 241, 0.3)",
-              "0 0 30px rgba(99, 102, 241, 0.5)", 
-              "0 0 20px rgba(99, 102, 241, 0.3)"
-            ]
-          }}
-          transition={{ duration: 2, repeat: Infinity }}
-          className="w-12 h-12 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg"
-        >
-          <span className="text-white font-bold text-xl">B</span>
-        </motion.div>
-      </motion.div>
-
-      <div>
-        <h1 className="text-2xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">
-          BroBoard
-        </h1>
-        <p className="text-gray-500 text-sm">Where teams thrive together</p>
-      </div>
-    </motion.div>
-  );
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex items-center justify-center p-6">
-      {/* Background Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <motion.div
-          animate={{ 
-            scale: [1, 1.2, 1],
-            rotate: [0, 180, 360],
-            opacity: [0.1, 0.2, 0.1]
-          }}
-          transition={{ duration: 20, repeat: Infinity }}
-          className="absolute -top-40 -right-40 w-80 h-80 bg-gradient-to-br from-indigo-400 to-purple-600 rounded-full blur-3xl"
-        />
-        <motion.div
-          animate={{ 
-            scale: [1, 0.8, 1],
-            x: [0, 50, 0],
-            opacity: [0.1, 0.15, 0.1]
-          }}
-          transition={{ duration: 15, repeat: Infinity }}
-          className="absolute -bottom-40 -left-40 w-64 h-64 bg-gradient-to-br from-blue-400 to-cyan-600 rounded-full blur-2xl"
-        />
-      </div>
+    <div className="min-h-screen bg-gray-50 flex">
+      {/* Left Side - Form */}
+      <div className="flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8">
+        <div className="max-w-md w-full space-y-8">
+          {/* Back to Home */}
+          <Link 
+            to="/"
+            className="inline-flex items-center text-sm text-gray-500 hover:text-gray-700 transition-colors mb-8"
+          >
+            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            Back to home
+          </Link>
 
-      {/* Back to Home */}
-      <Link 
-        to="/"
-        className="absolute top-6 left-6 flex items-center space-x-2 text-gray-600 hover:text-indigo-600 transition-colors"
-      >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-        </svg>
-        <span className="font-medium">Back to home</span>
-      </Link>
+          {/* Logo */}
+          <div className="text-center">
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.5 }}
+              className="flex items-center justify-center space-x-3 mb-8"
+            >
+              <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center">
+                <span className="text-white font-bold text-lg">B</span>
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">BroBoard</h1>
+                <p className="text-sm text-gray-500">Where teams thrive together</p>
+              </div>
+            </motion.div>
+          </div>
 
-      {/* Login Form */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="relative z-10 w-full max-w-md"
-      >
-        <div className="bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/20 p-8">
-          <BroboardLogo />
-
-          <div className="text-center mb-8">
+          {/* Form Header */}
+          <div className="text-center">
             <h2 className="text-3xl font-bold text-gray-900 mb-2">Welcome back</h2>
             <p className="text-gray-600">Sign in to continue to BroBoard</p>
           </div>
 
+          {/* Error Message */}
           {error && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="mb-6 p-4 bg-red-50 border-l-4 border-red-400 rounded-lg"
+              className="bg-red-50 border border-red-200 rounded-lg p-4"
             >
               <div className="flex items-center">
-                <div className="text-red-500 mr-3">⚠️</div>
-                <p className="text-sm text-red-700 font-medium">{error}</p>
+                <svg className="w-5 h-5 text-red-500 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p className="text-sm text-red-700">{error}</p>
               </div>
             </motion.div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1 }}
-            >
-              <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">
-                Email address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-300 bg-white/50 text-gray-900 placeholder-gray-500"
-                placeholder="Enter your work email"
-                disabled={isLoading || authLoading}
-              />
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 }}
-            >
-              <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all duration-300 bg-white/50 text-gray-900 placeholder-gray-500"
-                placeholder="Enter your password"
-                disabled={isLoading || authLoading}
-              />
-            </motion.div>
-
-            <div className="flex items-center justify-between">
-              <label className="flex items-center">
+          {/* Form */}
+          <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+                  Email address
+                </label>
                 <input
-                  type="checkbox"
-                  className="w-4 h-4 text-indigo-600 border-2 border-gray-300 rounded focus:ring-indigo-500"
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  value={formData.email}
+                  onChange={handleChange}
+                  className="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                  placeholder="Enter your work email"
+                  disabled={isLoading || authLoading}
                 />
-                <span className="ml-2 text-sm text-gray-700">Keep me signed in</span>
-              </label>
-              <Link to="/forgot-password" className="text-sm text-indigo-600 hover:text-indigo-500 font-medium">
-                Forgot password?
-              </Link>
+              </div>
+
+              <div>
+                <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+                  Password
+                </label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={formData.password}
+                  onChange={handleChange}
+                  className="appearance-none relative block w-full px-4 py-3 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                  placeholder="Enter your password"
+                  disabled={isLoading || authLoading}
+                />
+              </div>
             </div>
 
-            <motion.button
-              type="submit"
-              disabled={isLoading || authLoading}
-              whileHover={{ scale: isLoading ? 1 : 1.02 }}
-              whileTap={{ scale: isLoading ? 1 : 0.98 }}
-              className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 px-6 rounded-xl font-semibold text-lg hover:from-indigo-700 hover:to-purple-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/30 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg"
-            >
-              {isLoading || authLoading ? (
-                <div className="flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-3"></div>
-                  Signing you in...
-                </div>
-              ) : (
-                'Sign in to BroBoard'
-              )}
-            </motion.button>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <input
+                  id="remember-me"
+                  name="remember-me"
+                  type="checkbox"
+                  className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                />
+                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
+                  Keep me signed in
+                </label>
+              </div>
+
+              <div className="text-sm">
+                <Link to="/forgot-password" className="font-medium text-blue-600 hover:text-blue-500">
+                  Forgot password?
+                </Link>
+              </div>
+            </div>
+
+            <div>
+              <motion.button
+                type="submit"
+                disabled={isLoading || authLoading}
+                whileHover={{ scale: isLoading ? 1 : 1.02 }}
+                whileTap={{ scale: isLoading ? 1 : 0.98 }}
+                className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200"
+              >
+                {isLoading || authLoading ? (
+                  <div className="flex items-center">
+                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin mr-3"></div>
+                    Signing in...
+                  </div>
+                ) : (
+                  'Sign in to BroBoard'
+                )}
+              </motion.button>
+            </div>
+
+            <div className="text-center">
+              <p className="text-sm text-gray-600">
+                New to BroBoard?{' '}
+                <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">
+                  Create an account
+                </Link>
+              </p>
+            </div>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-gray-200">
-            <p className="text-center text-gray-600">
-              New to BroBoard?{' '}
-              <Link to="/register" className="text-indigo-600 hover:text-indigo-500 font-semibold">
-                Create an account
-              </Link>
-            </p>
-          </div>
-
           {/* Trust Indicators */}
-          <div className="mt-6 pt-6 border-t border-gray-100">
-            <div className="flex justify-center items-center space-x-6 opacity-60">
-              <div className="flex flex-col items-center">
-                <div className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mb-1">
-                  <span className="text-blue-600 text-sm">🏢</span>
+          <div className="mt-8 pt-6 border-t border-gray-200">
+            <div className="flex justify-center items-center space-x-8 text-xs text-gray-500">
+              <div className="flex items-center space-x-1">
+                <div className="w-4 h-4 bg-gray-100 rounded flex items-center justify-center">
+                  <span>🔒</span>
                 </div>
-                <span className="text-xs text-gray-600">Enterprise</span>
+                <span>Enterprise</span>
               </div>
-              <div className="flex flex-col items-center">
-                <div className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mb-1">
-                  <span className="text-green-600 text-sm">🔒</span>
+              <div className="flex items-center space-x-1">
+                <div className="w-4 h-4 bg-gray-100 rounded flex items-center justify-center">
+                  <span>⚡</span>
                 </div>
-                <span className="text-xs text-gray-600">Secure</span>
+                <span>Secure</span>
               </div>
-              <div className="flex flex-col items-center">
-                <div className="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center mb-1">
-                  <span className="text-purple-600 text-sm">⚡</span>
+              <div className="flex items-center space-x-1">
+                <div className="w-4 h-4 bg-gray-100 rounded flex items-center justify-center">
+                  <span>✓</span>
                 </div>
-                <span className="text-xs text-gray-600">Fast</span>
+                <span>Fast</span>
               </div>
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
+
+      {/* Right Side - Visual */}
+      <div className="hidden lg:block relative w-0 flex-1 bg-gradient-to-br from-blue-600 to-purple-700">
+        <div className="absolute inset-0 flex items-center justify-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="text-center text-white p-8"
+          >
+            <div className="text-6xl mb-6">🚀</div>
+            <h3 className="text-2xl font-bold mb-4">Welcome back to BroBoard</h3>
+            <p className="text-lg opacity-90 max-w-md">
+              Your team collaboration hub is ready. Sign in to continue managing tasks, 
+              expenses, and team productivity like never before.
+            </p>
+            
+            <div className="mt-8 grid grid-cols-2 gap-6 text-sm">
+              <div className="text-center">
+                <div className="text-2xl mb-2">⚡</div>
+                <div className="font-semibold">Lightning Fast</div>
+                <div className="opacity-80">Instant sync across devices</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl mb-2">🛡️</div>
+                <div className="font-semibold">Secure & Private</div>
+                <div className="opacity-80">Enterprise-grade security</div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+        
+        {/* Background Pattern */}
+        <div className="absolute inset-0 opacity-10">
+          <div className="absolute top-10 left-10 w-32 h-32 border border-white rounded-full"></div>
+          <div className="absolute top-40 right-20 w-16 h-16 border border-white rounded-full"></div>
+          <div className="absolute bottom-20 left-20 w-24 h-24 border border-white rounded-full"></div>
+          <div className="absolute bottom-10 right-10 w-40 h-40 border border-white rounded-full"></div>
+        </div>
+      </div>
     </div>
   );
 };
