@@ -96,14 +96,17 @@ CURRENT CONTEXT:`;
       basePrompt += `\n- User: ${context.user.name || 'User'}`;
     }
 
-    if (context.recentActivity?.tasks) {
-      const pendingTasks = context.recentActivity.tasks.filter(t => t.status === 'pending').length;
-      const completedTasks = context.recentActivity.tasks.filter(t => t.status === 'completed').length;
+    // Handle tasks from context (could be tasks or recentActivity.tasks)
+    const tasks = context.tasks || context.recentActivity?.tasks || [];
+    if (tasks.length > 0) {
+      const pendingTasks = tasks.filter(t => t.status === 'pending').length;
+      const completedTasks = tasks.filter(t => t.status === 'completed').length;
       basePrompt += `\n- Tasks: ${pendingTasks} pending, ${completedTasks} completed`;
     }
 
-    if (context.recentActivity?.expenses) {
-      const expenses = context.recentActivity.expenses;
+    // Handle expenses from context (could be recentExpenses or recentActivity.expenses)
+    const expenses = context.recentExpenses || context.recentActivity?.expenses || [];
+    if (expenses.length > 0) {
       const totalExpenses = expenses.reduce((sum, e) => sum + (e.amount || 0), 0);
       const categories = expenses.reduce((acc, e) => {
         const cat = e.category || 'other';

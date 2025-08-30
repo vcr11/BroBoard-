@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const protect = require('../middleware/auth');
 const AILearningService = require('../services/aiLearningService');
-const OpenAIService = require('../services/openAIService'); // Assuming OpenAIService is set up
+const OpenAIService = require('../services/openaiService');
 
 // Store learning data from conversations
 router.post('/store', protect, async (req, res) => {
