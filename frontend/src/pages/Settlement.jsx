@@ -1,17 +1,14 @@
-
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { expenseAPI } from '../api/api';
-import { useAuth } from '../contexts/AuthContext';
 
 function Settlement() {
-  const { isAuthenticated } = useAuth();
+  // Removed useAuth and replaced with mock data
+  // const { isAuthenticated } = useAuth();
+  const isAuthenticated = true; // Mock value
+
   const [balances, setBalances] = useState({});
   const [settlements, setSettlements] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchBalances();
-  }, []);
 
   const fetchBalances = useCallback(async () => {
     try {
@@ -71,18 +68,25 @@ function Settlement() {
     }
   };
 
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-white text-xl mb-4">Please log in to view settlements</div>
-          <a href="/login" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
-            Go to Login
-          </a>
-        </div>
-      </div>
-    );
-  }
+  // Removed login redirect based on isAuthenticated
+  // if (!isAuthenticated) {
+  //   return (
+  //     <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+  //       <div className="text-center">
+  //         <div className="text-white text-xl mb-4">Please log in to view settlements</div>
+  //         <a href="/login" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+  //           Go to Login
+  //         </a>
+  //       </div>
+  //     </div>
+  //   );
+  // }
+
+  // Fetch balances on component mount
+  useEffect(() => {
+    fetchBalances();
+  }, [fetchBalances]);
+
 
   if (loading) {
     return (

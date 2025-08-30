@@ -1,11 +1,14 @@
-
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+// import { useAuth } from '../contexts/AuthContext';
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login, loading } = useAuth();
+  // const { login, isAuthenticated, loading } = useAuth();
+  const login = async () => ({ success: true }); // Mock login function
+  const isAuthenticated = false; // Mock isAuthenticated value
+  const loading = false; // Mock loading value
+
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -33,7 +36,7 @@ const Login = () => {
     try {
       console.log('🔐 Attempting login...');
       const result = await login(formData.email, formData.password);
-      
+
       if (result.success) {
         console.log('✅ Login successful, redirecting to dashboard');
         navigate('/dashboard', { replace: true });
@@ -58,7 +61,7 @@ const Login = () => {
             Sign in to your account
           </p>
         </div>
-        
+
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="space-y-4">
             <div>
