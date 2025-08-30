@@ -36,20 +36,25 @@ function Expenses() {
       setLoading(true);
       setError('');
 
+      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
+      
       const [expensesRes, balancesRes, membersRes] = await Promise.all([
         expenseAPI.getGroupExpenses(),
         expenseAPI.getGroupBalances(),
         fetch('/api/group/users', {
-          headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+          headers: { 
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
         }).then(res => {
           if (!res.ok) throw new Error('Failed to fetch group members');
           return res.json();
         })
       ]);
 
-      const expenses = expensesRes.data?.expenses || [];
-      const balances = balancesRes.data?.balances || {};
-      const members = membersRes.data?.users || membersRes.users || [];
+      const expenses = expensesRes?.expenses || expensesRes?.data?.expenses || [];
+      const balances = balancesRes?.balances || balancesRes?.data?.balances || {};
+      const members = membersRes?.users || membersRes?.data?.users || [];
 
       setExpenses(expenses);
       setBalances(balances);
@@ -201,10 +206,11 @@ function Expenses() {
 
   const handleAIAnalysis = async () => {
     try {
-      const token = localStorage.getItem('authToken');
+      const token = localStorage.getItem('token') || localStorage.getItem('authToken');
       const response = await fetch(`${config.API_BASE_URL}/expense/analysis/month`, {
         headers: {
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
         }
       });
 
@@ -213,7 +219,8 @@ function Expenses() {
         setAiAnalysis(data.data);
         setShowAiAnalysis(true);
       } else {
-        console.error('Failed to fetch AI analysis:', response.status, response.statusText);
+        const errorText = await response.text();
+        console.error('Failed to fetch AI analysis:', response.status, errorText);
         setError('Failed to generate AI analysis. Please try again later.');
         window.showToast?.('Failed to generate AI analysis. Please try again later.', 'error');
       }

@@ -322,7 +322,6 @@ router.get('/analytics/:timeRange', protect, async (req, res) => {
 
 
 
-module.exports = router;
 // AI Expense categorization endpoint
 router.post('/categorize', protect, async (req, res) => {
   try {
@@ -489,3 +488,5 @@ router.get('/spending/:timeRange', protect, async (req, res) => {
     });
   }
 });
+
+module.exports = router;

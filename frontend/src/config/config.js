@@ -1,5 +1,6 @@
 const config = {
-  API_BASE_URL: process.env.REACT_APP_API_URL || 'http://0.0.0.0:3000/api',
+  API_BASE_URL: process.env.REACT_APP_API_URL || '/api',
+  WS_URL: process.env.REACT_APP_WS_URL || `ws://${window.location.host}`,
 
   APP_NAME: 'BroBoard',
   APP_VERSION: '2.0.0',

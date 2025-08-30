@@ -137,3 +137,29 @@ expenseAPI.categorizeExpense = async (data) => {
   const response = await api.post('/expense/categorize', data);
   return response;
 };
+
+// Ensure all required methods are properly defined
+expenseAPI.getGroupExpenses = async () => {
+  const response = await api.get('/expense');
+  return response;
+};
+
+expenseAPI.getGroupBalances = async () => {
+  const response = await api.get('/expense/balances');
+  return response;
+};
+
+expenseAPI.createExpense = async (data) => {
+  const response = await api.post('/expense', data);
+  return response;
+};
+
+expenseAPI.updateExpense = async (id, data) => {
+  const response = await api.put(`/expense/${id}`, data);
+  return response;
+};
+
+expenseAPI.deleteExpense = async (id) => {
+  const response = await api.delete(`/expense/${id}`);
+  return response;
+};
