@@ -10,13 +10,14 @@ const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   // const { user, logout } = useAuth();
-  const user = { name: 'Test User', email: 'test@example.com' }; // Mock user
+  const user = { name: 'Demo User', email: 'test@example.com' }; // Mock user
   const logout = async () => { console.log('Mock logout'); }; // Mock logout function
 
   const handleLogout = async () => {
     try {
-      await logout();
-      navigate('/login');
+      // await logout();
+      localStorage.removeItem('token'); // Remove token directly
+      navigate('/login'); // Navigate to login
     } catch (error) {
       console.error('Logout error:', error);
       navigate('/login');

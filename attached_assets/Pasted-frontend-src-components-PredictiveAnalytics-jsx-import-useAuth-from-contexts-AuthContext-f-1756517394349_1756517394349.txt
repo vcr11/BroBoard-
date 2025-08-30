@@ -1,0 +1,25 @@
+frontend/src/components/PredictiveAnalytics.jsx:import { useAuth } from '../contexts/AuthContext';
+frontend/src/components/PredictiveAnalytics.jsx:  const { token, isAuthenticated } = useAuth();
+frontend/src/components/NeuralNetworkDashboard.jsx:import { useAuth } from '../contexts/AuthContext';
+frontend/src/components/NeuralNetworkDashboard.jsx:  const { isAuthenticated, token } = useAuth();
+frontend/src/components/Navbar.jsx:// import { useAuth } from '../contexts/AuthContext';
+frontend/src/components/Navbar.jsx:  // const { user, logout } = useAuth();
+frontend/src/pages/Dashboard.jsx:// import { useAuth } from '../contexts/AuthContext';
+frontend/src/pages/Dashboard.jsx:  // const { user, isAuthenticated, loading, token } = useAuth();
+frontend/src/pages/Register.jsx:// import { useAuth } from '../contexts/AuthContext';
+frontend/src/pages/Register.jsx:  // const { register, isAuthenticated } = useAuth();
+frontend/src/pages/CreateTask.jsx:// import { useAuth } from '../contexts/AuthContext';
+frontend/src/pages/CreateTask.jsx:  // const { isAuthenticated } = useAuth();
+frontend/src/pages/Analytics.jsx:// import { useAuth } from '../contexts/AuthContext';
+frontend/src/pages/Analytics.jsx:  // const { isAuthenticated } = useAuth();
+frontend/src/pages/AIInsights.jsx:// import { useAuth } from '../contexts/AuthContext';
+frontend/src/pages/AIInsights.jsx:  // const { isAuthenticated } = useAuth();
+frontend/src/pages/Login.jsx:// import { useAuth } from '../contexts/AuthContext';
+frontend/src/pages/Login.jsx:  // const { login, isAuthenticated, loading } = useAuth();
+frontend/src/pages/Settlement.jsx:  // Removed useAuth and replaced with mock data
+frontend/src/pages/Settlement.jsx:  // const { isAuthenticated } = useAuth();
+frontend/src/pages/AllTasks.jsx:// import { useAuth } from '../contexts/AuthContext';
+frontend/src/pages/AllTasks.jsx:  // const { isAuthenticated } = useAuth();
+frontend/src/App.js:  // const { isAuthenticated, loading } = useAuth();
+frontend/src/App.js:  // const { isAuthenticated, loading } = useAuth();
+frontend/src/App.js:  // const { isAuthenticated } = useAuth();
