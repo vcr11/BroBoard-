@@ -477,6 +477,40 @@ const AdvancedAIChatBot = () => {
     return Math.min(95, baseLevel + conversationBonus);
   };
 
+  const analyzeEmotionalContext = async (input) => {
+    // Analyze emotional context from user input
+    const emotions = {
+      stress: 0,
+      enthusiasm: 0,
+      frustration: 0,
+      satisfaction: 0
+    };
+
+    const lowerInput = input.toLowerCase();
+
+    // Stress indicators
+    if (lowerInput.match(/(?:urgent|deadline|asap|quickly|pressure|stressed|overwhelmed)/)) {
+      emotions.stress += 0.7;
+    }
+
+    // Enthusiasm indicators
+    if (lowerInput.match(/(?:awesome|amazing|great|love|excited|fantastic|perfect)/)) {
+      emotions.enthusiasm += 0.8;
+    }
+
+    // Frustration indicators
+    if (lowerInput.match(/(?:frustrated|annoying|difficult|problem|issue|broken|wrong)/)) {
+      emotions.frustration += 0.7;
+    }
+
+    // Satisfaction indicators
+    if (lowerInput.match(/(?:thanks|perfect|exactly|good|satisfied|happy)/)) {
+      emotions.satisfaction += 0.8;
+    }
+
+    return emotions;
+  };
+
   const updateUserPreferences = (currentPrefs, intent, input) => {
     return {
       ...currentPrefs,
