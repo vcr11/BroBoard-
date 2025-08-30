@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
@@ -20,7 +19,7 @@ import './index.css';
 // Protected Route component
 const ProtectedRoute = ({ children }) => {
   // const { isAuthenticated, loading } = useAuth();
-  const isAuthenticated = true;
+  const isAuthenticated = true; // Temporary hardcoded
   const loading = false;
 
   if (loading) {
@@ -37,7 +36,7 @@ const ProtectedRoute = ({ children }) => {
 // Public Route component
 const PublicRoute = ({ children }) => {
   // const { isAuthenticated, loading } = useAuth();
-  const isAuthenticated = false;
+  const isAuthenticated = false; // Temporary hardcoded
   const loading = false;
 
   if (loading) {
@@ -55,11 +54,11 @@ const PublicRoute = ({ children }) => {
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, error: null };
   }
 
   static getDerivedStateFromError(error) {
-    return { hasError: true };
+    return { hasError: true, error };
   }
 
   componentDidCatch(error, errorInfo) {
@@ -73,8 +72,14 @@ class ErrorBoundary extends React.Component {
           <div className="text-center text-white">
             <h1 className="text-2xl font-bold mb-4">Something went wrong</h1>
             <p className="mb-4">The application encountered an error</p>
+            <p className="text-sm text-gray-400 mb-4">
+              {this.state.error?.message}
+            </p>
             <button 
-              onClick={() => window.location.reload()} 
+              onClick={() => {
+                this.setState({ hasError: false, error: null });
+                window.location.reload();
+              }} 
               className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
             >
               Refresh Page
@@ -88,134 +93,91 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-// Inner app component that uses routing
-const AppContent = () => {
-  // const { isAuthenticated } = useAuth();
-  const isAuthenticated = true;
-
-  return (
-    <>
-      {isAuthenticated && <Navbar />}
-      <Routes>
-        {/* Public routes */}
-        <Route path="/login" element={
-          <PublicRoute>
-            <Login />
-          </PublicRoute>
-        } />
-        <Route path="/register" element={
-          <PublicRoute>
-            <Register />
-          </PublicRoute>
-        } />
-
-        {/* Protected routes */}
-        <Route path="/dashboard" element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        } />
-        <Route path="/tasks" element={
-          <ProtectedRoute>
-            <AllTasks />
-          </ProtectedRoute>
-        } />
-        <Route path="/create-task" element={
-          <ProtectedRoute>
-            <CreateTask />
-          </ProtectedRoute>
-        } />
-        <Route path="/expenses" element={
-          <ProtectedRoute>
-            <Expenses />
-          </ProtectedRoute>
-        } />
-        <Route path="/analytics" element={
-          <ProtectedRoute>
-            <Analytics />
-          </ProtectedRoute>
-        } />
-        <Route path="/ai-insights" element={
-          <ProtectedRoute>
-            <AIInsights />
-          </ProtectedRoute>
-        } />
-        <Route path="/group" element={
-          <ProtectedRoute>
-            <GroupMembers />
-          </ProtectedRoute>
-        } />
-        <Route path="/settlement" element={
-          <ProtectedRoute>
-            <Settlement />
-          </ProtectedRoute>
-        } />
-        <Route path="/recurring-tasks" element={
-          <ProtectedRoute>
-            <RecurringTasks />
-          </ProtectedRoute>
-        } />
-        <Route path="/availability" element={
-          <ProtectedRoute>
-            <Availability />
-          </ProtectedRoute>
-        } />
-
-        {/* Default redirect */}
-        <Route path="/" element={
-          isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
-        } />
-
-        {/* Catch all route */}
-        <Route path="*" element={
-          isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
-        } />
-      </Routes>
-    </>
-  );
-}
-
+// Main App component
 function App() {
-  // Enhanced safety checks
-  if (typeof React === 'undefined') {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center text-white">
-          <h1 className="text-2xl font-bold mb-4">Loading Error</h1>
-          <p className="mb-4">React library not found</p>
-          <button 
-            onClick={() => window.location.reload()} 
-            className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
-          >
-            Refresh Page
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (typeof React.useState === 'undefined' || typeof React.useEffect === 'undefined') {
-    return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-center text-white">
-          <h1 className="text-2xl font-bold mb-4">Loading Error</h1>
-          <p className="mb-4">React hooks not available</p>
-          <button 
-            onClick={() => window.location.reload()} 
-            className="px-4 py-2 bg-blue-600 rounded hover:bg-blue-700"
-          >
-            Refresh Page
-          </button>
-        </div>
-      </div>
-    );
-  }
+  // Enhanced safety checks removed
+  const isAuthenticated = true; // Temporary hardcoded
 
   return (
     <ErrorBoundary>
       <Router>
         <div className="App min-h-screen bg-gray-900">
-          <AppContent />
+          {isAuthenticated && <Navbar />}
+          <Routes>
+            {/* Public routes */}
+            <Route path="/login" element={
+              <PublicRoute>
+                <Login />
+              </PublicRoute>
+            } />
+            <Route path="/register" element={
+              <PublicRoute>
+                <Register />
+              </PublicRoute>
+            } />
+
+            {/* Protected routes */}
+            <Route path="/dashboard" element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            } />
+            <Route path="/tasks" element={
+              <ProtectedRoute>
+                <AllTasks />
+              </ProtectedRoute>
+            } />
+            <Route path="/create-task" element={
+              <ProtectedRoute>
+                <CreateTask />
+              </ProtectedRoute>
+            } />
+            <Route path="/expenses" element={
+              <ProtectedRoute>
+                <Expenses />
+              </ProtectedRoute>
+            } />
+            <Route path="/analytics" element={
+              <ProtectedRoute>
+                <Analytics />
+              </ProtectedRoute>
+            } />
+            <Route path="/ai-insights" element={
+              <ProtectedRoute>
+                <AIInsights />
+              </ProtectedRoute>
+            } />
+            <Route path="/group" element={
+              <ProtectedRoute>
+                <GroupMembers />
+              </ProtectedRoute>
+            } />
+            <Route path="/settlement" element={
+              <ProtectedRoute>
+                <Settlement />
+              </ProtectedRoute>
+            } />
+            <Route path="/recurring-tasks" element={
+              <ProtectedRoute>
+                <RecurringTasks />
+              </ProtectedRoute>
+            } />
+            <Route path="/availability" element={
+              <ProtectedRoute>
+                <Availability />
+              </ProtectedRoute>
+            } />
+
+            {/* Default redirect */}
+            <Route path="/" element={
+              isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
+            } />
+
+            {/* Catch all route */}
+            <Route path="*" element={
+              isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />
+            } />
+          </Routes>
         </div>
       </Router>
     </ErrorBoundary>
