@@ -583,6 +583,35 @@ class AILearningService {
     const totalRating = qualities.reduce((sum, q) => sum + (q.averageRating || 0), 0);
     return totalRating / qualities.length;
   }
+
+  // Get user learning data for personalization
+  async getUserLearningData(userId) {
+    if (!this.initialized) await this.initialize();
+
+    const userKey = `user_${userId}`;
+    const userLearning = this.userPreferences.get(userKey) || {
+      interactions: 0,
+      preferences: {},
+      patterns: {},
+      responseHistory: []
+    };
+
+    const adaptations = this.adaptationRules.get(userKey) || {};
+    const quality = this.responseQuality.get(`${userKey}_quality`) || {
+      totalRatings: 0,
+      averageRating: 0,
+      feedbackHistory: []
+    };
+
+    return {
+      preferences: userLearning.preferences,
+      patterns: userLearning.patterns,
+      interactions: userLearning.interactions,
+      adaptations: adaptations,
+      qualityScore: quality.averageRating,
+      personalizationLevel: this.calculatePersonalizationLevel(userLearning)
+    };
+  }
 }
 
 module.exports = new AILearningService();
