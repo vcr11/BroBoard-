@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { expenseAPI } from '../api/api';
 import config from '../config/config';
@@ -304,24 +305,36 @@ function Expenses() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900">
-      {/* Header Section */}
-      <div className="bg-gray-800 border-b border-gray-700">
+    <div className="min-h-screen bg-gray-50">
+      {/* Header Section - Matches BroBoard Design */}
+      <div className="bg-white border-b border-gray-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <h1 className="text-2xl font-bold text-white">Group Expenses</h1>
+          <div className="flex justify-between items-center py-6">
+            <div>
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
+                  <span className="text-white text-lg">💰</span>
+                </div>
+                <h1 className="text-2xl font-bold text-gray-900">Group Expenses</h1>
+              </div>
+              <p className="text-sm text-gray-600 mt-1">
+                Track and split expenses with your roommates efficiently
+              </p>
+            </div>
             <div className="flex items-center space-x-3">
               <button
-                onClick={() => setShowAddExpense(true)}
-                className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-green-600 border border-transparent rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors"
+                onClick={handleAIAnalysis}
+                className="inline-flex items-center px-4 py-2 text-sm font-medium text-purple-700 bg-purple-100 border border-purple-200 rounded-lg hover:bg-purple-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-colors"
               >
-                + Add Expense
+                <span className="mr-2">🤖</span>
+                AI Analysis
               </button>
               <button
-                onClick={handleAIAnalysis}
-                className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-purple-600 border border-transparent rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 transition-colors"
+                onClick={() => setShowAddExpense(true)}
+                className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
               >
-                🤖 AI Analysis
+                <span className="mr-2">+</span>
+                Add Expense
               </button>
             </div>
           </div>
@@ -330,59 +343,84 @@ function Expenses() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Balance Summary Cards */}
+        {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="bg-gray-800 border border-green-500/20 rounded-lg p-6">
-            <div className="text-2xl font-bold text-green-400">
-              ${calculateTotalOwedToYou().toFixed(2)}
-            </div>
-            <div className="text-sm text-gray-400 mt-1">You are owed</div>
-          </div>
-          <div className={`rounded-lg p-6 ${
-            calculateTotalOwed() > 0
-              ? 'bg-gray-800 border border-red-500/20'
-              : 'bg-gray-800 border border-gray-600/20'
-          }`}>
-            <div className={`text-2xl font-bold ${
-              calculateTotalOwed() > 0 ? 'text-red-400' : 'text-gray-400'
-            }`}>
-              ${Math.abs(calculateTotalOwed()).toFixed(2)}
-            </div>
-            <div className="text-sm text-gray-400 mt-1">
-              {calculateTotalOwed() > 0 ? 'No outstanding debt' : 'You owe'}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">You Are Owed</p>
+                <p className="text-2xl font-bold text-green-600">${calculateTotalOwedToYou().toFixed(2)}</p>
+              </div>
+              <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                <span className="text-green-600 text-xl">↗️</span>
+              </div>
             </div>
           </div>
-          <div className="bg-gray-800 border border-blue-500/20 rounded-lg p-6">
-            <div className="text-2xl font-bold text-blue-400">
-              ${calculateTotalSpent().toFixed(2)}
+
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">You Owe</p>
+                <p className={`text-2xl font-bold ${calculateTotalOwed() > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                  ${Math.abs(calculateTotalOwed()).toFixed(2)}
+                </p>
+              </div>
+              <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${
+                calculateTotalOwed() > 0 ? 'bg-red-100' : 'bg-gray-100'
+              }`}>
+                <span className={`text-xl ${calculateTotalOwed() > 0 ? 'text-red-600' : 'text-gray-400'}`}>
+                  {calculateTotalOwed() > 0 ? '↙️' : '✅'}
+                </span>
+              </div>
             </div>
-            <div className="text-sm text-gray-400 mt-1">Total group spent</div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm hover:shadow-md transition-shadow">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Group Spent</p>
+                <p className="text-2xl font-bold text-blue-600">${calculateTotalSpent().toFixed(2)}</p>
+              </div>
+              <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                <span className="text-blue-600 text-xl">💳</span>
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Group Balances */}
         {Object.keys(balances).length > 0 && (
-          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-8">
-            <h2 className="text-xl font-semibold text-white mb-4">Group Balances</h2>
-            <div className="space-y-3">
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm mb-8">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">Group Balances</h2>
+            <div className="space-y-4">
               {Object.entries(balances).map(([userId, balance]) => (
-                <div key={userId} className="flex justify-between items-center p-4 bg-gray-700/50 rounded-lg">
-                  <div className="text-white font-medium">{balance.name}</div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-sm text-gray-400">
-                      Paid: ${balance.totalPaid.toFixed(2)} | Share: ${balance.totalOwes.toFixed(2)}
+                <div key={userId} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center">
+                      <span className="text-gray-600 font-medium">
+                        {balance.name?.charAt(0)?.toUpperCase() || 'U'}
+                      </span>
                     </div>
-                    <div className={`font-bold ${
-                      balance.netBalance > 0 ? 'text-green-400' :
-                      balance.netBalance < 0 ? 'text-red-400' : 'text-gray-400'
-                    }`}>
-                      {balance.netBalance > 0
-                        ? `Gets back $${balance.netBalance.toFixed(2)}`
-                        : balance.netBalance < 0
-                          ? `Owes $${Math.abs(balance.netBalance).toFixed(2)}`
-                          : 'Even'
-                      }
+                    <div>
+                      <p className="font-medium text-gray-900">{balance.name}</p>
+                      <p className="text-sm text-gray-500">
+                        Paid: ${balance.totalPaid.toFixed(2)} • Share: ${balance.totalOwes.toFixed(2)}
+                      </p>
                     </div>
+                  </div>
+                  <div className={`px-3 py-1 rounded-full text-sm font-medium ${
+                    balance.netBalance > 0
+                      ? 'bg-green-100 text-green-800'
+                      : balance.netBalance < 0
+                      ? 'bg-red-100 text-red-800'
+                      : 'bg-gray-100 text-gray-800'
+                  }`}>
+                    {balance.netBalance > 0
+                      ? `+$${balance.netBalance.toFixed(2)}`
+                      : balance.netBalance < 0
+                      ? `-$${Math.abs(balance.netBalance).toFixed(2)}`
+                      : 'Even'
+                    }
                   </div>
                 </div>
               ))}
@@ -391,99 +429,117 @@ function Expenses() {
         )}
 
         {/* Recent Expenses */}
-        <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-          <h2 className="text-xl font-semibold text-white mb-6">Recent Expenses</h2>
-          {loading ? (
-            <div className="text-center py-12">
-              <div className="text-gray-400">Loading expenses...</div>
-            </div>
-          ) : expenses.length === 0 ? (
-            <div className="text-center py-16">
-              <div className="text-6xl mb-4">💳</div>
-              <p className="text-gray-400 text-lg">No expenses yet</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {expenses.map((expense) => {
-                const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
-                const canEdit = expense.paid_by === currentUser.id;
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+          <div className="p-6 border-b border-gray-200">
+            <h2 className="text-xl font-semibold text-gray-900">Recent Expenses</h2>
+          </div>
+          
+          <div className="p-6">
+            {loading ? (
+              <div className="text-center py-12">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                <p className="text-gray-500 mt-2">Loading expenses...</p>
+              </div>
+            ) : expenses.length === 0 ? (
+              <div className="text-center py-16">
+                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <span className="text-3xl">💳</span>
+                </div>
+                <h3 className="text-lg font-medium text-gray-900 mb-2">No expenses yet</h3>
+                <p className="text-gray-500">Start by adding your first group expense</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {expenses.map((expense) => {
+                  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+                  const canEdit = expense.paid_by === currentUser.id;
 
-                return (
-                  <div key={expense.id} className="bg-gray-700/30 rounded-lg p-4 border border-gray-600/30">
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-white text-lg">{expense.description}</h3>
-                        <p className="text-sm text-gray-400 mt-1">
-                          Paid by {expense.paid_by_name} • {expense.category}
-                        </p>
-                        {expense.notes && (
-                          <p className="text-xs text-gray-500 mt-2">{expense.notes}</p>
-                        )}
-                      </div>
-                      <div className="text-right ml-4">
-                        <div className="font-bold text-green-400 text-xl">${parseFloat(expense.amount).toFixed(2)}</div>
-                        <div className="text-xs text-gray-400 mt-1">
-                          {expense.split_type === 'equal'
-                            ? `Split equally ${expense.split_with?.length + 1 || 1} ways`
-                            : expense.split_type === 'percentage'
-                            ? 'Split by percentage'
-                            : expense.split_type === 'exact'
-                            ? 'Split by exact amounts'
-                            : 'Split by shares'
-                          }
+                  return (
+                    <div key={expense.id} className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900 text-lg truncate">{expense.description}</h3>
+                          <p className="text-sm text-gray-500 mt-1">
+                            Paid by {expense.paid_by_name}
+                          </p>
                         </div>
-                        <div className="text-xs text-gray-500 mt-1">
+                        <div className="text-right ml-4">
+                          <p className="text-xl font-bold text-green-600">${parseFloat(expense.amount).toFixed(2)}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between mb-3">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 capitalize">
+                          {expense.category}
+                        </span>
+                        <span className="text-xs text-gray-500">
                           {new Date(expense.created_at).toLocaleDateString()}
-                        </div>
-                        {canEdit && (
-                          <div className="flex gap-2 mt-3">
-                            <button
-                              onClick={() => handleEditExpense(expense)}
-                              className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded transition-colors"
-                            >
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => handleDeleteExpense(expense.id)}
-                              className="px-3 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700 transition-colors"
-                            >
-                              Delete
-                            </button>
-                          </div>
-                        )}
+                        </span>
                       </div>
+
+                      <div className="text-xs text-gray-500 mb-3">
+                        {expense.split_type === 'equal'
+                          ? `Split equally ${expense.split_with?.length + 1 || 1} ways`
+                          : expense.split_type === 'percentage'
+                          ? 'Split by percentage'
+                          : expense.split_type === 'exact'
+                          ? 'Split by exact amounts'
+                          : 'Split by shares'
+                        }
+                      </div>
+
+                      {expense.notes && (
+                        <p className="text-xs text-gray-500 mb-3 italic">{expense.notes}</p>
+                      )}
+
+                      {canEdit && (
+                        <div className="flex gap-2 pt-3 border-t border-gray-100">
+                          <button
+                            onClick={() => handleEditExpense(expense)}
+                            className="flex-1 px-3 py-2 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDeleteExpense(expense.id)}
+                            className="flex-1 px-3 py-2 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-md hover:bg-red-100 transition-colors"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* AI Analysis Modal */}
       {showAiAnalysis && aiAnalysis && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-lg p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto border border-gray-700">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-bold text-white flex items-center">
+          <div className="bg-white rounded-xl p-6 max-w-2xl w-full max-h-[80vh] overflow-y-auto shadow-xl">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-bold text-gray-900 flex items-center">
                 🤖 AI Spending Analysis
               </h3>
               <button
                 onClick={() => setShowAiAnalysis(false)}
-                className="text-gray-400 hover:text-white"
+                className="text-gray-400 hover:text-gray-600 transition-colors"
               >
                 ✕
               </button>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-6">
               {aiAnalysis.insights && aiAnalysis.insights.length > 0 && (
                 <div>
-                  <h4 className="font-semibold text-green-400 mb-2">💡 Key Insights</h4>
+                  <h4 className="font-semibold text-green-600 mb-3">💡 Key Insights</h4>
                   {aiAnalysis.insights.map((insight, index) => (
-                    <div key={index} className={`p-3 rounded mb-2 ${
-                      insight.severity === 'warning' ? 'bg-yellow-900 text-yellow-200' : 'bg-blue-900 text-blue-200'
+                    <div key={index} className={`p-4 rounded-lg mb-3 ${
+                      insight.severity === 'warning' ? 'bg-yellow-50 border border-yellow-200 text-yellow-800' : 'bg-blue-50 border border-blue-200 text-blue-800'
                     }`}>
                       {insight.message}
                     </div>
@@ -493,12 +549,12 @@ function Expenses() {
 
               {aiAnalysis.recommendations && aiAnalysis.recommendations.length > 0 && (
                 <div>
-                  <h4 className="font-semibold text-purple-400 mb-2">🎯 AI Recommendations</h4>
+                  <h4 className="font-semibold text-purple-600 mb-3">🎯 AI Recommendations</h4>
                   {aiAnalysis.recommendations.map((rec, index) => (
-                    <div key={index} className="p-3 bg-purple-900 text-purple-200 rounded mb-2">
+                    <div key={index} className="p-4 bg-purple-50 border border-purple-200 text-purple-800 rounded-lg mb-3">
                       <div className="font-medium">{rec.message}</div>
                       {rec.currentAmount && (
-                        <div className="text-sm mt-1">
+                        <div className="text-sm mt-2">
                           Current: ${rec.currentAmount.toFixed(2)} → Suggested: ${rec.suggestedAmount.toFixed(2)}
                         </div>
                       )}
@@ -509,15 +565,15 @@ function Expenses() {
 
               {aiAnalysis.patterns && (
                 <div>
-                  <h4 className="font-semibold text-cyan-400 mb-2">📊 Spending Patterns</h4>
+                  <h4 className="font-semibold text-cyan-600 mb-3">📊 Spending Patterns</h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {aiAnalysis.patterns.byCategory && (
-                      <div className="bg-gray-700 p-3 rounded">
-                        <h5 className="font-medium text-white mb-2">By Category</h5>
+                      <div className="bg-gray-50 p-4 rounded-lg">
+                        <h5 className="font-medium text-gray-900 mb-3">By Category</h5>
                         {Object.entries(aiAnalysis.patterns.byCategory).map(([category, amount]) => (
-                          <div key={category} className="flex justify-between text-sm">
-                            <span className="capitalize">{category}</span>
-                            <span>${amount.toFixed(2)}</span>
+                          <div key={category} className="flex justify-between text-sm mb-2">
+                            <span className="capitalize text-gray-600">{category}</span>
+                            <span className="font-medium">${amount.toFixed(2)}</span>
                           </div>
                         ))}
                       </div>
@@ -528,9 +584,9 @@ function Expenses() {
 
               {aiAnalysis.anomalies && aiAnalysis.anomalies.length > 0 && (
                 <div>
-                  <h4 className="font-semibold text-red-400 mb-2">⚠️ Detected Anomalies</h4>
+                  <h4 className="font-semibold text-red-600 mb-3">⚠️ Detected Anomalies</h4>
                   {aiAnalysis.anomalies.map((anomaly, index) => (
-                    <div key={index} className="p-3 bg-red-900 text-red-200 rounded mb-2">
+                    <div key={index} className="p-4 bg-red-50 border border-red-200 text-red-800 rounded-lg mb-3">
                       {anomaly.message}
                     </div>
                   ))}
@@ -543,15 +599,16 @@ function Expenses() {
 
       {/* Add Expense Modal */}
       {showAddExpense && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4 border border-gray-700 max-h-screen overflow-y-auto">
-            <h2 className="text-xl font-bold text-white mb-4">Add Expense</h2>
-            {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
-            {successMessage && !error && <div className="text-green-500 text-sm mb-4">{successMessage}</div>}
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4 max-h-screen overflow-y-auto shadow-xl">
+            <h2 className="text-xl font-bold text-gray-900 mb-6">Add New Expense</h2>
+            {error && <div className="text-red-600 text-sm mb-4 p-3 bg-red-50 rounded-lg">{error}</div>}
+            {successMessage && !error && <div className="text-green-600 text-sm mb-4 p-3 bg-green-50 rounded-lg">{successMessage}</div>}
+            
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Description
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Description *
                 </label>
                 <input
                   type="text"
@@ -561,15 +618,15 @@ function Expenses() {
                     setError(''); 
                     setSuccessMessage(''); 
                   }}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Enter expense description"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Amount ($)
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Amount ($) *
                 </label>
                 <input
                   type="number"
@@ -581,20 +638,20 @@ function Expenses() {
                     setError(''); 
                     setSuccessMessage(''); 
                   }}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="0.00"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Category
                 </label>
                 <select
                   value={newExpense.category}
                   onChange={(e) => setNewExpense(prev => ({...prev, category: e.target.value}))}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="rent">🏡 Rent & Housing</option>
                   <option value="utilities">⚡ Utilities (Electric, Gas, Water)</option>
@@ -619,13 +676,13 @@ function Expenses() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Split Type
                 </label>
                 <select
                   value={newExpense.splitType}
                   onChange={(e) => setNewExpense({...newExpense, splitType: e.target.value, customSplits: {}})}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="equal">Split Equally</option>
                   <option value="percentage">By Percentage</option>
@@ -635,16 +692,16 @@ function Expenses() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-sm font-medium text-gray-700 mb-3">
                   Split with (select group members)
                 </label>
-                <div className="space-y-3 max-h-48 overflow-y-auto">
+                <div className="space-y-2 max-h-48 overflow-y-auto">
                   {groupMembers.map((member) => {
                     const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
                     const isCurrentUser = member.id === currentUser.id;
 
                     return (
-                      <div key={member.id} className={`p-3 rounded-lg ${isCurrentUser ? 'bg-blue-700/20 border border-blue-500/30' : 'bg-gray-700/30'}`}>
+                      <div key={member.id} className={`p-3 rounded-lg border ${isCurrentUser ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-200'}`}>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center">
                             <input
@@ -659,9 +716,9 @@ function Expenses() {
                                 }
                               }}
                               disabled={isCurrentUser}
-                              className="mr-2 text-green-600 focus:ring-green-500"
+                              className="mr-3 text-blue-600 focus:ring-blue-500"
                             />
-                            <label htmlFor={`member-${member.id}`} className={`font-medium ${isCurrentUser ? 'text-blue-400' : 'text-gray-300'}`}>
+                            <label htmlFor={`member-${member.id}`} className={`font-medium ${isCurrentUser ? 'text-blue-600' : 'text-gray-700'}`}>
                               {member.name} {isCurrentUser && '(You - Paying)'}
                             </label>
                           </div>
@@ -669,7 +726,7 @@ function Expenses() {
                           {(newExpense.splitWith.includes(member.id) || isCurrentUser) && (
                             <div className="ml-4">
                               {newExpense.splitType === 'equal' && (
-                                <span className={`text-sm ${isCurrentUser ? 'text-blue-400' : 'text-green-400'}`}>
+                                <span className={`text-sm font-medium ${isCurrentUser ? 'text-blue-600' : 'text-green-600'}`}>
                                   ${calculateEqualSplit()}
                                 </span>
                               )}
@@ -680,23 +737,23 @@ function Expenses() {
                                     placeholder="0"
                                     value={newExpense.customSplits[member.id] || ''}
                                     onChange={(e) => { updateCustomSplit(member.id, e.target.value); setError(''); setSuccessMessage(''); }}
-                                    className="w-16 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                    className="w-16 px-2 py-1 border border-gray-300 rounded text-sm"
                                     min="0"
                                     max="100"
                                     step="0.1"
                                   />
-                                  <span className="text-gray-400 text-sm">%</span>
+                                  <span className="text-gray-500 text-sm">%</span>
                                 </div>
                               )}
                               {newExpense.splitType === 'exact' && (
                                 <div className="flex items-center gap-1">
-                                  <span className="text-gray-400 text-sm">$</span>
+                                  <span className="text-gray-500 text-sm">$</span>
                                   <input
                                     type="number"
                                     placeholder="0.00"
                                     value={newExpense.customSplits[member.id] || ''}
                                     onChange={(e) => { updateCustomSplit(member.id, e.target.value); setError(''); setSuccessMessage(''); }}
-                                    className="w-20 px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                                    className="w-20 px-2 py-1 border border-gray-300 rounded text-sm"
                                     min="0"
                                     step="0.01"
                                   />
@@ -712,7 +769,7 @@ function Expenses() {
 
                 {newExpense.splitType === 'percentage' && (
                   <div className="mt-2 text-sm">
-                    <span className={`${getTotalPercentage() === 100 ? 'text-green-400' : 'text-red-400'}`}>
+                    <span className={`${getTotalPercentage() === 100 ? 'text-green-600' : 'text-red-600'}`}>
                       Total: {getTotalPercentage().toFixed(1)}% {getTotalPercentage() !== 100 && '(should equal 100%)'}
                     </span>
                   </div>
@@ -720,7 +777,7 @@ function Expenses() {
 
                 {newExpense.splitType === 'exact' && newExpense.amount && (
                   <div className="mt-2 text-sm">
-                    <span className={`${Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) < 0.01 ? 'text-green-400' : 'text-red-400'}`}>
+                    <span className={`${Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) < 0.01 ? 'text-green-600' : 'text-red-600'}`}>
                       Total: ${getTotalCustomAmount().toFixed(2)} / ${parseFloat(newExpense.amount).toFixed(2)}
                       {Math.abs(getTotalCustomAmount() - parseFloat(newExpense.amount)) >= 0.01 && ' (amounts should match total)'}
                     </span>
@@ -729,22 +786,22 @@ function Expenses() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Notes (optional)
                 </label>
                 <textarea
                   value={newExpense.notes}
                   onChange={(e) => setNewExpense({...newExpense, notes: e.target.value})}
-                  rows="2"
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500 resize-none"
+                  rows="3"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                   placeholder="Add any additional details..."
                 />
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-3 pt-6">
                 <button
                   type="submit"
-                  className="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg transition-colors"
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-colors"
                 >
                   Add Expense
                 </button>
@@ -765,7 +822,7 @@ function Expenses() {
                     setError(''); 
                     setSuccessMessage('');
                   }}
-                  className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors"
+                  className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 px-4 rounded-lg font-medium transition-colors"
                 >
                   Cancel
                 </button>
@@ -777,29 +834,30 @@ function Expenses() {
 
       {/* Edit Expense Modal */}
       {showEditExpense && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md mx-4 border border-gray-700 max-h-screen overflow-y-auto">
-            <h2 className="text-xl font-bold text-white mb-4">Edit Expense</h2>
-            {error && <div className="text-red-500 text-sm mb-4">{error}</div>}
-            {successMessage && !error && <div className="text-green-500 text-sm mb-4">{successMessage}</div>}
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl p-6 w-full max-w-md mx-4 max-h-screen overflow-y-auto shadow-xl">
+            <h2 className="text-xl font-bold text-gray-900 mb-6">Edit Expense</h2>
+            {error && <div className="text-red-600 text-sm mb-4 p-3 bg-red-50 rounded-lg">{error}</div>}
+            {successMessage && !error && <div className="text-green-600 text-sm mb-4 p-3 bg-green-50 rounded-lg">{successMessage}</div>}
+            
             <form onSubmit={handleUpdateExpense} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Description
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Description *
                 </label>
                 <input
                   type="text"
                   value={newExpense.description}
                   onChange={(e) => {setNewExpense(prev => ({...prev, description: e.target.value})); setError(''); setSuccessMessage('');}}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Enter expense description"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
-                  Amount ($)
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Amount ($) *
                 </label>
                 <input
                   type="number"
@@ -807,20 +865,20 @@ function Expenses() {
                   min="0.01"
                   value={newExpense.amount}
                   onChange={(e) => {setNewExpense(prev => ({...prev, amount: e.target.value})); setError(''); setSuccessMessage('');}}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="0.00"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Category
                 </label>
                 <select
                   value={newExpense.category}
                   onChange={(e) => setNewExpense({...newExpense, category: e.target.value})}
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value="rent">🏡 Rent & Housing</option>
                   <option value="utilities">⚡ Utilities (Electric, Gas, Water)</option>
@@ -845,22 +903,22 @@ function Expenses() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
                   Notes (optional)
                 </label>
                 <textarea
                   value={newExpense.notes}
                   onChange={(e) => setNewExpense({...newExpense, notes: e.target.value})}
-                  rows="2"
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-green-500 resize-none"
+                  rows="3"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
                   placeholder="Add any additional details..."
                 />
               </div>
 
-              <div className="flex gap-3 pt-4">
+              <div className="flex gap-3 pt-6">
                 <button
                   type="submit"
-                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg transition-colors"
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg font-medium transition-colors"
                 >
                   Update Expense
                 </button>
@@ -875,7 +933,7 @@ function Expenses() {
                     });
                     setError(''); setSuccessMessage('');
                   }}
-                  className="flex-1 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors"
+                  className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 px-4 rounded-lg font-medium transition-colors"
                 >
                   Cancel
                 </button>
