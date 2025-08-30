@@ -3,6 +3,16 @@ const OpenAI = require('openai');
 
 class OpenAIService {
   constructor() {
+    // Ensure environment variables are loaded
+    require('dotenv').config();
+    
+    if (!process.env.OPENAI_API_KEY) {
+      console.error('❌ OPENAI_API_KEY not found in environment variables');
+      throw new Error('OpenAI API key is required');
+    }
+    
+    console.log('✅ OpenAI API key configured');
+    
     this.openai = new OpenAI({
       apiKey: process.env.OPENAI_API_KEY
     });

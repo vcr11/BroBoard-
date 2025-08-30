@@ -54,13 +54,15 @@ router.post('/generate-llm-response', protect, async (req, res) => {
     console.log('Context provided:', Object.keys(context || {}));
 
     // Check if OpenAI API key is configured
+    console.log('Checking OpenAI API key configuration...');
     if (!process.env.OPENAI_API_KEY) {
-      console.error('OpenAI API key not configured');
+      console.error('❌ OpenAI API key not configured in environment');
       return res.status(500).json({
         success: false,
         error: 'OpenAI API key not configured. Please add OPENAI_API_KEY to your environment variables.'
       });
     }
+    console.log('✅ OpenAI API key found in environment');
 
     // Load user learning data
     const learningData = await AILearningService.getUserLearningData(userId);
