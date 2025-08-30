@@ -241,6 +241,41 @@ router.get('/search/:channel', protect, async (req, res) => {
   }
 });
 
+// @desc    Get pinned messages for channel
+// @route   GET /api/chat/pinned/:channel
+router.get('/pinned/:channel', protect, async (req, res) => {
+  try {
+    const { channel } = req.params;
+    const userId = req.user.id;
+    
+    // Get user's group code
+    const User = require('../models/User');
+    const user = await User.findById(userId);
+    
+    if (!user || !user.group_code) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not in any group'
+      });
+    }
+
+    // For now, return empty pinned messages array
+    // This can be enhanced later to store actual pinned messages
+    const pinnedMessages = [];
+
+    res.json({
+      success: true,
+      messages: pinnedMessages
+    });
+  } catch (error) {
+    console.error('❌ Get pinned messages error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to load pinned messages'
+    });
+  }
+});
+
 // @desc    Get chat channels for group
 // @route   GET /api/chat/channels
 router.get('/channels', protect, async (req, res) => {

@@ -183,6 +183,9 @@ const ChatSystem = ({ isOpen, onClose }) => {
     const wsUrl = `${protocol}//${window.location.host}`;
 
     try {
+      if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+        wsRef.current.close();
+      }
       wsRef.current = new WebSocket(wsUrl);
     } catch (error) {
       console.error('WebSocket connection failed:', error);
@@ -582,9 +585,13 @@ const ChatSystem = ({ isOpen, onClose }) => {
       if (response.ok) {
         const data = await response.json();
         setPinnedMessages(data.messages || []);
+      } else {
+        console.log('Pinned messages not available yet');
+        setPinnedMessages([]);
       }
     } catch (error) {
       console.error('Error loading pinned messages:', error);
+      setPinnedMessages([]);
     }
   };
 
@@ -972,6 +979,18 @@ const ChatSystem = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const activeChannelData = channels.find(c => c.id === activeChannel);
+
+  // Prevent rendering if essential data is missing
+  if (!user || !activeChannelData) {
+    return (
+      <div className="fixed inset-4 bg-white rounded-3xl shadow-2xl border border-gray-200 z-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading chat system...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <motion.div
