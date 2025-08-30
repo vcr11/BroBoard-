@@ -140,17 +140,3 @@ expenseAPI.categorizeExpense = async (data) => {
   });
   return response;
 };
-
-// Export API functions
-export {
-  authAPI,
-  taskAPI,
-  availabilityAPI,
-  groupAPI,
-  notificationAPI,
-  announcementAPI,
-  recurringTaskAPI,
-  expenseAPI,
-  analyticsAPI,
-  aiAgentsAPI
-};
