@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { expenseAPI } from '../api/api';
 import config from '../config/config';
@@ -37,7 +36,7 @@ function Expenses() {
       setError('');
 
       const token = localStorage.getItem('token') || localStorage.getItem('authToken');
-      
+
       const [expensesRes, balancesRes, membersRes] = await Promise.all([
         expenseAPI.getGroupExpenses(),
         expenseAPI.getGroupBalances(),
@@ -207,7 +206,7 @@ function Expenses() {
   const handleAIAnalysis = async () => {
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('authToken');
-      const response = await fetch(`${config.API_BASE_URL}/expense/analysis/month`, {
+      const response = await fetch("".concat(config.API_BASE_URL,"/expenses/analysis/month"), {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -440,7 +439,7 @@ function Expenses() {
           <div className="p-6 border-b border-gray-200">
             <h2 className="text-xl font-semibold text-gray-900">Recent Expenses</h2>
           </div>
-          
+
           <div className="p-6">
             {loading ? (
               <div className="text-center py-12">
@@ -611,7 +610,7 @@ function Expenses() {
             <h2 className="text-xl font-bold text-gray-900 mb-6">Add New Expense</h2>
             {error && <div className="text-red-600 text-sm mb-4 p-3 bg-red-50 rounded-lg">{error}</div>}
             {successMessage && !error && <div className="text-green-600 text-sm mb-4 p-3 bg-green-50 rounded-lg">{successMessage}</div>}
-            
+
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -846,7 +845,7 @@ function Expenses() {
             <h2 className="text-xl font-bold text-gray-900 mb-6">Edit Expense</h2>
             {error && <div className="text-red-600 text-sm mb-4 p-3 bg-red-50 rounded-lg">{error}</div>}
             {successMessage && !error && <div className="text-green-600 text-sm mb-4 p-3 bg-green-50 rounded-lg">{successMessage}</div>}
-            
+
             <form onSubmit={handleUpdateExpense} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">

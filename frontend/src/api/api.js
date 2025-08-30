@@ -87,11 +87,19 @@ export const authAPI = {
 
 // Expense API functions
 export const expenseAPI = {
-  getAllExpenses: () => api.get('/expense'),
-  createExpense: (expenseData) => api.post('/expense', expenseData),
-  updateExpense: (id, expenseData) => api.put(`/expense/${id}`, expenseData),
-  deleteExpense: (id) => api.delete(`/expense/${id}`),
-  getAnalytics: (timeRange) => api.get(`/analytics/expenses?timeRange=${timeRange}`)
+  getAllExpenses: () => api.get('/expenses'),
+  createExpense: (expenseData) => api.post('/expenses', expenseData),
+  updateExpense: (id, expenseData) => api.put(`/expenses/${id}`, expenseData),
+  deleteExpense: (id) => api.delete(`/expenses/${id}`),
+  getAnalytics: (timeRange) => api.get(`/analytics/expenses?timeRange=${timeRange}`),
+  getBalances: () => api.get('/expenses/balances'),
+  getExpenseAnalytics: (timeRange) => api.get(`/expenses/analytics/${timeRange}`),
+  getSpendingAnalysis: (timeRange) => api.get(`/expenses/analysis/${timeRange}`),
+  categorizeExpense: (data) => api.post('/expenses/categorize', data),
+  processReceipt: (receiptData) => api.post('/expenses/process-receipt', receiptData),
+  getBudgets: () => api.get('/expenses/budgets'),
+  createBudget: (budgetData) => api.post('/expenses/budgets', budgetData),
+  getSpending: (timeRange) => api.get(`/expenses/spending/${timeRange}`)
 };
 
 // Group API functions
@@ -135,32 +143,32 @@ export const aiAnalyticsAPI = {
 
 // Add missing expense API methods
 expenseAPI.categorizeExpense = async (data) => {
-  const response = await api.post('/expense/categorize', data);
+  const response = await api.post('/expenses/categorize', data);
   return response;
 };
 
 // Ensure all required methods are properly defined
 expenseAPI.getGroupExpenses = async () => {
-  const response = await api.get('/expense');
+  const response = await api.get('/expenses');
   return response;
 };
 
 expenseAPI.getGroupBalances = async () => {
-  const response = await api.get('/expense/balances');
+  const response = await api.get('/expenses/balances');
   return response;
 };
 
 expenseAPI.createExpense = async (data) => {
-  const response = await api.post('/expense', data);
+  const response = await api.post('/expenses', data);
   return response;
 };
 
 expenseAPI.updateExpense = async (id, data) => {
-  const response = await api.put(`/expense/${id}`, data);
+  const response = await api.put(`/expenses/${id}`, data);
   return response;
 };
 
 expenseAPI.deleteExpense = async (id) => {
-  const response = await api.delete(`/expense/${id}`);
+  const response = await api.delete(`/expenses/${id}`);
   return response;
 };

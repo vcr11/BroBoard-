@@ -123,7 +123,7 @@ console.log('🔗 Mounting API routes...');
 app.use('/api/auth', authRoutes);
 // Apply authenticateToken middleware to routes that require authentication
 app.use('/api/tasks', require('./middleware/auth'), taskRoutes);
-app.use('/api/expense', require('./middleware/auth'), expenseRoutes);
+app.use('/api/expenses', require('./middleware/auth'), expenseRoutes);
 app.use('/api/availability', require('./middleware/auth'), availabilityRoutes);
 app.use('/api/group', require('./middleware/auth'), groupRoutes);
 app.use('/api/notifications', require('./middleware/auth'), notificationRoutes);
