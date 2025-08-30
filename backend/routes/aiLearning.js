@@ -1,8 +1,8 @@
-
 const express = require('express');
 const router = express.Router();
 const protect = require('../middleware/auth');
 const AILearningService = require('../services/aiLearningService');
+const OpenAIService = require('../services/openAIService'); // Assuming OpenAIService is set up
 
 // Store learning data from conversations
 router.post('/store', protect, async (req, res) => {
@@ -12,7 +12,7 @@ router.post('/store', protect, async (req, res) => {
     const targetUserId = userId || user.id;
 
     const results = [];
-    
+
     for (const learningPoint of learningPoints) {
       const result = await AILearningService.storeLearningPoint(targetUserId, learningPoint);
       results.push(result);
@@ -29,23 +29,23 @@ router.post('/store', protect, async (req, res) => {
 
   } catch (error) {
     console.error('AI learning storage error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to store AI learning data' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to store AI learning data'
     });
   }
 });
 
-// Generate personalized AI response
+// Generate personalized AI response (this might be the old mocked one, to be replaced by LLM)
 router.post('/generate-response', protect, async (req, res) => {
   try {
     const { query, intent, context } = req.body;
     const user = req.user;
 
     const response = await AILearningService.generatePersonalizedResponse(
-      user.id, 
-      query, 
-      intent, 
+      user.id,
+      query,
+      intent,
       context
     );
 
@@ -56,22 +56,72 @@ router.post('/generate-response', protect, async (req, res) => {
 
   } catch (error) {
     console.error('AI response generation error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to generate personalized response' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate personalized response'
     });
   }
 });
 
-// User feedback on AI responses
-router.post('/feedback', protect, async (req, res) => {
+// Generate real LLM response using OpenAI
+router.post('/generate-llm-response', protect, async (req, res) => {
   try {
-    const { messageId, rating, comments } = req.body;
+    const { userInput, context, conversationHistory } = req.body;
     const user = req.user;
 
+    // Get user's learning data for personalization
+    const learningData = await AILearningService.exportLearningInsights(user.id);
+    const userLearning = learningData.user || {};
+
+    // Generate response using OpenAI
+    const response = await OpenAIService.generatePersonalizedResponse(
+      user.id,
+      userInput,
+      {
+        ...context,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email
+        },
+        conversationHistory
+      },
+      userLearning
+    );
+
+    // Store learning points from this interaction
+    if (response.learningPoints && response.learningPoints.length > 0) {
+      for (const learningPoint of response.learningPoints) {
+        await AILearningService.storeLearningPoint(user.id, learningPoint);
+      }
+    }
+
+    res.json({
+      success: true,
+      data: response
+    });
+
+  } catch (error) {
+    console.error('OpenAI response generation error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to generate AI response',
+      details: error.message
+    });
+  }
+});
+
+// Process user feedback for learning improvement
+router.post('/feedback', protect, async (req, res) => {
+  try {
+    const { messageId, rating, feedback, responseContent } = req.body;
+    const user = req.user;
+
+    // Store feedback in learning service
     const result = await AILearningService.processFeedback(user.id, messageId, {
       rating,
-      comments
+      comments: feedback,
+      responseContent
     });
 
     res.json({
@@ -81,9 +131,9 @@ router.post('/feedback', protect, async (req, res) => {
 
   } catch (error) {
     console.error('AI feedback processing error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to process feedback' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to process feedback'
     });
   }
 });
@@ -107,9 +157,9 @@ router.get('/insights', protect, async (req, res) => {
 
   } catch (error) {
     console.error('AI insights export error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to export AI insights' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to export AI insights'
     });
   }
 });
@@ -127,9 +177,9 @@ router.get('/global-analytics', protect, async (req, res) => {
 
   } catch (error) {
     console.error('Global AI analytics error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to export global analytics' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to export global analytics'
     });
   }
 });
@@ -150,9 +200,9 @@ router.post('/evolve', protect, async (req, res) => {
 
   } catch (error) {
     console.error('AI evolution error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: 'Failed to evolve AI' 
+    res.status(500).json({
+      success: false,
+      error: 'Failed to evolve AI'
     });
   }
 });

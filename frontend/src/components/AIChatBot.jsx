@@ -161,16 +161,39 @@ const AdvancedAIChatBot = () => {
   const generateLLMResponse = async (userInput, context) => {
     const token = localStorage.getItem('token');
     
-    // Analyze user intent
-    const intent = analyzeUserIntent(userInput);
-    
-    // Load relevant data based on intent
-    const relevantData = await loadRelevantData(intent, token);
-    
-    // Generate contextual response
-    const response = await processWithLLM(userInput, intent, relevantData, context);
-    
-    return response;
+    try {
+      // Call the real OpenAI service through our backend
+      const response = await fetch(`${config.API_BASE_URL}/ai-learning/generate-llm-response`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          userInput,
+          context,
+          conversationHistory: messages.slice(-5) // Send last 5 messages for context
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to get AI response');
+      }
+
+      const data = await response.json();
+      return data.data;
+    } catch (error) {
+      console.error('Error calling OpenAI service:', error);
+      
+      // Fallback to mock response if API fails
+      return {
+        content: "I apologize, but I'm having trouble connecting to my AI service right now. Let me try to help you with a simpler response based on your request.",
+        confidence: 0.6,
+        intent: { intent: 'general_assistance', confidence: 0.5 },
+        learningPoints: [],
+        suggestions: ["Try asking your question again", "Check if there are any specific details you'd like me to focus on"]
+      };
+    }
   };
 
   const analyzeUserIntent = (input) => {
@@ -548,6 +571,52 @@ const AdvancedAIChatBot = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const handleFeedback = async (messageIndex, rating, emoji) => {
+    try {
+      const message = messages[messageIndex];
+      const token = localStorage.getItem('token');
+      
+      await fetch(`${config.API_BASE_URL}/ai-learning/feedback`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          messageId: `msg_${messageIndex}_${message.timestamp.getTime()}`,
+          rating,
+          feedback: emoji,
+          responseContent: message.content
+        })
+      });
+
+      // Mark message as feedback given
+      const updatedMessages = [...messages];
+      updatedMessages[messageIndex] = {
+        ...updatedMessages[messageIndex],
+        feedbackGiven: true,
+        userRating: rating
+      };
+      setMessages(updatedMessages);
+
+      // Show a quick thank you message
+      setTimeout(() => {
+        setMessages(prev => [...prev, {
+          type: 'ai',
+          content: rating >= 4 ? 
+            "Thanks for the feedback! 😊 I'm learning from every interaction to serve you better." :
+            "Thanks for the feedback. I'll work on improving my responses for you! 💪",
+          timestamp: new Date(),
+          confidence: 0.9,
+          isSystemMessage: true
+        }]);
+      }, 500);
+
+    } catch (error) {
+      console.error('Error submitting feedback:', error);
+    }
+  };
+
   return (
     <>
       {/* Enhanced AI Chat Toggle */}
@@ -656,11 +725,59 @@ const AdvancedAIChatBot = () => {
                         <span className="text-xs font-semibold text-purple-600">
                           {message.confidence && `${(message.confidence * 100).toFixed(0)}% confident`}
                         </span>
+                        {message.model && (
+                          <span className="text-xs text-gray-500">
+                            {message.model}
+                          </span>
+                        )}
                       </div>
                     )}
                     <div className="text-sm whitespace-pre-line">{message.content}</div>
+                    
+                    {/* AI Response Feedback */}
+                    {message.type === 'ai' && !message.feedbackGiven && (
+                      <div className="flex items-center space-x-2 mt-3 pt-2 border-t border-gray-200">
+                        <span className="text-xs text-gray-500">Was this helpful?</span>
+                        <button
+                          onClick={() => handleFeedback(index, 5, '👍')}
+                          className="text-xs px-2 py-1 bg-green-100 text-green-600 rounded hover:bg-green-200 transition-colors"
+                        >
+                          👍
+                        </button>
+                        <button
+                          onClick={() => handleFeedback(index, 2, '👎')}
+                          className="text-xs px-2 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 transition-colors"
+                        >
+                          👎
+                        </button>
+                      </div>
+                    )}
+                    
+                    {/* Follow-up suggestions */}
+                    {message.type === 'ai' && message.suggestions && message.suggestions.length > 0 && (
+                      <div className="mt-3 pt-2 border-t border-gray-200">
+                        <div className="text-xs text-gray-500 mb-2">Try asking:</div>
+                        <div className="space-y-1">
+                          {message.suggestions.slice(0, 2).map((suggestion, idx) => (
+                            <button
+                              key={idx}
+                              onClick={() => setInputValue(suggestion)}
+                              className="block text-xs text-left w-full p-2 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 transition-colors"
+                            >
+                              {suggestion}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    
                     <div className="text-xs opacity-70 mt-2">
                       {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      {message.tokensUsed && (
+                        <span className="ml-2 text-gray-400">
+                          ({message.tokensUsed} tokens)
+                        </span>
+                      )}
                     </div>
                   </div>
                 </motion.div>
