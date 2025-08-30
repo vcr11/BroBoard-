@@ -54,25 +54,26 @@ const monitoring = require('./middleware/monitoring');
 
 app.use(monitoring.logRequest.bind(monitoring));
 
-// Updated CORS origin to be more specific for Replit and local development
+// Updated CORS origin to be more permissive for Replit development
 app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
 
-    // Allow specific origins
-    const allowedOrigins = [
-      process.env.FRONTEND_URL, // Your frontend URL from .env
-      'http://localhost:3000', // Local development for React
-      'http://localhost:3001', // Potentially another local frontend
-      'http://localhost:5000', // If frontend is served on same port
-      `https://${process.env.REPL_SLUG}.${process.env.REPL_OWNER}.repl.co`, // Replit deployment URL
-      `https://${process.env.REPL_SLUG}-web.` + (process.env.REPL_OWNER ? `${process.env.REPL_OWNER}.repl.co` : `replit.dev`), // Another common Replit URL
-      'https://replit.dev', // General Replit domain
-      'https://*.replit.dev' // Wildcard for Replit subdomains
+    // Allow all Replit domains and local development
+    const allowedPatterns = [
+      /^https?:\/\/localhost(:\d+)?$/, // Local development
+      /^https:\/\/.*\.replit\.dev(:\d+)?$/, // All Replit dev domains
+      /^https:\/\/.*\.repl\.co(:\d+)?$/, // All Replit production domains
+      /^https:\/\/.*\.spock\.replit\.dev(:\d+)?$/, // Spock Replit domains
+      /^https:\/\/.*\.pike\.replit\.dev(:\d+)?$/, // Pike Replit domains
+      /^https:\/\/.*\.kirk\.replit\.dev(:\d+)?$/, // Kirk Replit domains
     ];
 
-    if (allowedOrigins.includes(origin)) {
+    // Check if origin matches any allowed pattern
+    const isAllowed = allowedPatterns.some(pattern => pattern.test(origin));
+
+    if (isAllowed) {
       callback(null, true);
     } else {
       console.log(`🚫 CORS blocked request from origin: ${origin}`);
