@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import DashboardWidget from '../components/DashboardWidget';
 import AIWidget from '../components/AIWidget';
 import AIChatBot from '../components/AIChatBot';
+import ChatSystem from '../components/ChatSystem'; // Assuming ChatSystem component exists
 import { useAuth } from '../contexts/AuthContext';
 import config from '../config/config';
 
@@ -25,6 +26,7 @@ const Dashboard = () => {
   const [smartSuggestions, setSmartSuggestions] = useState([]);
   const [error, setError] = useState('');
   const [timeOfDay, setTimeOfDay] = useState('');
+  const [isChatOpen, setIsChatOpen] = useState(false); // Added chat state
 
   useEffect(() => {
     const hour = new Date().getHours();
@@ -194,6 +196,14 @@ const Dashboard = () => {
     } else {
       setDataLoading(false);
     }
+
+    // Listen for chat open events
+    const handleOpenChat = () => setIsChatOpen(true);
+    window.addEventListener('openChat', handleOpenChat);
+
+    return () => {
+      window.removeEventListener('openChat', handleOpenChat);
+    };
   }, [isAuthenticated, user]);
 
   if (loading) {
@@ -713,8 +723,14 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
-      {/* AI Chatbot - positioned at the bottom right */}
+      {/* AI Chatbot */}
       <AIChatBot />
+
+      {/* Chat System */}
+      <ChatSystem 
+        isOpen={isChatOpen} 
+        onClose={() => setIsChatOpen(false)} 
+      />
     </div>
   );
 };

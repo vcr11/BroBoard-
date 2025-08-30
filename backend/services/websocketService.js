@@ -131,6 +131,39 @@ class WebSocketService {
       console.error('Error triggering analytics refresh:', error);
     }
   }
+
+  // Chat-specific methods
+  notifyChatMessage(groupCode, messageData, excludeUserId = null) {
+    this.notifyGroup(groupCode, {
+      type: 'chat_message',
+      data: messageData,
+      timestamp: new Date().toISOString()
+    }, excludeUserId);
+  }
+
+  notifyUserTyping(groupCode, typingData, excludeUserId = null) {
+    this.notifyGroup(groupCode, {
+      type: 'user_typing',
+      data: typingData,
+      timestamp: new Date().toISOString()
+    }, excludeUserId);
+  }
+
+  notifyUserOnline(userId, groupCode) {
+    this.notifyGroup(groupCode, {
+      type: 'user_online',
+      data: { userId },
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  notifyUserOffline(userId, groupCode) {
+    this.notifyGroup(groupCode, {
+      type: 'user_offline',
+      data: { userId },
+      timestamp: new Date().toISOString()
+    });
+  }
 }
 
 module.exports = new WebSocketService();

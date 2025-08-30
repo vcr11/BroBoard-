@@ -1,0 +1,187 @@
+
+const express = require('express');
+const protect = require('../middleware/auth');
+const Chat = require('../models/Chat');
+const websocketService = require('../services/websocketService');
+
+const router = express.Router();
+
+// @desc    Get chat messages for a channel
+// @route   GET /api/chat/messages/:channel
+router.get('/messages/:channel', protect, async (req, res) => {
+  try {
+    const { channel } = req.params;
+    const userId = req.user.id;
+    
+    // Get user's group code
+    const User = require('../models/User');
+    const user = await User.findById(userId);
+    
+    if (!user || !user.group_code) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not in any group'
+      });
+    }
+
+    const messages = await Chat.getChannelMessages(user.group_code, channel, 50);
+
+    res.json({
+      success: true,
+      messages: messages || []
+    });
+  } catch (error) {
+    console.error('❌ Get chat messages error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to load messages'
+    });
+  }
+});
+
+// @desc    Send a chat message
+// @route   POST /api/chat/send
+router.post('/send', protect, async (req, res) => {
+  try {
+    const { text, channel, type = 'text' } = req.body;
+    const userId = req.user.id;
+    
+    if (!text || !text.trim()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Message text is required'
+      });
+    }
+
+    // Get user's group code
+    const User = require('../models/User');
+    const user = await User.findById(userId);
+    
+    if (!user || !user.group_code) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not in any group'
+      });
+    }
+
+    const messageData = {
+      text: text.trim(),
+      sender: user.name,
+      senderId: userId,
+      channel: channel || 'general',
+      groupCode: user.group_code,
+      type,
+      timestamp: new Date().toISOString()
+    };
+
+    // Save message to database
+    const savedMessage = await Chat.createMessage(messageData);
+
+    // Broadcast to group members via WebSocket
+    websocketService.notifyGroup(user.group_code, {
+      type: 'chat_message',
+      data: savedMessage
+    }, userId);
+
+    res.json({
+      success: true,
+      message: savedMessage
+    });
+  } catch (error) {
+    console.error('❌ Send chat message error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to send message'
+    });
+  }
+});
+
+// @desc    Delete a chat message
+// @route   DELETE /api/chat/message/:messageId
+router.delete('/message/:messageId', protect, async (req, res) => {
+  try {
+    const { messageId } = req.params;
+    const userId = req.user.id;
+
+    const message = await Chat.findById(messageId);
+    
+    if (!message) {
+      return res.status(404).json({
+        success: false,
+        error: 'Message not found'
+      });
+    }
+
+    // Check if user owns the message or is admin
+    if (message.sender_id !== userId) {
+      return res.status(403).json({
+        success: false,
+        error: 'Not authorized to delete this message'
+      });
+    }
+
+    await Chat.deleteById(messageId);
+
+    // Notify group members
+    const User = require('../models/User');
+    const user = await User.findById(userId);
+    
+    if (user && user.group_code) {
+      websocketService.notifyGroup(user.group_code, {
+        type: 'chat_message_deleted',
+        data: { messageId }
+      }, userId);
+    }
+
+    res.json({
+      success: true,
+      message: 'Message deleted successfully'
+    });
+  } catch (error) {
+    console.error('❌ Delete chat message error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to delete message'
+    });
+  }
+});
+
+// @desc    Get chat channels for group
+// @route   GET /api/chat/channels
+router.get('/channels', protect, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    
+    // Get user's group code
+    const User = require('../models/User');
+    const user = await User.findById(userId);
+    
+    if (!user || !user.group_code) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not in any group'
+      });
+    }
+
+    // Return predefined channels for now
+    const channels = [
+      { id: 'general', name: 'General', icon: '💬', description: 'General discussion' },
+      { id: 'tasks', name: 'Tasks', icon: '📋', description: 'Task coordination' },
+      { id: 'expenses', name: 'Expenses', icon: '💰', description: 'Financial discussions' },
+      { id: 'announcements', name: 'Announcements', icon: '📢', description: 'Important updates' }
+    ];
+
+    res.json({
+      success: true,
+      channels
+    });
+  } catch (error) {
+    console.error('❌ Get chat channels error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to load channels'
+    });
+  }
+});
+
+module.exports = router;

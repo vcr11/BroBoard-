@@ -135,9 +135,11 @@ app.use('/api/assign-tasks', assignTasksRoutes); // Assuming assignTasksRoutes d
 const aiAnalyticsRoutes = require('./routes/aiAnalytics');
 const aiAgentsRoutes = require('./routes/aiAgents');
 const aiLearningRoutes = require('./routes/aiLearning');
-app.use('/api/ai-analytics', require('./middleware/auth'), aiAnalyticsRoutes);
-app.use('/api/ai-agents', require('./middleware/auth'), aiAgentsRoutes);
-app.use('/api/ai-learning', require('./middleware/auth'), aiLearningRoutes);
+const chatRoutes = require('./routes/chat'); // Import chat routes
+app.use('/api/ai-analytics', aiAnalyticsRoutes);
+app.use('/api/ai-agents', aiAgentsRoutes);
+app.use('/api/ai-learning', aiLearningRoutes);
+app.use('/api/chat', chatRoutes);
 console.log('✅ API routes mounted successfully');
 
 
