@@ -198,15 +198,33 @@ const Dashboard = () => {
     }
   }, [isAuthenticated, user]);
 
+  // Listen for chat opening event
   useEffect(() => {
-    const handleOpenChat = (event) => {
-      console.log('Chat open event received');
+    const handleOpenChat = () => {
       setIsChatOpen(true);
     };
 
     window.addEventListener('openChat', handleOpenChat);
     return () => window.removeEventListener('openChat', handleOpenChat);
   }, []);
+
+  // Add keyboard shortcuts for chat
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Ctrl/Cmd + K to open chat
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        setIsChatOpen(true);
+      }
+      // Escape to close chat
+      if (e.key === 'Escape' && isChatOpen) {
+        setIsChatOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isChatOpen]);
 
   const handleCloseChat = () => {
     setIsChatOpen(false);
@@ -733,9 +751,9 @@ const Dashboard = () => {
       <AIChatBot />
 
       {/* Chat System */}
-      <ChatSystem 
-        isOpen={isChatOpen} 
-        onClose={handleCloseChat} 
+      <ChatSystem
+        isOpen={isChatOpen}
+        onClose={handleCloseChat}
       />
     </div>
   );

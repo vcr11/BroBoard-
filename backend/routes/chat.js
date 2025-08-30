@@ -146,6 +146,98 @@ router.delete('/message/:messageId', protect, async (req, res) => {
   }
 });
 
+// @desc    Add reaction to message
+// @route   POST /api/chat/reaction
+router.post('/reaction', protect, async (req, res) => {
+  try {
+    const { messageId, emoji, channel } = req.body;
+    const userId = req.user.id;
+    
+    if (!messageId || !emoji) {
+      return res.status(400).json({
+        success: false,
+        error: 'Message ID and emoji are required'
+      });
+    }
+
+    // Get user's group code
+    const User = require('../models/User');
+    const user = await User.findById(userId);
+    
+    if (!user || !user.group_code) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not in any group'
+      });
+    }
+
+    // Add reaction (this would be implemented in your Chat model)
+    const updatedMessage = await Chat.addReaction(messageId, userId, emoji);
+
+    // Broadcast reaction update
+    websocketService.notifyGroup(user.group_code, {
+      type: 'message_reaction',
+      data: {
+        messageId,
+        reactions: updatedMessage.reactions,
+        channel
+      }
+    }, userId);
+
+    res.json({
+      success: true,
+      message: 'Reaction added successfully'
+    });
+  } catch (error) {
+    console.error('❌ Add reaction error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to add reaction'
+    });
+  }
+});
+
+// @desc    Search messages in channel
+// @route   GET /api/chat/search/:channel
+router.get('/search/:channel', protect, async (req, res) => {
+  try {
+    const { channel } = req.params;
+    const { query, limit = 20 } = req.query;
+    const userId = req.user.id;
+    
+    if (!query) {
+      return res.status(400).json({
+        success: false,
+        error: 'Search query is required'
+      });
+    }
+
+    // Get user's group code
+    const User = require('../models/User');
+    const user = await User.findById(userId);
+    
+    if (!user || !user.group_code) {
+      return res.status(400).json({
+        success: false,
+        error: 'User is not in any group'
+      });
+    }
+
+    const messages = await Chat.searchMessages(user.group_code, channel, query, limit);
+
+    res.json({
+      success: true,
+      messages: messages || []
+    });
+  } catch (error) {
+    console.error('❌ Search messages error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to search messages'
+    });
+  }
+});
+
 // @desc    Get chat channels for group
 // @route   GET /api/chat/channels
 router.get('/channels', protect, async (req, res) => {

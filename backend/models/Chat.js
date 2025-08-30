@@ -1,17 +1,16 @@
-
 class Chat {
   static async createMessage(messageData) {
     try {
-      const { text, sender, senderId, channel, groupCode, type, timestamp } = messageData;
-      
+      const { text, sender, senderId, channel, groupCode, type, timestamp, replyToId } = messageData;
+
       const query = `
-        INSERT INTO chat_messages (text, sender, sender_id, channel, group_code, type, timestamp, created_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
+        INSERT INTO chat_messages (text, sender_name, sender_id, channel, group_code, type, created_at, reply_to_id)
+        VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7)
         RETURNING *
       `;
 
       const result = await global.pool.query(query, [
-        text, sender, senderId, channel || 'general', groupCode, type || 'text', timestamp
+        text, sender, senderId, channel || 'general', groupCode, type || 'text', replyToId
       ]);
 
       return result.rows[0];
@@ -21,21 +20,29 @@ class Chat {
     }
   }
 
+  // Get channel messages with pagination
   static async getChannelMessages(groupCode, channel, limit = 50) {
     try {
-      const query = `
-        SELECT * FROM chat_messages 
-        WHERE group_code = $1 AND channel = $2 
+      const result = await global.pool.query(`
+        SELECT 
+          id,
+          text,
+          sender_name as sender,
+          sender_id as "senderId",
+          channel,
+          type,
+          reactions,
+          reply_to_id as "replyToId",
+          created_at as timestamp
+        FROM chat_messages 
+        WHERE group_code = $1 AND channel = $2
         ORDER BY created_at DESC 
         LIMIT $3
-      `;
+      `, [groupCode, channel, limit]);
 
-      const result = await global.pool.query(query, [groupCode, channel, limit]);
-      
-      // Return in chronological order (oldest first)
-      return result.rows.reverse();
+      return result.rows.reverse(); // Return in chronological order
     } catch (error) {
-      console.error('Error getting channel messages:', error);
+      console.error('❌ Error getting channel messages:', error);
       throw error;
     }
   }
@@ -80,19 +87,77 @@ class Chat {
     }
   }
 
-  static async searchMessages(groupCode, searchTerm, limit = 20) {
+  // Add reaction to message
+  static async addReaction(messageId, userId, emoji) {
     try {
-      const query = `
-        SELECT * FROM chat_messages 
-        WHERE group_code = $1 AND text ILIKE $2 
-        ORDER BY created_at DESC 
-        LIMIT $3
-      `;
+      // Get current message
+      const messageResult = await global.pool.query(
+        'SELECT reactions FROM chat_messages WHERE id = $1',
+        [messageId]
+      );
 
-      const result = await global.pool.query(query, [groupCode, `%${searchTerm}%`, limit]);
+      if (messageResult.rows.length === 0) {
+        throw new Error('Message not found');
+      }
+
+      let reactions = messageResult.rows[0].reactions || {};
+
+      // Toggle reaction
+      if (reactions[emoji]) {
+        if (reactions[emoji].includes(userId)) {
+          reactions[emoji] = reactions[emoji].filter(id => id !== userId);
+          if (reactions[emoji].length === 0) {
+            delete reactions[emoji];
+          }
+        } else {
+          reactions[emoji].push(userId);
+        }
+      } else {
+        reactions[emoji] = [userId];
+      }
+
+      // Update message
+      const result = await global.pool.query(`
+        UPDATE chat_messages 
+        SET reactions = $1
+        WHERE id = $2
+        RETURNING *
+      `, [JSON.stringify(reactions), messageId]);
+
+      return {
+        ...result.rows[0],
+        reactions
+      };
+    } catch (error) {
+      console.error('❌ Error adding reaction:', error);
+      throw error;
+    }
+  }
+
+  // Search messages
+  static async searchMessages(groupCode, channel, query, limit = 20) {
+    try {
+      const result = await global.pool.query(`
+        SELECT 
+          id,
+          text,
+          sender_name as sender,
+          sender_id as "senderId",
+          channel,
+          type,
+          reactions,
+          created_at as timestamp
+        FROM chat_messages 
+        WHERE group_code = $1 
+          AND channel = $2 
+          AND LOWER(text) LIKE LOWER($3)
+        ORDER BY created_at DESC 
+        LIMIT $4
+      `, [groupCode, channel, `%${query}%`, limit]);
+
       return result.rows;
     } catch (error) {
-      console.error('Error searching messages:', error);
+      console.error('❌ Error searching messages:', error);
       throw error;
     }
   }

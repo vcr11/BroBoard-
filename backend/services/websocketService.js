@@ -25,6 +25,9 @@ class WebSocketService {
           } else if (data.type === 'user_typing') {
             // Handle typing indicators
             this.handleUserTyping(ws, data.data);
+          } else if (data.type === 'user_stopped_typing') {
+            // Handle stopped typing indicators
+            this.handleUserStoppedTyping(ws, data.data);
           }
         } catch (error) {
           console.error('WebSocket message error:', error);
@@ -155,12 +158,43 @@ class WebSocketService {
 
   // Handle typing indicators
   handleUserTyping(ws, typingData) {
+    if (ws.userId) {
+      // Get user's group from database and store in ws if not present
+      if (!ws.groupCode) {
+        this.setUserGroup(ws);
+      }
+      
+      if (ws.groupCode) {
+        this.notifyGroup(ws.groupCode, {
+          type: 'user_typing',
+          data: typingData,
+          timestamp: new Date().toISOString()
+        }, ws.userId);
+      }
+    }
+  }
+
+  // Handle user stopped typing
+  handleUserStoppedTyping(ws, typingData) {
     if (ws.userId && ws.groupCode) {
       this.notifyGroup(ws.groupCode, {
-        type: 'user_typing',
+        type: 'user_stopped_typing',
         data: typingData,
         timestamp: new Date().toISOString()
       }, ws.userId);
+    }
+  }
+
+  // Set user's group code for WebSocket
+  async setUserGroup(ws) {
+    try {
+      const User = require('../models/User');
+      const user = await User.findById(ws.userId);
+      if (user && user.group_code) {
+        ws.groupCode = user.group_code;
+      }
+    } catch (error) {
+      console.error('Error setting user group for WebSocket:', error);
     }
   }
 
