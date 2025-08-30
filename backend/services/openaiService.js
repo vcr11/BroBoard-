@@ -35,6 +35,12 @@ class OpenAIService {
         { role: 'user', content: userInput }
       ];
 
+      console.log('📤 Sending request to OpenAI with:', {
+        model: this.model,
+        messageCount: messages.length,
+        userInput: userInput.substring(0, 50) + '...'
+      });
+
       const completion = await this.openai.chat.completions.create({
         model: this.model,
         messages: messages,
@@ -67,8 +73,26 @@ class OpenAIService {
         timestamp: new Date().toISOString()
       };
     } catch (error) {
-      console.error('OpenAI API error:', error);
-      throw new Error('Failed to generate AI response');
+      console.error('OpenAI API error details:', {
+        message: error.message,
+        code: error.code,
+        status: error.status,
+        type: error.type,
+        stack: error.stack
+      });
+      
+      // Provide more specific error messages
+      if (error.code === 'invalid_api_key') {
+        throw new Error('Invalid OpenAI API key. Please check your OPENAI_API_KEY environment variable.');
+      } else if (error.code === 'insufficient_quota') {
+        throw new Error('OpenAI API quota exceeded. Please check your OpenAI account.');
+      } else if (error.status === 429) {
+        throw new Error('OpenAI API rate limit exceeded. Please try again later.');
+      } else if (error.status === 401) {
+        throw new Error('OpenAI API authentication failed. Please verify your API key.');
+      } else {
+        throw new Error(`OpenAI API error: ${error.message || 'Unknown error occurred'}`);
+      }
     }
   }
 
