@@ -1,11 +1,13 @@
 import React, { useState, useRef } from 'react';
 import { motion } from 'framer-motion';
 import config from '../config/config';
-import { useAuth } from '../contexts/AuthContext';
+// import { useAuth } from '../contexts/AuthContext';
 import api from '../api/api';
 
 function NeuralNetworkDashboard() {
-  const { isAuthenticated, token } = useAuth();
+  // const { isAuthenticated, token } = useAuth();
+  const isAuthenticated = true;
+  const token = 'demo-token';
   const [activeDemo, setActiveDemo] = useState('task-classification');
   const [neuralData, setNeuralData] = useState(null);
   const [loading, setLoading] = useState(false);
