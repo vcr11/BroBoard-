@@ -134,8 +134,10 @@ app.use('/api/recurring-tasks', require('./middleware/auth'), recurringTaskRoute
 app.use('/api/assign-tasks', assignTasksRoutes); // Assuming assignTasksRoutes doesn't require auth or handles it internally
 const aiAnalyticsRoutes = require('./routes/aiAnalytics');
 const aiAgentsRoutes = require('./routes/aiAgents');
+const aiLearningRoutes = require('./routes/aiLearning');
 app.use('/api/ai-analytics', require('./middleware/auth'), aiAnalyticsRoutes);
-app.use('/api/ai-agents', require('./middleware/auth'), aiAgentsRoutes); // Assuming aiAgentsRoutes is defined here
+app.use('/api/ai-agents', require('./middleware/auth'), aiAgentsRoutes);
+app.use('/api/ai-learning', require('./middleware/auth'), aiLearningRoutes);
 console.log('✅ API routes mounted successfully');
 
 
