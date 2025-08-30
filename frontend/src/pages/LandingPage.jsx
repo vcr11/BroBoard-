@@ -135,7 +135,7 @@ const LandingPage = () => {
               <span className="hover:text-indigo-600 cursor-pointer transition-colors">Solutions</span>
               <span className="hover:text-indigo-600 cursor-pointer transition-colors">Resources</span>
               <span className="hover:text-indigo-600 cursor-pointer transition-colors">Pricing</span>
-            </div>
+            </motion.div>
             
             <motion.div
               initial={{ opacity: 0, x: 20 }}
