@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../contexts/AuthContext';
 import AIHelper from '../utils/aiHelper';
-import config from '../config'; // Assuming config file is available
+import config from '../config/config';
 
 const AIInsights = () => {
   const { user, isAuthenticated } = useAuth();
