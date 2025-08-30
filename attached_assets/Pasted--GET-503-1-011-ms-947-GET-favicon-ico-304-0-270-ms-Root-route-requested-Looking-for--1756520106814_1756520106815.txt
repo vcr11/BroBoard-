@@ -1,0 +1,178 @@
+]
+GET / 503 1.011 ms - 947
+GET /favicon.ico 304 0.270 ms - -
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 1.012 ms - 947
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 1.051 ms - 947
+GET /favicon.ico 304 0.343 ms - -
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 0.985 ms - 947
+GET /favicon.ico 200 0.469 ms - 381
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 1.036 ms - 947
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 0.878 ms - 947
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 1.782 ms - 947
+GET /favicon.ico 304 0.234 ms - -
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 0.836 ms - 947
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 0.768 ms - 947
+GET /favicon.ico 304 0.312 ms - -
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 1.027 ms - 947
+🔍 Root route requested
+📁 Looking for index.html at: /home/runner/workspace/frontend/build/index.html
+⚠️ Frontend build not found at: /home/runner/workspace/frontend/build/index.html
+📁 Build directory exists: true
+📁 Build directory contents: [ 'favicon.ico', 'manifest.json', 'sw.js' ]
+📁 Frontend directory exists: true
+📁 Frontend directory contents: [
+  'build',
+  'node_modules',
+  'package-lock.json',
+  'package.json',
+  'postcss.config.js',
+  'public',
+  'src',
+  'tailwind.config.js'
+]
+GET / 503 0.909 ms - 947
+GET /favicon.ico 304 0.242 ms - -
