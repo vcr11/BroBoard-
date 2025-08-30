@@ -229,21 +229,42 @@ const CreateTask = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label htmlFor="priority" className="block text-sm font-semibold text-gray-700 mb-2">
+                  <label className="block text-sm font-semibold text-gray-700 mb-3">
                     Priority Level
                   </label>
-                  <select
-                    id="priority"
-                    name="priority"
-                    value={task.priority}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200 bg-gray-50 focus:bg-white"
-                    disabled={loading}
-                  >
-                    <option value="low">🟢 Low Priority</option>
-                    <option value="medium">🟡 Medium Priority</option>
-                    <option value="high">🔴 High Priority</option>
-                  </select>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { value: 'low', label: 'Low', icon: '🟢', color: 'from-green-500 to-emerald-500', bgColor: 'bg-green-50', borderColor: 'border-green-200', textColor: 'text-green-700' },
+                      { value: 'medium', label: 'Medium', icon: '🟡', color: 'from-yellow-500 to-orange-500', bgColor: 'bg-yellow-50', borderColor: 'border-yellow-200', textColor: 'text-yellow-700' },
+                      { value: 'high', label: 'High', icon: '🔴', color: 'from-red-500 to-pink-500', bgColor: 'bg-red-50', borderColor: 'border-red-200', textColor: 'text-red-700' }
+                    ].map((priority) => (
+                      <motion.button
+                        key={priority.value}
+                        type="button"
+                        disabled={loading}
+                        onClick={() => setTask(prev => ({ ...prev, priority: priority.value }))}
+                        whileHover={{ scale: loading ? 1 : 1.02 }}
+                        whileTap={{ scale: loading ? 1 : 0.98 }}
+                        className={`relative p-3 rounded-xl border-2 transition-all duration-200 ${
+                          task.priority === priority.value
+                            ? `${priority.bgColor} ${priority.borderColor} ${priority.textColor} shadow-lg`
+                            : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                        } disabled:opacity-50 disabled:cursor-not-allowed`}
+                      >
+                        {task.priority === priority.value && (
+                          <motion.div
+                            initial={{ scale: 0 }}
+                            animate={{ scale: 1 }}
+                            className={`absolute inset-0 bg-gradient-to-r ${priority.color} opacity-10 rounded-xl`}
+                          />
+                        )}
+                        <div className="relative flex flex-col items-center space-y-1">
+                          <span className="text-lg">{priority.icon}</span>
+                          <span className="text-xs font-semibold">{priority.label}</span>
+                        </div>
+                      </motion.button>
+                    ))}
+                  </div>
                 </div>
 
                 <div>
