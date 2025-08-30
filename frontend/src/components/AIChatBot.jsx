@@ -303,12 +303,48 @@ const AdvancedAIChatBot = () => {
     const pendingTasks = tasks?.filter(t => t.status === 'pending') || [];
     const completedTasks = tasks?.filter(t => t.status === 'completed') || [];
     
+    // Analyze emotional context and user patterns
+    const emotionalContext = await analyzeEmotionalContext(input);
+    const userPatterns = context.userPreferences || {};
+    
     if (input.toLowerCase().includes('assign') || input.toLowerCase().includes('who should')) {
       if (pendingTasks.length > 0) {
         const taskToAssign = pendingTasks[0];
-        return `🎯 **Smart Task Assignment Analysis**\n\nFor "${taskToAssign.title}":\n\n**AI Recommendation:** Based on current workload patterns and member availability, I suggest assigning this to the member with the highest skill match and lowest current task load.\n\n**Learning Insight:** I've noticed your household tends to be more efficient when tasks are assigned in the morning. Would you like me to schedule an optimal assignment time?\n\n**Next Steps:**\n• Shall I run the full optimization algorithm?\n• Would you like me to consider specific member preferences?\n• Should I factor in upcoming availability changes?`;
+        
+        // Generate empathetic response based on emotional state
+        let response = '';
+        if (emotionalContext.stress > 0.6) {
+          response += `I can sense you're feeling a bit overwhelmed with task assignments right now. Let me help make this easier for you.\n\n`;
+        } else if (emotionalContext.enthusiasm > 0.7) {
+          response += `I love your proactive approach to task management! Let's channel that energy efficiently.\n\n`;
+        }
+        
+        response += `🎯 **Smart Assignment for "${taskToAssign.title}"**\n\n`;
+        
+        // Personalized recommendation based on learning
+        if (userPatterns.prefers_detailed_analysis) {
+          response += `**Detailed Analysis:** I've analyzed workload patterns, skill matches, and availability windows. `;
+        } else {
+          response += `**Quick Recommendation:** `;
+        }
+        
+        response += `Based on my understanding of your household dynamics, I suggest assigning this to the member with optimal capacity and skills.\n\n`;
+        
+        // Adaptive follow-up based on user's typical preference
+        if (userPatterns.likes_step_by_step) {
+          response += `**Next Steps:**\n• Run optimization algorithm\n• Consider member preferences\n• Schedule optimal timing\n\nShould I proceed with step 1?`;
+        } else {
+          response += `Would you like me to go ahead and run the full optimization analysis?`;
+        }
+        
+        return response;
       }
-      return `📋 I'd love to help with task assignments! However, I notice you don't have any pending tasks right now. Would you like me to:\n\n• Generate smart task suggestions based on your household patterns?\n• Set up automated task assignment rules?\n• Review your completed task efficiency?`;
+      
+      // Proactive suggestion when no pending tasks
+      const timeOfDay = new Date().getHours();
+      let greeting = timeOfDay < 12 ? "Good morning!" : timeOfDay < 17 ? "Good afternoon!" : "Good evening!";
+      
+      return `${greeting} 📋 I notice you're thinking about task assignments but don't have any pending tasks. Based on your household patterns, this might be a perfect time to:\n\n• Plan tomorrow's workflow\n• Set up automated assignment rules\n• Review what's working well\n\nWhat sounds most helpful right now?`;
     }
     
     if (input.toLowerCase().includes('efficiency') || input.toLowerCase().includes('optimize')) {
