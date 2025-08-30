@@ -95,7 +95,7 @@ router.get('/', protect, async (req, res) => {
 
     res.json({
       success: true,
-      expenses
+      expenses: expenses || []
     });
   } catch (error) {
     console.error('❌ Get expenses error:', error);

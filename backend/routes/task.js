@@ -81,7 +81,7 @@ router.get('/', authenticateToken, async (req, res) => {
 
     res.json({
       success: true,
-      tasks
+      tasks: tasks || []
     });
 
   } catch (error) {

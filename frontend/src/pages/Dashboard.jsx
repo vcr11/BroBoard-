@@ -34,7 +34,7 @@ const Dashboard = () => {
         setError('');
 
         // Fetch tasks data
-        const tasksResponse = await fetch('http://localhost:5000/api/tasks', {
+        const tasksResponse = await fetch('/api/tasks', {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('token')}`,
             'Content-Type': 'application/json'
@@ -42,7 +42,7 @@ const Dashboard = () => {
         });
 
         // Fetch expenses data
-        const expensesResponse = await fetch('http://localhost:5000/api/expenses', {
+        const expensesResponse = await fetch('/api/expenses', {
           headers: {
             'Authorization': `Bearer ${localStorage.getItem('token')}`,
             'Content-Type': 'application/json'
@@ -53,17 +53,21 @@ const Dashboard = () => {
         let expenses = [];
 
         if (tasksResponse.ok) {
-          tasks = await tasksResponse.json();
+          const tasksData = await tasksResponse.json();
+          tasks = tasksData.tasks || tasksData || [];
         } else {
-          // Handle specific task fetching errors if needed
-          console.error('Failed to fetch tasks');
+          console.error('Failed to fetch tasks:', tasksResponse.status, tasksResponse.statusText);
+          const errorText = await tasksResponse.text();
+          console.error('Tasks error response:', errorText);
         }
 
         if (expensesResponse.ok) {
-          expenses = await expensesResponse.json();
+          const expensesData = await expensesResponse.json();
+          expenses = expensesData.expenses || expensesData || [];
         } else {
-          // Handle specific expense fetching errors if needed
-          console.error('Failed to fetch expenses');
+          console.error('Failed to fetch expenses:', expensesResponse.status, expensesResponse.statusText);
+          const errorText = await expensesResponse.text();
+          console.error('Expenses error response:', errorText);
         }
 
         // Calculate dashboard metrics
