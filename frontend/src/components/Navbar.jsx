@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -50,7 +49,7 @@ const Navbar = () => {
       description: 'New task or expense'
     },
     { 
-      path: '/all-tasks', 
+      path: '/tasks', 
       label: 'Tasks', 
       badge: '14',
       icon: (
@@ -111,7 +110,7 @@ const Navbar = () => {
   useEffect(() => {
     if (searchQuery.trim()) {
       const mockResults = [
-        { type: 'task', title: 'Clean Kitchen', path: '/all-tasks' },
+        { type: 'task', title: 'Clean Kitchen', path: '/tasks' },
         { type: 'expense', title: 'Groceries - $30', path: '/expenses' },
         { type: 'member', title: 'John Doe', path: '/group-members' },
         { type: 'page', title: 'Analytics Dashboard', path: '/analytics' }
@@ -153,7 +152,7 @@ const Navbar = () => {
           {item.icon}
         </span>
         <span className="font-semibold tracking-wide">{item.label}</span>
-        
+
         {/* Badge */}
         {item.badge && (
           <span className={`ml-auto px-2 py-1 text-xs font-bold rounded-full ${
@@ -164,7 +163,7 @@ const Navbar = () => {
             {item.badge}
           </span>
         )}
-        
+
         {/* New indicator */}
         {item.isNew && (
           <span className="ml-auto">
@@ -263,7 +262,7 @@ const Navbar = () => {
                 </svg>
               </button>
             )}
-            
+
             {/* Enhanced Search Results */}
             <AnimatePresence>
               {showSearchResults && searchResults.length > 0 && (
@@ -309,7 +308,7 @@ const Navbar = () => {
               </svg>
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
             </motion.button>
-            
+
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.9 }}
@@ -404,7 +403,7 @@ const Navbar = () => {
                       </div>
                     </div>
                   </div>
-                  
+
                   {/* Enhanced Menu Items */}
                   <div className="py-2">
                     <motion.button 
@@ -421,7 +420,7 @@ const Navbar = () => {
                         <p className="text-xs text-gray-500">Customize your account</p>
                       </div>
                     </motion.button>
-                    
+
                     <motion.button 
                       whileHover={{ x: 4 }}
                       className="w-full text-left px-6 py-4 text-gray-700 hover:bg-gray-50/80 transition-all duration-200 flex items-center space-x-4 group"
@@ -452,9 +451,9 @@ const Navbar = () => {
                         <p className="text-xs text-gray-500">AI-powered analytics</p>
                       </div>
                     </motion.button>
-                    
+
                     <hr className="my-3 border-gray-100" />
-                    
+
                     <motion.button
                       whileHover={{ x: 4 }}
                       onClick={handleLogout}
@@ -522,7 +521,7 @@ const Navbar = () => {
                 />
               </div>
             </div>
-            
+
             <div className="grid grid-cols-1 gap-3">
               {navItems.map(item => (
                 <motion.div

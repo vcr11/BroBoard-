@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -9,6 +8,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import AllTasks from './pages/AllTasks';
+import Tasks from './pages/Tasks'; // Import the Tasks component
 import CreateTask from './pages/CreateTask';
 import Expenses from './pages/Expenses';
 import Settlement from './pages/Settlement';
@@ -26,7 +26,7 @@ import './index.css';
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
-  
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -34,14 +34,14 @@ const ProtectedRoute = ({ children }) => {
       </div>
     );
   }
-  
+
   return isAuthenticated ? children : <Navigate to="/login" replace />;
 };
 
 // Public Route Component (redirects to dashboard if already authenticated)
 const PublicRoute = ({ children }) => {
   const { isAuthenticated, loading } = useAuth();
-  
+
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
@@ -49,7 +49,7 @@ const PublicRoute = ({ children }) => {
       </div>
     );
   }
-  
+
   return !isAuthenticated ? children : <Navigate to="/dashboard" replace />;
 };
 
@@ -61,101 +61,110 @@ function App() {
           <Toast />
           <Routes>
             {/* Public Routes */}
-            <Route 
-              path="/login" 
+            <Route
+              path="/login"
               element={
                 <PublicRoute>
                   <Login />
                 </PublicRoute>
-              } 
+              }
             />
-            <Route 
-              path="/register" 
+            <Route
+              path="/register"
               element={
                 <PublicRoute>
                   <Register />
                 </PublicRoute>
-              } 
+              }
             />
-            
+
             {/* Protected Routes */}
-            <Route 
-              path="/dashboard" 
+            <Route
+              path="/dashboard"
               element={
                 <ProtectedRoute>
                   <Navbar />
                   <Dashboard />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/tasks" 
+            <Route
+              path="/tasks"
+              element={
+                <ProtectedRoute>
+                  <Navbar />
+                  <Tasks />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/all-tasks"
               element={
                 <ProtectedRoute>
                   <Navbar />
                   <AllTasks />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/create-task" 
+            <Route
+              path="/create-task"
               element={
                 <ProtectedRoute>
                   <Navbar />
                   <CreateTask />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/expenses" 
+            <Route
+              path="/expenses"
               element={
                 <ProtectedRoute>
                   <Navbar />
                   <Expenses />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/settlement" 
+            <Route
+              path="/settlement"
               element={
                 <ProtectedRoute>
                   <Navbar />
                   <Settlement />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/analytics" 
+            <Route
+              path="/analytics"
               element={
                 <ProtectedRoute>
                   <Navbar />
                   <Analytics />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/group" 
+            <Route
+              path="/group"
               element={
                 <ProtectedRoute>
                   <Navbar />
                   <GroupMembers />
                 </ProtectedRoute>
-              } 
+              }
             />
-            <Route 
-              path="/ai-insights" 
+            <Route
+              path="/ai-insights"
               element={
                 <ProtectedRoute>
                   <Navbar />
                   <AIInsights />
                 </ProtectedRoute>
-              } 
+              }
             />
-            
+
             {/* Default redirect */}
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Routes>
-          <ToastContainer 
+          <ToastContainer
             position="top-right"
             autoClose={3000}
             hideProgressBar={false}
