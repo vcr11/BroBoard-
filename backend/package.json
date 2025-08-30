@@ -8,6 +8,7 @@
     "start": "node server.js"
   },
   "dependencies": {
+    "@broboard/ai-system": "file:../packages/ai-system",
     "@broboard/brobot": "file:../packages/brobot",
     "@broboard/chat-system": "file:../packages/chat-system",
     "@broboard/notification-system": "file:../packages/notification-system",
