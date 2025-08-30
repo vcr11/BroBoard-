@@ -2,29 +2,6 @@
 {
   "name": "@broboard/brobot",
   "version": "1.0.0",
-  "description": "BroBot - AI-Powered Assistant for BroBoard",
-  "main": "index.js",
-  "scripts": {
-    "test": "jest",
-    "build": "babel src -d lib"
-  },
-  "dependencies": {
-    "@tensorflow/tfjs-node": "^4.22.0",
-    "openai": "^4.20.0",
-    "axios": "^1.7.7"
-  },
-  "keywords": [
-    "ai",
-    "chatbot",
-    "machine-learning",
-    "broboard"
-  ],
-  "author": "BroBoard Team",
-  "license": "MIT"
-}
-{
-  "name": "@broboard/brobot",
-  "version": "1.0.0",
   "description": "Intelligent household management bot for BroBoard",
   "main": "index.js",
   "scripts": {
