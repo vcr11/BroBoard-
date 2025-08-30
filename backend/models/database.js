@@ -8,7 +8,8 @@ const pool = new Pool({
       port: process.env.DB_PORT,
       database: process.env.DB_NAME,
       ssl: {
-        rejectUnauthorized: false // Required for cloud PostgreSQL instances like Neon
+        rejectUnauthorized: false,
+        sslmode: 'require'
       },
       max: 3, // Reduced for Neon's serverless nature
       min: 0, // Allow pool to scale down to 0 for Neon

@@ -421,7 +421,10 @@ const pool = new Pool({
   database: process.env.DB_NAME,
   password: process.env.DB_PASSWORD,
   port: process.env.DB_PORT,
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false, // Conditionally enable SSL
+  ssl: {
+    rejectUnauthorized: false,
+    sslmode: 'require'
+  }, // Required SSL for PostgreSQL connections
   // Connection pool optimization
   max: 20,
   min: 2,
