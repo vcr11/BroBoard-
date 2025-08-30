@@ -1,6 +1,7 @@
 import axios from 'axios';
+import config from '../config/config.js';
 
-const API_BASE_URL = process.env.NODE_ENV === 'production' ? '/api' : 'http://0.0.0.0:5000/api';
+const API_BASE_URL = config.API_BASE_URL || (process.env.NODE_ENV === 'production' ? '/api' : 'http://0.0.0.0:5000/api');
 const TOKEN_KEY = 'token';
 
 // --- Token helpers FIRST (no hoisting issues) ---
