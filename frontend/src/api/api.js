@@ -1,85 +1,57 @@
 
 import axios from 'axios';
 
-// Base API URL - adjust based on your backend port
 const API_BASE_URL = '/api';
-
 const TOKEN_KEY = 'token';
 
-// Token management functions - defined first
-export const setAuthToken = (token) => {
-  if (token && typeof token === 'string' && token.split('.').length === 3) {
-    localStorage.setItem(TOKEN_KEY, token);
-    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-    console.log('🔑 Valid JWT token set in localStorage and axios headers');
-  } else {
-    console.log('❌ Invalid token format, clearing auth data');
-    clearAuthToken();
-  }
-};
-
+// --- Token helpers FIRST (no hoisting issues) ---
 export const getAuthToken = () => {
   const token = localStorage.getItem(TOKEN_KEY);
-  console.log('🔍 Getting token from localStorage:', token ? `${token.length} chars` : 'null');
-
-  // Validate token format before returning
   if (token && token !== 'null' && token !== 'undefined' && token.split('.').length === 3) {
     return token;
   }
-
-  console.log('❌ Invalid token found in localStorage, clearing it');
   localStorage.removeItem(TOKEN_KEY);
   return null;
 };
 
 export const clearAuthToken = () => {
-  try {
-    localStorage.removeItem(TOKEN_KEY);
-  } catch (error) {
-    console.error('Failed to clear token:', error);
-  }
-  delete api.defaults.headers.common['Authorization'];
+  try { 
+    localStorage.removeItem(TOKEN_KEY); 
+  } catch {}
 };
 
-// Create axios instance
+export const setAuthToken = (token) => {
+  if (token && typeof token === 'string' && token.split('.').length === 3) {
+    localStorage.setItem(TOKEN_KEY, token);
+  } else {
+    clearAuthToken();
+  }
+};
+
+// --- axios instance ---
 const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
   timeout: 10000,
 });
 
-// Initialize token on load
-const initToken = getAuthToken();
-if (initToken) {
-  api.defaults.headers.common['Authorization'] = `Bearer ${initToken}`;
-}
-
-// Single request interceptor
+// --- ONE request interceptor (not two) ---
 api.interceptors.request.use(
   (config) => {
-    const currentToken = getAuthToken();
-    if (currentToken) {
-      config.headers.Authorization = `Bearer ${currentToken}`;
-      console.log('🔐 API Request with token:', currentToken.substring(0, 20) + '...');
-    } else {
-      console.log('⚠️ API Request without token');
-    }
+    const token = getAuthToken();
+    if (token) config.headers.Authorization = `Bearer ${token}`;
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Single response interceptor for auth errors
+// --- response interceptor ---
 api.interceptors.response.use(
-  (response) => response,
+  (res) => res,
   (error) => {
     if (error.response?.status === 401 || error.response?.status === 403) {
       clearAuthToken();
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
-      }
+      if (window.location.pathname !== '/login') window.location.href = '/login';
     }
     return Promise.reject(error);
   }
