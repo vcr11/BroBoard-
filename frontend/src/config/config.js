@@ -1,6 +1,6 @@
 const config = {
-  API_BASE_URL: process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? '/api' : 'http://0.0.0.0:5000/api'),
-  WS_URL: process.env.REACT_APP_WS_URL || `ws://${window.location.host}`,
+  API_BASE_URL: process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:5000/api'),
+  WS_URL: process.env.REACT_APP_WS_URL || (process.env.NODE_ENV === 'production' ? `wss://${window.location.host}/ws` : 'ws://localhost:5000/ws'),
 
   APP_NAME: 'BroBoard',
   APP_VERSION: '2.0.0',

@@ -7,10 +7,19 @@ class Task {
         assignedTo,
         createdBy,
         priority = 'medium',
-        status = 'pending',
+        status = 'todo',
         dueDate,
+        dueTime,
+        dueWindowStart,
+        dueWindowEnd,
         groupCode,
-        category = 'general'
+        category = 'general',
+        recurrenceType = 'one_time',
+        recurrenceConfig,
+        parentTemplateId,
+        recurrenceInstanceDate,
+        autoAssigned = false,
+        customFieldValues = []
       } = taskData;
 
       console.log('📝 Task.create called with data:', taskData);
@@ -19,35 +28,14 @@ class Task {
         throw new Error('Title, createdBy, and groupCode are required');
       }
 
-      // Ensure the tasks table exists
-      await global.pool.query(`
-        CREATE TABLE IF NOT EXISTS tasks (
-          id SERIAL PRIMARY KEY,
-          title VARCHAR(255) NOT NULL,
-          description TEXT,
-          assigned_to INTEGER REFERENCES users(id) ON DELETE SET NULL,
-          created_by INTEGER REFERENCES users(id) ON DELETE CASCADE,
-          priority VARCHAR(20) DEFAULT 'medium',
-          status VARCHAR(20) DEFAULT 'pending',
-          due_date DATE,
-          group_code VARCHAR(255) NOT NULL,
-          category VARCHAR(100) DEFAULT 'general',
-          completed_at TIMESTAMP,
-          created_at TIMESTAMP DEFAULT NOW(),
-          updated_at TIMESTAMP DEFAULT NOW()
-        )
-      `);
-
-      // Add category column if it doesn't exist (for existing tables)
-      await global.pool.query(`
-        ALTER TABLE tasks ADD COLUMN IF NOT EXISTS category VARCHAR(100) DEFAULT 'general'
-      `);
-
       const query = `
         INSERT INTO tasks (
-          title, description, assigned_to, created_by, priority, status, due_date, group_code, category, created_at, updated_at
+          title, description, assigned_to, created_by, priority, status, due_date, 
+          due_time, due_window_start, due_window_end, group_code, 
+          recurrence_type, recurrence_config, parent_template_id, 
+          recurrence_instance_date, auto_assigned, created_at, updated_at
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW(), NOW())
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW(), NOW())
         RETURNING *
       `;
 
@@ -59,15 +47,32 @@ class Task {
         priority,
         status,
         dueDate || null,
+        dueTime || null,
+        dueWindowStart || null,
+        dueWindowEnd || null,
         groupCode,
-        category
+        recurrenceType,
+        recurrenceConfig ? JSON.stringify(recurrenceConfig) : null,
+        parentTemplateId || null,
+        recurrenceInstanceDate || null,
+        autoAssigned
       ];
 
       console.log('🔍 Executing query with values:', values);
 
-      const result = await global.pool.query(query, values);
-      console.log('✅ Task created successfully:', result.rows[0]);
-      return result.rows[0];
+      const result = await global.queryWithRetry(query, values);
+      const task = result.rows[0];
+      
+      // Set custom field values if provided
+      if (customFieldValues.length > 0) {
+        const CustomField = require('./CustomField');
+        for (const fieldValue of customFieldValues) {
+          await CustomField.setTaskFieldValue(task.id, fieldValue.customFieldId, fieldValue.value);
+        }
+      }
+      
+      console.log('✅ Task created successfully:', task);
+      return task;
     } catch (error) {
       console.error('❌ Error in Task.create:', error);
       throw error;
@@ -76,9 +81,32 @@ class Task {
 
   static async findById(id) {
     try {
-      const query = 'SELECT * FROM tasks WHERE id = $1';
-      const result = await global.pool.query(query, [id]);
-      return result.rows[0] || null;
+      const query = `
+        SELECT t.*,
+               u1.name as created_by_name,
+               u2.name as assigned_to_name,
+               tt.name as template_name
+        FROM tasks t
+        LEFT JOIN users u1 ON t.created_by = u1.id
+        LEFT JOIN users u2 ON t.assigned_to = u2.id
+        LEFT JOIN task_templates tt ON t.parent_template_id = tt.id
+        WHERE t.id = $1
+      `;
+      const result = await global.queryWithRetry(query, [id]);
+      
+      if (result.rows.length === 0) return null;
+      
+      const task = {
+        ...result.rows[0],
+        recurrence_config: result.rows[0].recurrence_config ? 
+          JSON.parse(result.rows[0].recurrence_config) : null
+      };
+      
+      // Get custom field values
+      const CustomField = require('./CustomField');
+      task.customFieldValues = await CustomField.getTaskFieldValues(task.id);
+      
+      return task;
     } catch (error) {
       console.error('Error in Task.findById:', error);
       throw error;
@@ -90,15 +118,33 @@ class Task {
       const query = `
         SELECT t.*,
                u1.name as created_by_name,
-               u2.name as assigned_to_name
+               u2.name as assigned_to_name,
+               tt.name as template_name
         FROM tasks t
         LEFT JOIN users u1 ON t.created_by = u1.id
         LEFT JOIN users u2 ON t.assigned_to = u2.id
+        LEFT JOIN task_templates tt ON t.parent_template_id = tt.id
         WHERE t.group_code = $1
         ORDER BY t.created_at DESC
       `;
-      const result = await global.pool.query(query, [groupCode]);
-      return result.rows;
+      const result = await global.queryWithRetry(query, [groupCode]);
+      
+      // Parse JSON fields and get custom field values
+      const tasks = [];
+      for (const row of result.rows) {
+        const task = {
+          ...row,
+          recurrence_config: row.recurrence_config ? JSON.parse(row.recurrence_config) : null
+        };
+        
+        // Get custom field values
+        const CustomField = require('./CustomField');
+        task.customFieldValues = await CustomField.getTaskFieldValues(task.id);
+        
+        tasks.push(task);
+      }
+      
+      return tasks;
     } catch (error) {
       console.error('Error in Task.findByGroupCode:', error);
       throw error;
@@ -115,7 +161,7 @@ class Task {
         WHERE t.assigned_to = $1
         ORDER BY t.created_at DESC
       `;
-      const result = await global.pool.query(query, [userId]);
+      const result = await global.queryWithRetry(query, [userId]);
       return result.rows;
     } catch (error) {
       console.error('Error in Task.findByAssignedTo:', error);
@@ -133,7 +179,7 @@ class Task {
         WHERE t.created_by = $1
         ORDER BY t.created_at DESC
       `;
-      const result = await global.pool.query(query, [userId]);
+      const result = await global.queryWithRetry(query, [userId]);
       return result.rows;
     } catch (error) {
       console.error('Error in Task.findByCreatedBy:', error);
@@ -158,7 +204,7 @@ class Task {
         RETURNING *
       `;
 
-      const result = await global.pool.query(query, [...values, id]);
+      const result = await global.queryWithRetry(query, [...values, id]);
       return result.rows[0];
     } catch (error) {
       console.error('Error in Task.updateById:', error);
@@ -169,7 +215,7 @@ class Task {
   static async deleteById(id) {
     try {
       const query = 'DELETE FROM tasks WHERE id = $1 RETURNING *';
-      const result = await global.pool.query(query, [id]);
+      const result = await global.queryWithRetry(query, [id]);
       return result.rows[0];
     } catch (error) {
       console.error('Error in Task.deleteById:', error);
@@ -188,7 +234,7 @@ class Task {
         LEFT JOIN users u2 ON t.assigned_to = u2.id
         ORDER BY t.created_at DESC
       `;
-      const result = await global.pool.query(query);
+      const result = await global.queryWithRetry(query);
       return result.rows;
     } catch (error) {
       console.error('Error in Task.findAll:', error);
@@ -198,20 +244,15 @@ class Task {
 
   static async updateStatus(id, status) {
     try {
-      // Ensure completed_at column exists
-      await global.pool.query(`
-        ALTER TABLE tasks ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP;
-      `);
-
       const query = `
         UPDATE tasks
-        SET status = $1, 
+        SET status = $1::varchar, 
             updated_at = NOW(),
-            completed_at = CASE WHEN $1 = 'completed' THEN NOW() ELSE completed_at END
-        WHERE id = $2
+            completed_at = CASE WHEN $1::varchar = 'done' THEN NOW() ELSE completed_at END
+        WHERE id = $2::integer
         RETURNING *
       `;
-      const result = await global.pool.query(query, [status, id]);
+      const result = await global.queryWithRetry(query, [status, parseInt(id)]);
       return result.rows[0];
     } catch (error) {
       console.error('Error in Task.updateStatus:', error);
@@ -227,7 +268,7 @@ class Task {
         WHERE id = $2
         RETURNING *
       `;
-      const result = await global.pool.query(query, [userId, id]);
+      const result = await global.queryWithRetry(query, [userId, id]);
       return result.rows[0];
     } catch (error) {
       console.error('Error in Task.assignTask:', error);

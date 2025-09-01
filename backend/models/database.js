@@ -134,13 +134,33 @@ async function initializeDatabase() {
         split_type VARCHAR(50) DEFAULT 'equal',
         custom_splits JSONB DEFAULT '{}',
         group_code VARCHAR(255) NOT NULL,
+        participants JSONB DEFAULT '[]',
         notes TEXT,
         receipt_url VARCHAR(500),
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
       )
     `);
-    console.log('✅ Expenses table created or already exists');
+    
+    // Add participants column if it doesn't exist
+    await pool.query(`
+      ALTER TABLE expenses ADD COLUMN IF NOT EXISTS participants JSONB DEFAULT '[]'
+    `);
+    
+    // Create settlements table
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS settlements (
+        id SERIAL PRIMARY KEY,
+        from_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        to_user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+        amount DECIMAL(10, 2) NOT NULL,
+        group_code VARCHAR(255) NOT NULL,
+        status VARCHAR(20) DEFAULT 'completed',
+        created_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    
+    console.log('✅ Expenses and settlements tables created or already exist');
 
     // Create notifications table
     await pool.query(`

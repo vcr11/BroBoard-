@@ -3,6 +3,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import NotificationBell from "./NotificationBell";
+import api from '../api/api';
 
 // Import Users icon, assuming it's available in a local components directory or an icon library
 // For demonstration purposes, let's assume a simple SVG for Users.
@@ -33,6 +34,9 @@ const Navbar = () => {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
+  const [groups, setGroups] = useState([]);
+  const [selectedGroup, setSelectedGroup] = useState(null);
+  const [showGroupSwitcher, setShowGroupSwitcher] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -43,6 +47,32 @@ const Navbar = () => {
       navigate("/login");
     }
   };
+
+  const loadGroups = async () => {
+    try {
+      const response = await api.get('/groups');
+      if (response.data.success) {
+        setGroups(response.data.groups);
+        const selectedGroupId = localStorage.getItem('selectedGroupId');
+        const currentGroup = response.data.groups.find(g => g.group_id === selectedGroupId);
+        setSelectedGroup(currentGroup || response.data.groups[0]);
+      }
+    } catch (error) {
+      console.error('Error loading groups:', error);
+    }
+  };
+
+  const switchGroup = (group) => {
+    setSelectedGroup(group);
+    localStorage.setItem('selectedGroupId', group.group_id);
+    setShowGroupSwitcher(false);
+    // Refresh current page data
+    window.location.reload();
+  };
+
+  useEffect(() => {
+    loadGroups();
+  }, []);
 
   const navItems = [
     {
@@ -111,6 +141,7 @@ const Navbar = () => {
       if (!event.target.closest(".dropdown-container")) {
         setIsProfileOpen(false);
         setShowSearchResults(false);
+        setShowGroupSwitcher(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -168,13 +199,71 @@ const Navbar = () => {
   return (
     <motion.nav className="bg-white border-b border-gray-200 px-6 py-3 sticky top-0 z-50">
       <div className="max-w-full mx-auto flex items-center justify-between">
-        {/* Simple Logo */}
-        <Link to="/dashboard" className="flex items-center space-x-3">
-          <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-sm">B</span>
-          </div>
-          <span className="text-xl font-bold text-gray-900">BroBoard</span>
-        </Link>
+        {/* Logo & Group Switcher */}
+        <div className="flex items-center space-x-4">
+          <Link to="/dashboard" className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-sm">B</span>
+            </div>
+            <span className="text-xl font-bold text-gray-900">BroBoard</span>
+          </Link>
+          
+          {/* Group Switcher */}
+          {selectedGroup && (
+            <div className="relative dropdown-container">
+              <button
+                onClick={() => setShowGroupSwitcher(!showGroupSwitcher)}
+                className="flex items-center space-x-2 px-3 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+              >
+                <span className="text-sm font-medium text-gray-700">{selectedGroup.group_name}</span>
+                <svg className={`w-4 h-4 text-gray-500 transition-transform ${showGroupSwitcher ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+              
+              {showGroupSwitcher && (
+                <div className="absolute left-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+                  <div className="p-2">
+                    <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide px-3 py-2">Switch Group</div>
+                    {groups.map((group) => (
+                      <button
+                        key={group.group_id}
+                        onClick={() => switchGroup(group)}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                          selectedGroup?.group_id === group.group_id
+                            ? 'bg-blue-50 text-blue-700'
+                            : 'text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <div className="font-medium">{group.group_name}</div>
+                            <div className="text-xs text-gray-500 capitalize">{group.role}</div>
+                          </div>
+                          {selectedGroup?.group_id === group.group_id && (
+                            <svg className="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                            </svg>
+                          )}
+                        </div>
+                      </button>
+                    ))}
+                    <hr className="my-2" />
+                    <Link
+                      to="/group-selector"
+                      className="w-full text-left px-3 py-2 text-sm text-blue-600 hover:bg-blue-50 rounded-lg transition-colors flex items-center space-x-2"
+                    >
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                      </svg>
+                      <span>Manage Groups</span>
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Search Bar */}
         <div className="hidden md:flex items-center mx-8 flex-1 max-w-lg">

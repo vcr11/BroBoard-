@@ -4,7 +4,7 @@ class User {
   static async findByEmail(email) {
     try {
       const query = 'SELECT * FROM users WHERE email = $1';
-      const result = await global.pool.query(query, [email]);
+      const result = await global.queryWithRetry(query, [email]);
       return result.rows[0] || null;
     } catch (error) {
       console.error('Error in findByEmail:', error);
@@ -17,12 +17,8 @@ class User {
     try {
       console.log('🔍 Looking for user with ID:', id);
 
-      if (!global.pool) {
-        throw new Error('Database pool not initialized');
-      }
-
       const query = 'SELECT * FROM users WHERE id = $1';
-      const result = await global.pool.query(query, [id]);
+      const result = await global.queryWithRetry(query, [id]);
 
       console.log('📊 Query result:', result.rows.length, 'rows found');
 
@@ -60,7 +56,7 @@ class User {
         RETURNING *
       `;
 
-      const result = await global.pool.query(query, [name, email, hashedPassword, groupCode]);
+      const result = await global.queryWithRetry(query, [name, email, hashedPassword, groupCode]);
       const user = result.rows[0];
 
       // Add _id field for compatibility with auth routes
@@ -87,7 +83,7 @@ class User {
       const whereClause = keys.map((key, index) => `${key} = $${index + 1}`).join(' AND ');
       const query = `SELECT * FROM users WHERE ${whereClause}`;
 
-      const result = await global.pool.query(query, values);
+      const result = await global.queryWithRetry(query, values);
       const user = result.rows[0] || null;
 
       // Add _id field for compatibility with auth routes

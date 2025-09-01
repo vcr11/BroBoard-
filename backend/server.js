@@ -33,7 +33,6 @@ const availabilityRoutes = require('./routes/availability');
 const taskRoutes = require('./routes/task');
 const groupRoutes = require('./routes/group');
 const assignTasksRoutes = require('./routes/assignTasks');
-const expenseRoutes = require('./routes/expense');
 // Import new routes for potential improvements
 const notificationRoutes = require('./routes/notification');
 const recurringTaskRoutes = require('./routes/recurringTasks');
@@ -143,7 +142,8 @@ console.log('🔗 Mounting API routes...');
 app.use('/api/auth', authRoutes);
 // Apply authenticateToken middleware to routes that require authentication
 app.use('/api/tasks', require('./middleware/auth'), taskRoutes);
-app.use('/api/expenses', require('./middleware/auth'), expenseRoutes);
+// Duplicate expenses routes are handled in the expenses package
+// app.use('/api/expenses', require('./middleware/auth'), expenseRoutes);
 app.use('/api/availability', require('./middleware/auth'), availabilityRoutes);
 app.use('/api/group', require('./middleware/auth'), groupRoutes);
 app.use('/api/notifications', require('./middleware/auth'), notificationRoutes);

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { taskAPI } from '../api/api';
+import api from '../api/api';
 
 const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
   const [creating, setCreating] = useState(null);
@@ -27,10 +27,11 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
       description: 'Complete kitchen cleaning routine',
       frequency: 'weekly',
       tasks: [
-        { title: 'Clean Stovetop', priority: 'high', estimatedTime: 15 },
-        { title: 'Clean Refrigerator', priority: 'medium', estimatedTime: 20 },
+        { title: 'Clean Stovetop & Oven', priority: 'high', estimatedTime: 15 },
+        { title: 'Clean Refrigerator Inside & Out', priority: 'medium', estimatedTime: 20 },
         { title: 'Mop Kitchen Floor', priority: 'high', estimatedTime: 10 },
-        { title: 'Clean Sink & Counters', priority: 'high', estimatedTime: 15 }
+        { title: 'Clean Sink & Counters', priority: 'high', estimatedTime: 15 },
+        { title: 'Wipe Down Cabinets', priority: 'medium', estimatedTime: 10 }
       ],
       color: 'from-blue-600 to-blue-700'
     },
@@ -40,10 +41,11 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
       description: 'Complete bathroom cleaning routine',
       frequency: 'weekly',
       tasks: [
-        { title: 'Clean Toilet', priority: 'high', estimatedTime: 10 },
-        { title: 'Clean Shower/Tub', priority: 'medium', estimatedTime: 20 },
+        { title: 'Clean Toilet & Sanitize', priority: 'high', estimatedTime: 10 },
+        { title: 'Clean Shower/Tub & Tiles', priority: 'medium', estimatedTime: 20 },
         { title: 'Clean Mirror & Sink', priority: 'medium', estimatedTime: 10 },
-        { title: 'Mop Bathroom Floor', priority: 'high', estimatedTime: 10 }
+        { title: 'Mop Bathroom Floor', priority: 'high', estimatedTime: 10 },
+        { title: 'Replace Towels & Restock', priority: 'low', estimatedTime: 5 }
       ],
       color: 'from-purple-600 to-purple-700'
     },
@@ -53,12 +55,39 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
       description: 'Keep common areas clean and organized',
       frequency: 'weekly',
       tasks: [
-        { title: 'Vacuum Living Room', priority: 'medium', estimatedTime: 15 },
-        { title: 'Dust Surfaces', priority: 'low', estimatedTime: 10 },
+        { title: 'Vacuum Living Room & Rugs', priority: 'medium', estimatedTime: 15 },
+        { title: 'Dust All Surfaces & Electronics', priority: 'low', estimatedTime: 15 },
         { title: 'Organize Common Areas', priority: 'medium', estimatedTime: 15 },
-        { title: 'Empty Trash', priority: 'medium', estimatedTime: 5 }
+        { title: 'Empty All Trash Bins', priority: 'medium', estimatedTime: 5 },
+        { title: 'Fluff Cushions & Fold Blankets', priority: 'low', estimatedTime: 5 }
       ],
       color: 'from-green-600 to-green-700'
+    },
+    {
+      id: 'grocery-shopping',
+      title: 'Weekly Grocery Run',
+      description: 'Essential grocery shopping and meal prep',
+      frequency: 'weekly',
+      tasks: [
+        { title: 'Check Pantry & Make List', priority: 'high', estimatedTime: 15 },
+        { title: 'Grocery Shopping Trip', priority: 'high', estimatedTime: 60 },
+        { title: 'Put Away Groceries', priority: 'medium', estimatedTime: 15 },
+        { title: 'Meal Prep for Week', priority: 'medium', estimatedTime: 45 }
+      ],
+      color: 'from-emerald-600 to-teal-700'
+    },
+    {
+      id: 'laundry-cycle',
+      title: 'Laundry & Linens',
+      description: 'Complete laundry and linen management',
+      frequency: 'weekly',
+      tasks: [
+        { title: 'Collect & Sort Laundry', priority: 'medium', estimatedTime: 10 },
+        { title: 'Wash & Dry Clothes', priority: 'medium', estimatedTime: 120 },
+        { title: 'Fold & Put Away Laundry', priority: 'medium', estimatedTime: 30 },
+        { title: 'Change Bed Sheets', priority: 'medium', estimatedTime: 15 }
+      ],
+      color: 'from-indigo-600 to-purple-700'
     },
     {
       id: 'monthly-deep-clean',
@@ -66,12 +95,14 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
       description: 'Comprehensive monthly cleaning tasks',
       frequency: 'monthly',
       tasks: [
-        { title: 'Clean Windows', priority: 'low', estimatedTime: 30 },
-        { title: 'Deep Clean Appliances', priority: 'medium', estimatedTime: 45 },
-        { title: 'Organize Pantry/Storage', priority: 'low', estimatedTime: 30 },
-        { title: 'Vacuum Under Furniture', priority: 'medium', estimatedTime: 20 }
+        { title: 'Clean All Windows', priority: 'low', estimatedTime: 30 },
+        { title: 'Deep Clean All Appliances', priority: 'medium', estimatedTime: 45 },
+        { title: 'Organize Pantry & Storage', priority: 'low', estimatedTime: 30 },
+        { title: 'Vacuum Under Furniture', priority: 'medium', estimatedTime: 20 },
+        { title: 'Clean Light Fixtures', priority: 'low', estimatedTime: 25 },
+        { title: 'Organize Closets', priority: 'low', estimatedTime: 40 }
       ],
-      color: 'from-orange-600 to-orange-700'
+      color: 'from-orange-600 to-red-700'
     }
   ];
 
@@ -90,7 +121,7 @@ const TaskTemplates = ({ isOpen, onClose, onTaskCreated }) => {
           dueDate: null // Let AI assignment handle due dates
         };
 
-        const response = await taskAPI.create(taskData);
+        const response = await api.post('/tasks', taskData);
         if (response.data.success) {
           createdTasks.push(response.data.task);
         }

@@ -1,109 +1,145 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import api from '../api/api';
+import { toast } from 'react-toastify';
 import { useAuth } from '../contexts/AuthContext';
-import { useNavigate } from 'react-router-dom';
 
 const JoinGroup = () => {
-  const { user, updateUser } = useAuth();
+  const { joinCode } = useParams();
   const navigate = useNavigate();
-  const [groupCode, setGroupCode] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const { isAuthenticated } = useAuth();
+  const [joining, setJoining] = useState(false);
+  const [groupInfo, setGroupInfo] = useState(null);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    if (!groupCode.trim()) {
-      setError('Please enter a group code');
+  useEffect(() => {
+    if (!isAuthenticated) {
+      // Store join code for after login
+      localStorage.setItem('pendingJoinCode', joinCode);
+      navigate('/login');
       return;
     }
 
-    try {
-      setLoading(true);
-      setError('');
+    if (joinCode) {
+      handleJoin();
+    }
+  }, [joinCode, isAuthenticated]);
 
-      const response = await fetch('/api/group/join', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({ groupCode: groupCode.trim() })
+  const handleJoin = async () => {
+    setJoining(true);
+    try {
+      const response = await api.post('/groups/join', {
+        join_code: joinCode
       });
 
-      const data = await response.json();
-
-      if (response.ok) {
-        // Update user context with new group
-        await updateUser();
-        navigate('/dashboard');
-      } else {
-        setError(data.error || 'Failed to join group');
+      if (response.data.success) {
+        toast.success('Successfully joined the group!');
+        navigate('/group-selector');
       }
     } catch (error) {
-      console.error('Join group error:', error);
-      setError('An unexpected error occurred');
+      const errorMsg = error.response?.data?.error || 'Failed to join group';
+      toast.error(errorMsg);
+      
+      if (errorMsg === 'Invalid join code' || errorMsg === 'Join code expired') {
+        navigate('/group-selector');
+      }
     } finally {
-      setLoading(false);
+      setJoining(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-850 to-gray-900 flex items-center justify-center p-4">
-      <div className="max-w-md w-full space-y-8">
-        <div className="text-center">
-          <h1 className="text-4xl font-bold text-white mb-2">BroBoard</h1>
-          <p className="text-gray-400">Professional Edition</p>
-          <h2 className="mt-6 text-3xl font-extrabold text-white">
-            Join a Group
-          </h2>
-          <p className="mt-2 text-sm text-gray-400">
-            Enter the group code to join your housemates
-          </p>
-        </div>
-
-        <div className="bg-gray-800 rounded-lg p-6">
-          {error && (
-            <div className="bg-red-600 text-white p-4 rounded-lg mb-6">
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                Group Code
-              </label>
-              <input
-                type="text"
-                value={groupCode}
-                onChange={(e) => setGroupCode(e.target.value)}
-                required
-                className="w-full p-3 rounded-lg bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none"
-                placeholder="Enter group code (e.g., house123)"
-                disabled={loading}
-              />
-              <p className="mt-1 text-xs text-gray-500">
-                Ask your housemates for the group code
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-800 text-white py-3 rounded-lg font-semibold transition-colors"
-            >
-              {loading ? 'Joining...' : 'Join Group'}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center">
-            <p className="text-gray-400 text-sm">
-              Don't have a group code? Contact your group administrator.
-            </p>
-          </div>
-        </div>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden flex items-center justify-center p-6">
+      {/* Animated Background */}
+      <div className="absolute inset-0 -z-10">
+        <motion.div
+          className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-br from-blue-400/20 to-purple-400/20 rounded-full filter blur-3xl"
+          animate={{
+            x: [0, 100, 0],
+            y: [0, -50, 0],
+          }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+        />
+        <motion.div
+          className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-gradient-to-br from-purple-400/20 to-pink-400/20 rounded-full filter blur-3xl"
+          animate={{
+            x: [0, -100, 0],
+            y: [0, 50, 0],
+          }}
+          transition={{
+            duration: 25,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+        />
       </div>
+
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        className="bg-white/10 backdrop-blur-xl rounded-3xl p-12 text-center max-w-md w-full border border-white/20 shadow-2xl relative z-10"
+      >
+        {joining ? (
+          <>
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+              className="w-16 h-16 border-4 border-blue-400/30 border-t-blue-400 rounded-full mx-auto mb-6"
+            />
+            <h2 className="text-3xl font-bold text-white mb-4">Joining Group...</h2>
+            <p className="text-blue-200/80 text-lg">Code: <span className="font-mono bg-white/20 px-2 py-1 rounded-lg">{joinCode}</span></p>
+            <div className="mt-6">
+              <div className="w-full bg-white/20 rounded-full h-2">
+                <motion.div
+                  className="h-full bg-gradient-to-r from-blue-500 to-purple-600 rounded-full"
+                  initial={{ width: "0%" }}
+                  animate={{ width: "100%" }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                />
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <motion.div
+              animate={{ 
+                rotate: [0, 10, -10, 0],
+                scale: [1, 1.1, 1]
+              }}
+              transition={{ duration: 4, repeat: Infinity }}
+              className="text-8xl mb-8"
+            >
+              🔑
+            </motion.div>
+            <h2 className="text-3xl font-bold text-white mb-4">Join Group</h2>
+            <p className="text-blue-200/80 text-lg mb-8 leading-relaxed">
+              You're about to join a group with code:
+            </p>
+            <div className="bg-white/20 backdrop-blur-sm rounded-2xl p-4 mb-8 border border-white/30">
+              <span className="font-mono text-2xl text-white font-bold tracking-widest">{joinCode}</span>
+            </div>
+            <motion.button
+              whileHover={{ scale: 1.05, y: -2 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={handleJoin}
+              className="bg-gradient-to-r from-green-500 to-blue-600 hover:from-green-600 hover:to-blue-700 text-white px-10 py-4 rounded-2xl font-bold text-lg shadow-xl transition-all duration-300 flex items-center justify-center space-x-3 mx-auto"
+            >
+              <span>✨</span>
+              <span>Join Now</span>
+              <motion.span
+                animate={{ x: [0, 3, 0] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+              >
+                →
+              </motion.span>
+            </motion.button>
+          </>
+        )}
+      </motion.div>
     </div>
   );
 };

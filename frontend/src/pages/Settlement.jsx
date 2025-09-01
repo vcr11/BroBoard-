@@ -1,7 +1,7 @@
 
 import React, { useState, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { expenseAPI } from '../api/api';
+import { expenseAPI } from '../api/api.js';
 
 function Settlement() {
   const { user, isAuthenticated } = useAuth();

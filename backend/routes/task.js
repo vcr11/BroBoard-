@@ -62,23 +62,28 @@ router.post('/', authenticateToken, async (req, res) => {
 router.get('/', authenticateToken, async (req, res) => {
   try {
     const user = req.user;
-    // Removed cacheKey logic as caching is removed.
+    console.log('🔍 Fetching tasks for user:', user.id, 'group:', user.group_code);
+    
+    // Get tasks by group_code if user has one, otherwise get user's tasks
+    let tasks = [];
+    if (user.group_code) {
+      tasks = await Task.findByGroupCode(user.group_code);
+    } else {
+      // If no group_code, try to get from selected group
+      const userId = user.id || user._id;
+      const groupQuery = await global.queryWithRetry(
+        'SELECT g.join_code FROM group_members gm JOIN groups g ON gm.group_id = g.group_id WHERE gm.user_id = $1 LIMIT 1',
+        [userId]
+      );
+      
+      if (groupQuery.rows.length > 0) {
+        tasks = await Task.findByGroupCode(groupQuery.rows[0].join_code);
+      } else {
+        tasks = await Task.findByAssignedTo(userId);
+      }
+    }
 
-    // Try to get from cache first
-    // Removed cache get logic as caching is removed.
-
-    // if (!tasks) {
-    //   console.log('🔍 Cache miss for group tasks, fetching from database');
-    //   tasks = await Task.findByGroupCode(user.group_code);
-
-    //   // Cache for 5 minutes
-    //   await cacheService.set(cacheKey, tasks, 300);
-    // } else {
-    //   console.log('✅ Cache hit for group tasks');
-    // }
-    console.log('🔍 Fetching tasks from database for group:', user.group_code);
-    const tasks = await Task.findByGroupCode(user.group_code);
-
+    console.log('✅ Found', tasks.length, 'tasks');
     res.json({
       success: true,
       tasks: tasks || []
@@ -201,7 +206,7 @@ router.put('/:id', authenticateToken, async (req, res) => {
   }
 });
 
-// @desc    Update task status
+// @desc    Update task status (new format)
 // @route   PATCH /api/tasks/:id/status
 router.patch('/:id/status', authenticateToken, async (req, res) => {
   try {
@@ -209,12 +214,12 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
     const { status } = req.body;
     const userId = req.user._id || req.user.id;
 
-    // Validate status
-    const validStatuses = ['pending', 'in_progress', 'completed'];
+    // Validate status (new format)
+    const validStatuses = ['todo', 'inprogress', 'done'];
     if (!validStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
-        error: 'Invalid status. Must be pending, in_progress, or completed'
+        error: 'Invalid status. Must be todo, inprogress, or done'
       });
     }
 
@@ -228,36 +233,28 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
       });
     }
 
-    // Check if user has permission to update status (creator or assigned user)
-    if (task.created_by !== userId && task.assigned_to !== userId) {
-      return res.status(403).json({
-        success: false,
-        error: 'Not authorized to update this task status'
-      });
-    }
+    // Get current status for activity log
+    const currentStatus = task.status || 'todo';
 
     const updatedTask = await Task.updateStatus(id, status);
 
-    // Trigger real-time analytics update if status changes
+    // Log activity in task_activity table
+    try {
+      await global.queryWithRetry(`
+        INSERT INTO task_activity (task_id, actor_id, kind, payload, created_at)
+        VALUES ($1, $2, 'status_change', $3, CURRENT_TIMESTAMP)
+      `, [id, userId, JSON.stringify({ from: currentStatus, to: status })]);
+    } catch (activityError) {
+      console.warn('Failed to log task activity:', activityError);
+    }
+
+    // Trigger real-time analytics update
     const websocketService = require('../services/websocketService');
     websocketService.triggerAnalyticsRefresh(task.groupCode);
 
-
-    // Send notification if task status changes to 'completed' by someone other than the assignee
-    if (status === 'completed' && task.assigned_to && task.assigned_to !== userId) {
-      await Notification.create({
-        userId: task.assigned_to,
-        title: 'Task Completed',
-        message: `Task "${task.title}" has been completed.`,
-        type: 'task_completed',
-        relatedId: task.id,
-        relatedType: 'task'
-      });
-    }
-
     res.json({
       success: true,
-      message: 'Task status updated successfully',
+      status: status,
       task: updatedTask
     });
 
@@ -425,6 +422,27 @@ router.get('/analytics/:timeRange', authenticateToken, async (req, res) => {
       success: false,
       error: 'Failed to fetch task analytics'
     });
+  }
+});
+
+// @desc    Get task activity
+// @route   GET /api/tasks/:id/activity
+router.get('/:id/activity', authenticateToken, async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const result = await global.queryWithRetry(`
+      SELECT ta.*, u.name as actor_name
+      FROM task_activity ta
+      JOIN users u ON ta.actor_id = u.id
+      WHERE ta.task_id = $1
+      ORDER BY ta.created_at DESC
+    `, [id]);
+    
+    res.json({ success: true, data: result.rows });
+  } catch (err) {
+    console.error('Error fetching task activity:', err);
+    res.status(500).json({ error: 'Failed to fetch task activity' });
   }
 });
 

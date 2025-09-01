@@ -18,7 +18,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
   const [replyingTo, setReplyingTo] = useState(null);
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const [messageStatus, setMessageStatus] = useState({});
+  const [messageStatusMap, setMessageStatus] = useState({});
   const [editingMessage, setEditingMessage] = useState(null);
   const [showThreads, setShowThreads] = useState(false);
   const [pinnedMessages, setPinnedMessages] = useState([]);
@@ -180,9 +180,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
 
   const connectWebSocket = () => {
     // Use the backend URL for WebSocket connection
-    const wsUrl = process.env.NODE_ENV === 'production' 
-      ? `wss://${window.location.host}`
-      : 'ws://0.0.0.0:5000';
+    const wsUrl = config.WS_URL;
 
     try {
       if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
@@ -364,8 +362,11 @@ const ChatSystem = ({ isOpen, onClose }) => {
         setMessages(prev => prev.map(msg =>
           msg.id === tempId ? { ...result.message, id: result.message.id } : msg
         ));
-        setMessageStatus(prev => ({ ...prev, [result.message.id]: 'sent' }));
-        delete messageStatus[tempId];
+        setMessageStatus(prev => {
+          const next = { ...prev, [result.message.id]: 'sent' };
+          delete next[tempId];
+          return next;
+        });
       } else {
         setMessages(prev => prev.filter(msg => msg.id !== tempId));
         setMessageStatus(prev => ({ ...prev, [tempId]: 'failed' }));
@@ -653,7 +654,7 @@ const ChatSystem = ({ isOpen, onClose }) => {
     const isFirstInGroup = !prevMessage || prevMessage.senderId !== message.senderId ||
       (new Date(message.timestamp) - new Date(prevMessage.timestamp)) > 300000;
 
-    const messageStatus = messageStatus[message.id] || (isOwn ? 'sent' : null);
+    const status = messageStatusMap[message.id] || (isOwn ? 'sent' : null);
 
     return (
       <motion.div
@@ -943,12 +944,12 @@ const ChatSystem = ({ isOpen, onClose }) => {
             </motion.div>
 
             {/* Message Status */}
-            {isOwn && messageStatus && (
+            {isOwn && status && (
               <div className={`text-xs mt-1 flex items-center space-x-1 ${
-                messageStatus === 'sent' ? 'text-green-500' : 
-                messageStatus === 'sending' ? 'text-blue-500' : 'text-red-500'
+                status === 'sent' ? 'text-green-500' : 
+                status === 'sending' ? 'text-blue-500' : 'text-red-500'
               }`}>
-                {messageStatus === 'sent' && (
+                {status === 'sent' && (
                   <>
                     <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
@@ -956,13 +957,13 @@ const ChatSystem = ({ isOpen, onClose }) => {
                     <span>Sent</span>
                   </>
                 )}
-                {messageStatus === 'sending' && (
+                {status === 'sending' && (
                   <>
                     <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin"></div>
                     <span>Sending...</span>
                   </>
                 )}
-                {messageStatus === 'failed' && (
+                {status === 'failed' && (
                   <>
                     <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />

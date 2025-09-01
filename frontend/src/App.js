@@ -11,11 +11,19 @@ import Dashboard from './pages/Dashboard';
 import AllTasks from './pages/AllTasks';
 import Tasks from './pages/Tasks'; // Import the Tasks component
 import CreateTask from './pages/CreateTask';
-import Expenses from './pages/Expenses';
+import Expenses from './pages/expenses/Expenses';
 import Settlement from './pages/Settlement';
 import Analytics from './pages/Analytics';
 import GroupMembers from './pages/GroupMembers';
 import AIInsights from './pages/AIInsights';
+import GroupSelector from './pages/GroupSelector';
+import JoinGroup from './pages/JoinGroup';
+import GroupHome from './pages/GroupHome';
+import AssignmentPlanner from './pages/AssignmentPlanner';
+import AvailabilityEditor from './pages/AvailabilityEditor';
+import TaskAssignment from './pages/TaskAssignment';
+import Sidebar from './components/Sidebar';
+import TopBar from './components/TopBar';
 
 // Components
 import Navbar from './components/Navbar';
@@ -27,18 +35,44 @@ import 'react-toastify/dist/ReactToastify.css';
 import './index.css';
 
 // Protected Route Component
-const ProtectedRoute = ({ children }) => {
+const ProtectedRoute = ({ children, requiresGroup = false }) => {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
         <div className="text-white text-xl">Loading...</div>
       </div>
     );
   }
 
-  return isAuthenticated ? children : <Navigate to="/login" replace />;
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (requiresGroup) {
+    const selectedGroupId = localStorage.getItem('selectedGroupId');
+    if (!selectedGroupId) {
+      return <Navigate to="/group-selector" replace />;
+    }
+  }
+
+  return children;
+};
+
+// Group Layout Component
+const GroupLayout = ({ children }) => {
+  return (
+    <div className="flex h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900">
+      <Sidebar />
+      <div className="flex-1 flex flex-col ml-64">
+        <TopBar />
+        <main className="flex-1 overflow-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
 };
 
 // Public Route Component (redirects to dashboard if already authenticated)
@@ -101,14 +135,109 @@ function AppContent() {
               </PublicRoute>
             }
           />
+          <Route
+            path="/join/:joinCode"
+            element={<JoinGroup />}
+          />
 
           {/* Protected Routes */}
+          <Route
+            path="/group-selector"
+            element={
+              <ProtectedRoute>
+                <GroupSelector />
+              </ProtectedRoute>
+            }
+          />
+          
+          {/* Group Routes */}
+          <Route
+            path="/g/:groupId/home"
+            element={
+              <ProtectedRoute requiresGroup>
+                <GroupLayout>
+                  <GroupHome />
+                </GroupLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/g/:groupId/tasks"
+            element={
+              <ProtectedRoute requiresGroup>
+                <GroupLayout>
+                  <Tasks />
+                </GroupLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/g/:groupId/expenses"
+            element={
+              <ProtectedRoute requiresGroup>
+                <GroupLayout>
+                  <Expenses />
+                </GroupLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/g/:groupId/people"
+            element={
+              <ProtectedRoute requiresGroup>
+                <GroupLayout>
+                  <GroupMembers />
+                </GroupLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/g/:groupId/availability"
+            element={
+              <ProtectedRoute requiresGroup>
+                <GroupLayout>
+                  <AvailabilityEditor />
+                </GroupLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/g/:groupId/analytics"
+            element={
+              <ProtectedRoute requiresGroup>
+                <GroupLayout>
+                  <Analytics />
+                </GroupLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/g/:groupId/planner"
+            element={
+              <ProtectedRoute requiresGroup>
+                <GroupLayout>
+                  <AssignmentPlanner />
+                </GroupLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/g/:groupId/assignment"
+            element={
+              <ProtectedRoute requiresGroup>
+                <GroupLayout>
+                  <TaskAssignment />
+                </GroupLayout>
+              </ProtectedRoute>
+            }
+          />
+          
+          {/* Legacy Routes - Redirect to Group Routes */}
           <Route
             path="/dashboard"
             element={
               <ProtectedRoute>
-                <Navbar />
-                <Dashboard />
+                <Navigate to="/group-selector" replace />
               </ProtectedRoute>
             }
           />
@@ -118,15 +247,6 @@ function AppContent() {
               <ProtectedRoute>
                 <Navbar />
                 <Tasks />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/all-tasks"
-            element={
-              <ProtectedRoute>
-                <Navbar />
-                <AllTasks />
               </ProtectedRoute>
             }
           />
@@ -149,24 +269,6 @@ function AppContent() {
             }
           />
           <Route
-            path="/settlement"
-            element={
-              <ProtectedRoute>
-                <Navbar />
-                <Settlement />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/analytics"
-            element={
-              <ProtectedRoute>
-                <Navbar />
-                <Analytics />
-              </ProtectedRoute>
-            }
-          />
-          <Route
             path="/teams"
             element={
               <ProtectedRoute>
@@ -175,18 +277,9 @@ function AppContent() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/ai-insights"
-            element={
-              <ProtectedRoute>
-                <Navbar />
-                <AIInsights />
-              </ProtectedRoute>
-            }
-          />
 
           {/* Default redirect */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<Navigate to="/group-selector" replace />} />
         </Routes>
         <ToastContainer
           position="top-right"

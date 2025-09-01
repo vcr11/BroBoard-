@@ -1,6 +1,6 @@
 
-import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useAnimation } from 'framer-motion';
+import React, { useState, useEffect, useRef, useId } from 'react';
+import { motion, AnimatePresence, useReducedMotion, useInView, useMotionValue, useTransform } from 'framer-motion';
 import { Link } from 'react-router-dom';
 
 const LandingPage = () => {
@@ -350,17 +350,537 @@ const LandingPage = () => {
     </motion.div>
   );
 
-  if (!isVisible) {
+  /* eslint-disable no-unused-vars */
+  // Vector primitives and Scenes (defined inside component)
+  const VectorHuman = ({ x = 0, y = 0, action = 'wave', active = true, palette }) => {
+    const id = useId();
+    const skinId = `lp_skin_${id}`;
+    const shirtId = `lp_shirt_${id}`;
+    const pantId = `lp_pant_${id}`;
+    const prefersReduced = useReducedMotion();
+
+    const blink = {
+      animate: active && !prefersReduced ? { scale: [1, 0.85, 1] } : {},
+      transition: { duration: 2, repeat: Infinity }
+    };
+
+    const shirtWave = active && !prefersReduced
+      ? (action === 'wave' ? { rotate: [0, 20, 0] } : { y: [0, 2, 0] })
+      : {};
+    const typeOrWave = active && !prefersReduced
+      ? (action === 'typing' ? { y: [0, 2, 0] } : { rotate: [0, -10, 0] })
+      : {};
+
+    const skinStops = palette?.skin || ['#FFD6C9', '#FFC1AE'];
+    const shirtStops = palette?.shirt || ['#AEE1F9', '#C7F0FF'];
+    const pantStops = palette?.pant || ['#CED4FF', '#E3E7FF'];
+
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-          className="w-20 h-20 border-4 border-blue-500 border-t-transparent rounded-full"
-        />
-      </div>
+      <motion.svg width="180" height="180" viewBox="0 0 180 180" className="overflow-visible" role="img" aria-label="Animated human"
+        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+        <title>Human collaborator</title>
+        <defs>
+          <linearGradient id={skinId} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor={skinStops[0]} />
+            <stop offset="100%" stopColor={skinStops[1]} />
+          </linearGradient>
+          <linearGradient id={shirtId} x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%" stopColor={shirtStops[0]} />
+            <stop offset="100%" stopColor={shirtStops[1]} />
+          </linearGradient>
+          <linearGradient id={pantId} x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%" stopColor={pantStops[0]} />
+            <stop offset="100%" stopColor={pantStops[1]} />
+          </linearGradient>
+        </defs>
+        <g transform={`translate(${x},${y})`}>
+          <circle cx="90" cy="48" r="22" fill={`url(#${skinId})`} />
+          <motion.circle cx="82" cy="46" r="3" fill="#1F2937" {...blink} />
+          <motion.circle cx="98" cy="46" r="3" fill="#1F2937" {...{...blink, transition: { ...blink.transition, delay: 0.2 }}} />
+          <path d="M80,56 Q90,64 100,56" stroke="#1F2937" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <rect x="70" y="68" width="40" height="48" rx="10" fill={`url(#${shirtId})`} />
+          <rect x="74" y="116" width="10" height="32" rx="5" fill={`url(#${pantId})`} />
+          <rect x="96" y="116" width="10" height="32" rx="5" fill={`url(#${pantId})`} />
+          <motion.rect x="58" y="74" width="12" height="28" rx="6" fill={`url(#${shirtId})`}
+            animate={shirtWave}
+            style={{ originX: 64, originY: 74 }} transition={{ duration: 1.2, repeat: Infinity }} />
+          <motion.rect x="110" y="74" width="12" height="28" rx="6" fill={`url(#${shirtId})`}
+            animate={typeOrWave}
+            style={{ originX: 110, originY: 74 }} transition={{ duration: 1.2, repeat: Infinity, delay: 0.15 }} />
+        </g>
+      </motion.svg>
     );
-  }
+  };
+
+  const VectorRobot = ({ x = 0, y = 0, float = true, active = true, palette }) => {
+    const id = useId();
+    const botId = `lp_bot_${id}`;
+    const shadowId = `shadow_${id}`;
+    const prefersReduced = useReducedMotion();
+
+    const botStops = palette?.bot || ['#8BC6FF', '#B7E0FF'];
+
+    const floatAnim = active && float && !prefersReduced ? { y: [0, -3, 0] } : {};
+    const pulseAnim = active && !prefersReduced ? { scale: [1, 1.2, 1], opacity: [0.9, 1, 0.9] } : {};
+    const eyeBlink = {
+      animate: active && !prefersReduced ? { scale: [1, 0.9, 1] } : {},
+      transition: { duration: 2, repeat: Infinity }
+    };
+
+    return (
+      <motion.svg width="200" height="200" viewBox="0 0 200 200" className="overflow-visible" role="img" aria-label="Robot floating and blinking"
+        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+        <title>Robot assistant</title>
+        <defs>
+          <linearGradient id={botId} x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%" stopColor={botStops[0]} />
+            <stop offset="100%" stopColor={botStops[1]} />
+          </linearGradient>
+          <filter id={shadowId} x="-50%" y="-50%" width="200%" height="200%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2" floodColor="#000" floodOpacity="0.18" />
+          </filter>
+        </defs>
+        <g transform={`translate(${x},${y})`}>
+          <motion.rect x="60" y="60" width="80" height="70" rx="16" fill={`url(#${botId})`} filter={`url(#${shadowId})`}
+            animate={floatAnim} transition={{ duration: 2, repeat: Infinity }} />
+          <line x1="100" y1="50" x2="100" y2="60" stroke="#60A5FA" strokeWidth="4" strokeLinecap="round" />
+          <motion.circle cx="100" cy="46" r="6" fill="#60A5FA"
+            animate={pulseAnim} transition={{ duration: 1.6, repeat: Infinity }} />
+          <motion.circle cx="85" cy="86" r="6" fill="#0F172A" {...eyeBlink} />
+          <motion.circle cx="115" cy="86" r="6" fill="#0F172A" {...{...eyeBlink, transition: { ...eyeBlink.transition, delay: 0.2 }}} />
+          <path d="M85,100 Q100,112 115,100" stroke="#0F172A" strokeWidth="3" fill="none" strokeLinecap="round" />
+        </g>
+      </motion.svg>
+    );
+  };
+
+  // Shared clock for perfectly synced loops using child component hooks
+  const WaveDot = ({ t, i, x, y }) => {
+    const s = useTransform(t, v => 1 + 0.3 * Math.sin((v * 2 * Math.PI) + i * 0.6));
+    const o = useTransform(t, v => 0.4 + 0.6 * (0.5 + 0.5 * Math.sin((v * 2 * Math.PI) + i * 0.6)));
+    return <motion.circle cx={x} cy={y} r="2.5" style={{ scale: s, opacity: o }} fill="#60A5FA" />;
+  };
+
+  const WaveDots = ({ count = 6, startX = 560, startY = 40, active = true }) => {
+    const t = useMotionValue(0);
+    useEffect(() => {
+      if (!active) return;
+      let raf;
+      const loop = (ts) => { t.set((ts / 1000) % 1); raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
+    }, [active]);
+    return (
+      <>
+        {[...Array(count)].map((_, i) => (
+          <WaveDot key={i} t={t} i={i} x={startX + i * 18} y={startY - i * 6} />
+        ))}
+      </>
+    );
+  };
+
+  const TaskCard = ({ x, y, color = '#E0E7FF', delay = 0, active = true }) => (
+    <motion.rect x={x} y={y} width="80" height="40" rx="10" fill={color}
+      animate={active ? { y: [0, -6, 0] } : {}} transition={{ duration: 2.2, repeat: Infinity, delay }} />
+  );
+  const Coin = ({ cx, cy, delay = 0, active = true }) => (
+    <motion.circle cx={cx} cy={cy} r="8" fill="#FDE68A" stroke="#F59E0B"
+      animate={active ? { y: [0, -8, 0], rotate: [0, 10, 0] } : {}} transition={{ duration: 2, repeat: Infinity, delay }} />
+  );
+  const Bar = ({ x, h, delay = 0, active = true }) => (
+    <motion.rect x={x} y={140 - h} width="16" height={h} rx="4" fill="#93C5FD"
+      animate={active ? { height: [h * 0.6, h, h * 0.8, h] } : {}} transition={{ duration: 2.2, repeat: Infinity, delay }} />
+  );
+
+  const OnboardingScene = ({ inView = true }) => {
+    const id = useId();
+    const bg = `lp_bg_onb_${id}`;
+    return (
+      <motion.svg viewBox="0 0 800 200" className="w-full" role="img" aria-label="Onboarding with human and robot">
+        <title>Onboarding</title>
+        <defs>
+          <linearGradient id={bg} x1="0" x2="1">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#F8FBFF" />
+          </linearGradient>
+        </defs>
+        <rect width="800" height="200" rx="24" fill={`url(#${bg})`} />
+        <VectorHuman x={80} y={20} action="wave" active={inView} />
+        <motion.rect x="220" y="60" width="110" height="28" rx="14" fill="#93C5FD"
+          animate={inView ? { x: [220, 240, 220] } : {}} transition={{ duration: 2, repeat: Infinity }} />
+        <motion.circle cx="320" cy="74" r="10" fill="#60A5FA"
+          animate={inView ? { scale: [1, 1.1, 1] } : {}} transition={{ duration: 1.5, repeat: Infinity }} />
+        <rect x="360" y="40" width="90" height="100" rx="12" fill="#E5E7EB" />
+        <VectorRobot x={520} y={10} active={inView} />
+        <WaveDots active={inView} />
+      </motion.svg>
+    );
+  };
+
+  const TaskSchedulingScene = ({ inView = true }) => (
+    <motion.svg viewBox="0 0 800 200" className="w-full" role="img" aria-label="Task scheduling with robot and humans">
+      <title>Task Scheduling</title>
+      <rect width="800" height="200" rx="24" fill="#FFFFFF" />
+      <VectorRobot x={90} y={8} active={inView} />
+      <TaskCard x={240} y={40} delay={0} active={inView} />
+      <TaskCard x={240} y={95} color="#BEF0D5" delay={0.2} active={inView} />
+      <TaskCard x={240} y={150} color="#FFD6E7" delay={0.4} active={inView} />
+      <VectorHuman x={460} y={18} action="wave" active={inView} />
+      <VectorHuman x={620} y={18} action="typing" active={inView} />
+    </motion.svg>
+  );
+
+  const ExpenseManagementScene = ({ inView = true }) => (
+    <motion.svg viewBox="0 0 800 200" className="w-full" role="img" aria-label="Expense management with robot, receipt and coins">
+      <title>Expense Management</title>
+      <rect width="800" height="200" rx="24" fill="#FFFFFF" />
+      <VectorRobot x={120} y={6} active={inView} />
+      <motion.rect x="260" y="40" width="90" height="110" rx="8" fill="#F3F4F6"
+        animate={inView ? { y: [40, 36, 40] } : {}} transition={{ duration: 2, repeat: Infinity }} />
+      {[0,1,2,3,4].map((i)=> (
+        <rect key={i} x={268} y={54 + i*18} width={70 - i*6} height="6" rx="3" fill="#D1D5DB" />
+      ))}
+      {[0,1,2,3,4].map((i)=> (
+        <Coin key={i} cx={420 + i*24} cy={120 - (i%2)*10} delay={i*0.1} active={inView} />
+      ))}
+      <VectorHuman x={600} y={18} action="wave" active={inView} />
+    </motion.svg>
+  );
+
+  const PredictiveAnalyticsScene = ({ inView = true }) => (
+    <motion.svg viewBox="0 0 800 200" className="w-full" role="img" aria-label="Predictive analytics with bars, robot and human">
+      <title>Predictive Analytics</title>
+      <rect width="800" height="200" rx="24" fill="#FFFFFF" />
+      <VectorRobot x={100} y={10} active={inView} />
+      <g transform="translate(300,30)">
+        <Bar x={0} h={60} active={inView} />
+        <Bar x={26} h={90} delay={0.2} active={inView} />
+        <Bar x={52} h={50} delay={0.4} active={inView} />
+        <Bar x={78} h={110} delay={0.6} active={inView} />
+        <Bar x={104} h={80} delay={0.8} active={inView} />
+      </g>
+      <VectorHuman x={560} y={18} action="wave" active={inView} />
+    </motion.svg>
+  );
+
+  const CollaborationScene = ({ inView = true }) => (
+    <motion.svg viewBox="0 0 800 200" className="w-full" role="img" aria-label="Collaboration with chat bubbles">
+      <title>Collaboration</title>
+      <rect width="800" height="200" rx="24" fill="#FFFFFF" />
+      <VectorHuman x={90} y={18} action="typing" active={inView} />
+      <VectorRobot x={330} y={8} active={inView} />
+      <VectorHuman x={560} y={18} action="wave" active={inView} />
+      <motion.rect x={160} y={40} width="140" height="36" rx="12" fill="#F3F4F6"
+        animate={inView ? { x: [160, 170, 160] } : {}} transition={{ duration: 2, repeat: Infinity }} />
+      <motion.rect x={520} y={110} width="160" height="36" rx="12" fill="#E5E7EB"
+        animate={inView ? { x: [520, 510, 520] } : {}} transition={{ duration: 2, repeat: Infinity }} />
+    </motion.svg>
+  );
+
+  const ClosingScene = ({ inView = true }) => (
+    <motion.svg viewBox="0 0 800 200" className="w-full" role="img" aria-label="Closing brand lockup">
+      <title>Closing</title>
+      <rect width="800" height="200" rx="24" fill="#FFFFFF" />
+      <VectorHuman x={160} y={18} action="wave" active={inView} />
+      <VectorRobot x={350} y={8} active={inView} />
+      <VectorHuman x={540} y={18} action="wave" active={inView} />
+      <motion.text x="240" y="160" fill="#111827" fontSize="22" fontWeight="700"
+        animate={inView ? { opacity: [0.6, 1, 0.6] } : {}} transition={{ duration: 2, repeat: Infinity }}>
+        BroBoard – Powered by AI
+      </motion.text>
+    </motion.svg>
+  );
+
+  const scenes = [
+    { id: 'onboarding', title: 'Onboarding', Comp: OnboardingScene },
+    { id: 'tasks', title: 'Task Scheduling', Comp: TaskSchedulingScene },
+    { id: 'expenses', title: 'Expense Management', Comp: ExpenseManagementScene },
+    { id: 'analytics', title: 'Predictive Analytics', Comp: PredictiveAnalyticsScene },
+    { id: 'collab', title: 'Collaboration', Comp: CollaborationScene },
+    { id: 'closing', title: 'Closing', Comp: ClosingScene }
+  ];
+
+  const ScenesSection = () => {
+    const [idx, setIdx] = useState(0);
+    const [auto, setAuto] = useState(true);
+    const containerRef = useRef(null);
+    const inView = useInView(containerRef, { amount: 0.4, margin: '0px 0px -15% 0px' });
+
+    useEffect(() => {
+      if (!auto) return;
+      const t = setInterval(() => setIdx(prev => (prev + 1) % scenes.length), 6000);
+      return () => clearInterval(t);
+    }, [auto]);
+
+    const Current = scenes[idx].Comp;
+    return (
+      <section id="scenes" className="py-20 px-6">
+        <div className="max-w-7xl mx-auto" onMouseEnter={() => setAuto(false)} onMouseLeave={() => setAuto(true)}>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-3xl md:text-4xl font-bold bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">
+              Product Demo
+            </h2>
+            <div className="flex items-center space-x-2">
+              <button onClick={() => setIdx((idx - 1 + scenes.length) % scenes.length)} className="px-3 py-2 rounded-lg border text-sm hover:bg-gray-50">Prev</button>
+              <button onClick={() => setIdx((idx + 1) % scenes.length)} className="px-3 py-2 rounded-lg border text-sm hover:bg-gray-50">Next</button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-6">
+            <AnimatePresence mode="wait">
+              <motion.div
+                ref={containerRef}
+                key={scenes[idx].id}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                className="rounded-3xl border border-gray-200 bg-white shadow-xl overflow-hidden"
+              >
+                <div className="p-4 flex items-center justify-between">
+                  <div className="text-sm font-semibold text-gray-700">{scenes[idx].title}</div>
+                  <div className="flex space-x-1">
+                    {scenes.map((s, i) => (
+                      <div key={s.id} className={`w-2 h-2 rounded-full ${i === idx ? 'bg-blue-500' : 'bg-gray-300'}`} />
+                    ))}
+                  </div>
+                </div>
+                <div className="p-4">
+                  <Current inView={inView} />
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </div>
+      </section>
+    );
+  };
+
+  /* eslint-enable no-unused-vars */
+
+  // Social Proof
+  const SocialProofSection = () => (
+    <section className="px-6 pb-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center mb-6">
+          <div className="text-sm font-semibold text-gray-500">Trusted by 5,000+ teams worldwide</div>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-6 items-center opacity-80">
+          {['Acme', 'Globex', 'Umbrella', 'Soylent', 'Initech'].map((brand) => (
+            <div key={brand} className="flex items-center justify-center h-12 rounded-xl bg-gradient-to-br from-gray-50 to-white border border-gray-200">
+              <span className="text-gray-500 text-sm font-semibold">{brand}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6 text-center text-sm text-gray-600">5,000+ users • 724h saved • 94% efficiency boost</div>
+      </div>
+    </section>
+  );
+
+  // Inline SVG Feature Icons
+  const FeatureIcon = ({ name }) => {
+    const common = 'w-10 h-10 text-blue-500';
+    switch (name) {
+      case 'AI Task Robot':
+        return (
+          <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="5" y="7" width="14" height="10" rx="3" />
+            <circle cx="9" cy="12" r="1.5" />
+            <circle cx="15" cy="12" r="1.5" />
+            <line x1="12" y1="4" x2="12" y2="7" />
+            <circle cx="12" cy="3" r="1" />
+          </svg>
+        );
+      case 'Expense Intelligence':
+        return (
+          <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="4" y="5" width="16" height="12" rx="3" />
+            <path d="M8 9h8M8 13h5" />
+            <circle cx="17" cy="13" r="1.5" />
+          </svg>
+        );
+      case 'Predictive Analytics':
+        return (
+          <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M4 19V7M10 19V5M16 19v-6M4 19h16" />
+          </svg>
+        );
+      case 'Real-time Processing':
+        return (
+          <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="12" cy="12" r="8" />
+            <path d="M12 8v5l3 2" />
+          </svg>
+        );
+      case 'Neural Networks':
+        return (
+          <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="6" cy="6" r="2" /><circle cx="18" cy="6" r="2" />
+            <circle cx="6" cy="18" r="2" /><circle cx="18" cy="18" r="2" />
+            <line x1="8" y1="6" x2="16" y2="6" /><line x1="6" y1="8" x2="6" y2="16" />
+            <line x1="18" y1="8" x2="18" y2="16" /><line x1="8" y1="18" x2="16" y2="18" />
+          </svg>
+        );
+      case 'Automated Workflows':
+        return (
+          <svg className={common} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="4" y="4" width="6" height="6" rx="2" />
+            <rect x="14" y="14" width="6" height="6" rx="2" />
+            <path d="M10 7h4v4M7 10v4h4" />
+          </svg>
+        );
+      default:
+        return null;
+    }
+  };
+
+  // How it Works
+  const HowItWorksSection = () => (
+    <section id="how-it-works" className="py-20 px-6">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <h2 className="text-4xl font-bold bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">How it Works</h2>
+          <p className="text-gray-600 mt-2">Sign up, add your team, and let AI organize the rest</p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            { title: 'Sign Up', desc: 'Create your workspace in seconds' },
+            { title: 'Add Your Team', desc: 'Invite roommates or teammates' },
+            { title: 'Let AI Organize', desc: 'Tasks, expenses, and schedules — done' }
+          ].map((s, i) => (
+            <motion.div key={s.title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }} className="p-6 rounded-2xl border bg-white shadow-sm hover:shadow-md">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 text-white flex items-center justify-center mb-4">{i+1}</div>
+              <div className="font-semibold">{s.title}</div>
+              <div className="text-sm text-gray-600">{s.desc}</div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+
+  // Testimonials
+  const TestimonialsSection = () => (
+    <section id="testimonials" className="py-20 px-6 bg-gradient-to-b from-white to-blue-50">
+      <div className="max-w-7xl mx-auto">
+        <div className="text-center mb-12">
+          <h2 className="text-4xl font-bold">Loved by teams and households</h2>
+          <p className="text-gray-600 mt-2">Real results from real users</p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-6">
+          {[
+            { quote: 'We saved 5+ hours per week on chores.', name: 'Sarah', role: 'Product Lead' },
+            { quote: 'Splitting bills is instant. Zero arguments.', name: 'Mike', role: 'Resident' },
+            { quote: 'The AI schedules better than we ever did.', name: 'Alex', role: 'Ops Manager' }
+          ].map((t, i) => (
+            <motion.div key={t.name} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+              transition={{ delay: i * 0.1 }} className="p-6 rounded-2xl border bg-white shadow-sm">
+              <div className="text-gray-800 mb-4">“{t.quote}”</div>
+              <div className="flex items-center space-x-3">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-purple-500" />
+                <div>
+                  <div className="text-sm font-semibold">{t.name}</div>
+                  <div className="text-xs text-gray-600">{t.role}</div>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+
+  // Pricing
+  const PricingSection = () => {
+    const [yearly, setYearly] = useState(true);
+    const price = (m, y) => yearly ? y : m;
+    return (
+      <section id="pricing" className="py-20 px-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h2 className="text-4xl font-bold">Simple, transparent pricing</h2>
+              <p className="text-gray-600">Start free. Upgrade anytime.</p>
+            </div>
+            <div className="flex items-center space-x-3">
+              <span className={`text-sm ${yearly ? 'text-gray-400' : 'text-gray-900'}`}>Monthly</span>
+              <button onClick={() => setYearly(v => !v)} className="w-12 h-7 rounded-full bg-gray-200 relative">
+                <motion.span layout className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow ${yearly ? 'translate-x-5' : ''}`} />
+              </button>
+              <span className={`text-sm ${yearly ? 'text-gray-900' : 'text-gray-400'}`}>Yearly (-20%)</span>
+            </div>
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              { name: 'Free', popular: false, m: 0, y: 0, perks: ['Up to 3 members', 'Tasks + Expenses', 'Basic AI suggestions'] },
+              { name: 'Pro', popular: true, m: 12, y: 10, perks: ['Unlimited members', 'Advanced AI scheduling', 'Priority support'] },
+              { name: 'Teams', popular: false, m: 24, y: 19, perks: ['All Pro features', 'Admin & SSO', 'Dedicated success manager'] },
+            ].map((p, i) => (
+              <motion.div key={p.name} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                className={`p-6 rounded-2xl border ${p.popular ? 'border-blue-500 shadow-xl' : 'border-gray-200 shadow'}`}>
+                {p.popular && <div className="inline-block mb-3 px-2 py-1 text-xs font-semibold rounded-full bg-blue-50 text-blue-600">Most Popular</div>}
+                <div className="text-xl font-bold mb-2">{p.name}</div>
+                <div className="flex items-baseline space-x-1 mb-4">
+                  <div className="text-4xl font-extrabold">${price(p.m, p.y)}</div>
+                  <div className="text-sm text-gray-500">/user/mo</div>
+                </div>
+                <ul className="space-y-2 mb-6">
+                  {p.perks.map(perk => (
+                    <li key={perk} className="flex items-center space-x-2 text-sm">
+                      <span className="text-green-500">✓</span><span>{perk}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button className={`w-full py-3 rounded-xl font-semibold ${p.popular ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white' : 'border'}`}>
+                  {p.name === 'Free' ? 'Start Free' : 'Start Trial'}
+                </button>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  };
+
+  // Footer
+  const Footer = () => (
+    <footer className="px-6 py-16 bg-gradient-to-b from-white to-gray-50 border-t">
+      <div className="max-w-7xl mx-auto grid md:grid-cols-4 gap-8">
+        <div>
+          <div className="text-2xl font-bold bg-gradient-to-r from-blue-500 to-purple-600 bg-clip-text text-transparent">BroBoard</div>
+          <p className="text-sm text-gray-600 mt-2">AI productivity for teams and households.</p>
+          <div className="flex space-x-3 mt-4">
+            {['twitter', 'github', 'linkedin'].map(s => (
+              <a key={s} href="#" className="w-9 h-9 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-300">{s[0].toUpperCase()}</a>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="font-semibold mb-3">Company</div>
+          <ul className="space-y-2 text-sm text-gray-600">
+            <li><a href="#">About</a></li>
+            <li><a href="#">Blog</a></li>
+            <li><a href="#">Careers</a></li>
+          </ul>
+        </div>
+        <div>
+          <div className="font-semibold mb-3">Legal</div>
+          <ul className="space-y-2 text-sm text-gray-600">
+            <li><a href="#">Privacy</a></li>
+            <li><a href="#">Terms</a></li>
+          </ul>
+        </div>
+        <div>
+          <div className="font-semibold mb-3">Subscribe</div>
+          <div className="flex">
+            <input className="flex-1 border rounded-l-xl px-3 py-2" placeholder="Your email" />
+            <button className="px-4 rounded-r-xl bg-gradient-to-r from-blue-500 to-purple-600 text-white">Join</button>
+          </div>
+        </div>
+      </div>
+      <div className="text-xs text-gray-500 mt-8 text-center">© {new Date().getFullYear()} BroBoard. All rights reserved.</div>
+    </footer>
+  );
 
   return (
     <div className={`min-h-screen transition-all duration-700 ${
@@ -405,7 +925,7 @@ const LandingPage = () => {
             </motion.div>
 
             <div className="hidden md:flex items-center space-x-8">
-              {['Features', 'AI Demos', 'Pricing', 'Enterprise'].map((item, index) => (
+              {['Features', 'How It Works', 'Pricing', 'Testimonials'].map((item, index) => (
                 <motion.a
                   key={item}
                   href={`#${item.toLowerCase().replace(' ', '-')}`}
@@ -472,22 +992,15 @@ const LandingPage = () => {
               >
                 <motion.span
                   className="block bg-gradient-to-r from-blue-500 via-purple-600 to-pink-500 bg-clip-text text-transparent"
-                  animate={{ 
-                    backgroundSize: ["100% 100%", "150% 150%", "100% 100%"],
-                  }}
+                  animate={{ backgroundSize: ["100% 100%", "150% 150%", "100% 100%"] }}
                   transition={{ duration: 3, repeat: Infinity }}
                 >
-                  AI-Powered
-                </motion.span>
-                <motion.span
-                  className={`block ${isDarkMode ? 'text-white' : 'text-gray-900'}`}
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.5, type: "spring" }}
-                >
-                  Team Intelligence
+                  AI that Manages Your Teamwork.
                 </motion.span>
               </motion.h1>
+              <div className={`text-lg ${isDarkMode ? 'text-gray-300' : 'text-gray-600'} italic mb-2`}>
+                Tasks, expenses, and collaboration — optimized by AI in real-time.
+              </div>
 
               <motion.p
                 initial={{ opacity: 0, y: 30 }}
@@ -522,7 +1035,7 @@ const LandingPage = () => {
                     to="/register"
                     className="bg-gradient-to-r from-blue-500 via-purple-600 to-pink-500 text-white px-10 py-4 rounded-2xl text-lg font-bold shadow-2xl hover:shadow-blue-500/25 transition-all duration-300 flex items-center space-x-3 backdrop-blur-sm"
                   >
-                    <span>🚀 Start Free Trial</span>
+                    <span>Start Free</span>
                     <motion.span
                       animate={{ x: [0, 5, 0] }}
                       transition={{ duration: 1.5, repeat: Infinity }}
@@ -542,7 +1055,7 @@ const LandingPage = () => {
                       : 'border-gray-300 text-gray-700 hover:border-gray-500 hover:bg-gray-50/30'
                   }`}
                 >
-                  🎬 Watch AI Robot
+                  See Demo
                 </motion.button>
               </motion.div>
 
@@ -599,43 +1112,15 @@ const LandingPage = () => {
                 isDarkMode ? 'border-gray-700' : 'border-gray-200'
               } shadow-2xl relative overflow-hidden`}>
                 
-                {/* Neural Network Animation Background */}
-                <div className="absolute inset-0 overflow-hidden">
-                  {[...Array(20)].map((_, i) => (
-                    <motion.div
-                      key={i}
-                      className={`absolute w-1 h-1 rounded-full ${
-                        isDarkMode ? 'bg-blue-400/30' : 'bg-blue-500/20'
-                      }`}
-                      animate={{
-                        x: [0, Math.random() * 400],
-                        y: [0, Math.random() * 300],
-                        opacity: [0, 1, 0],
-                      }}
-                      transition={{
-                        duration: Math.random() * 3 + 2,
-                        repeat: Infinity,
-                        delay: Math.random() * 2,
-                      }}
-                      style={{
-                        left: Math.random() * 100 + '%',
-                        top: Math.random() * 100 + '%',
-                      }}
-                    />
-                  ))}
-                </div>
-
+                
                 <div className="relative z-10">
-                  <h3 className="text-2xl font-bold mb-8 flex items-center space-x-3">
-                    <motion.span
-                      animate={{ rotate: [0, 360] }}
-                      transition={{ duration: 4, repeat: Infinity, ease: "linear" }}
-                      className="text-3xl"
-                    >
-                      🤖
-                    </motion.span>
-                    <span>AI Robot Control Center</span>
-                  </h3>
+                  <h3 className="text-2xl font-bold mb-6">Human + AI Collaboration</h3>
+
+                  {/* Illustration */}
+                  <div className="flex items-center justify-center space-x-6 mb-6">
+                    <VectorHuman x={0} y={0} action="typing" active />
+                    <VectorRobot x={0} y={0} active />
+                  </div>
 
                   {/* AI Robot Display */}
                   <div className="flex justify-center mb-8">
@@ -789,6 +1274,8 @@ const LandingPage = () => {
         </div>
       </section>
 
+      <SocialProofSection />
+
       {/* Features Section */}
       <section id="features" className={`py-20 px-6 ${isDarkMode ? 'bg-gray-800/30' : 'bg-gray-50/30'}`}>
         <div className="max-w-7xl mx-auto">
@@ -813,36 +1300,42 @@ const LandingPage = () => {
               {
                 icon: '🤖',
                 title: 'AI Task Robot',
+                tagline: 'Never argue over chores again',
                 description: 'Intelligent robot that analyzes, schedules, and assigns tasks based on team patterns and individual strengths.',
                 features: ['Smart Auto-Assignment', 'Complexity Analysis', 'Performance Prediction']
               },
               {
                 icon: '💰',
                 title: 'Expense Intelligence',
+                tagline: 'Split bills in seconds',
                 description: 'AI robot processes receipts, categorizes expenses, and calculates fair splits automatically.',
                 features: ['Receipt Scanning', 'Smart Categorization', 'Fair Split Algorithms']
               },
               {
                 icon: '📊',
                 title: 'Predictive Analytics',
+                tagline: 'Stay ahead of bottlenecks',
                 description: 'Advanced AI forecasts team performance, identifies bottlenecks, and suggests improvements.',
                 features: ['Performance Forecasting', 'Bottleneck Detection', 'Optimization Suggestions']
               },
               {
                 icon: '⚡',
                 title: 'Real-time Processing',
+                tagline: 'Live updates everywhere',
                 description: 'Lightning-fast AI processing with live updates and instant synchronization across all devices.',
                 features: ['Instant Updates', 'Live Sync', 'Real-time Analysis']
               },
               {
                 icon: '🧠',
                 title: 'Neural Networks',
+                tagline: 'Always getting smarter',
                 description: 'Deep learning algorithms continuously improve task assignment and expense management.',
                 features: ['Continuous Learning', 'Pattern Recognition', 'Smart Optimization']
               },
               {
                 icon: '🔄',
                 title: 'Automated Workflows',
+                tagline: 'Set it and forget it',
                 description: 'AI robot automates repetitive tasks and creates efficient workflows for your team.',
                 features: ['Workflow Automation', 'Smart Reminders', 'Process Optimization']
               }
@@ -860,17 +1353,13 @@ const LandingPage = () => {
                     : 'bg-white/50 border border-gray-200 hover:bg-white/80 hover:border-gray-300'
                 } backdrop-blur-sm shadow-xl hover:shadow-2xl`}
               >
-                <motion.div
-                  className="text-5xl mb-6"
-                  whileHover={{ scale: 1.2, rotate: 5 }}
-                  transition={{ type: "spring", stiffness: 300 }}
-                >
-                  {feature.icon}
-                </motion.div>
-                
-                <h3 className="text-2xl font-bold mb-4 group-hover:text-blue-500 transition-colors duration-300">
+                <div className="mb-4">
+                  <FeatureIcon name={feature.title} />
+                </div>
+                <h3 className="text-2xl font-bold mb-1 group-hover:text-blue-500 transition-colors duration-300">
                   {feature.title}
                 </h3>
+                <p className={`${isDarkMode ? 'text-gray-400' : 'text-gray-500'} text-sm mb-4`}>{feature.tagline}</p>
                 
                 <p className={`text-base mb-6 leading-relaxed ${
                   isDarkMode ? 'text-gray-300' : 'text-gray-600'
@@ -902,6 +1391,11 @@ const LandingPage = () => {
         </div>
       </section>
 
+      <HowItWorksSection />
+
+      <TestimonialsSection />
+      <PricingSection />
+
       {/* Enhanced CTA Section */}
       <section className="py-20 px-6 relative">
         <div className="max-w-6xl mx-auto text-center">
@@ -913,7 +1407,7 @@ const LandingPage = () => {
           >
             <h2 className="text-5xl md:text-6xl font-bold mb-8">
               <span className="bg-gradient-to-r from-yellow-400 via-pink-500 to-purple-600 bg-clip-text text-transparent">
-                Ready for AI Revolution?
+                Start saving hours with BroBoard
               </span>
             </h2>
             
@@ -931,8 +1425,8 @@ const LandingPage = () => {
                 animate={{ scale: [1, 1.1, 1] }}
                 transition={{ duration: 2, repeat: Infinity }}
               >
-                100,000+ teams
-              </motion.span> already using our AI robot to transform their productivity.
+                10,000+ teams
+              </motion.span> already saving time with BroBoard. Try it free — no credit card required.
             </motion.p>
 
             <motion.div
@@ -959,7 +1453,7 @@ const LandingPage = () => {
                   >
                     🤖
                   </motion.span>
-                  <span>Start AI Revolution</span>
+                  <span>Start Free Trial</span>
                   <motion.span
                     animate={{ x: [0, 5, 0] }}
                     transition={{ duration: 1, repeat: Infinity }}
@@ -980,13 +1474,15 @@ const LandingPage = () => {
                   } flex items-center space-x-3`}
                 >
                   <span>🎬</span>
-                  <span>Watch AI Robot</span>
+                  <span>Book a Demo</span>
                 </button>
               </motion.div>
             </motion.div>
           </motion.div>
         </div>
       </section>
+
+      <Footer />
 
       {/* Floating Particles Background */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">

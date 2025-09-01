@@ -1,7 +1,7 @@
 import axios from 'axios';
 import config from '../config/config.js';
 
-const API_BASE_URL = config.API_BASE_URL || (process.env.NODE_ENV === 'production' ? '/api' : 'http://0.0.0.0:5000/api');
+const API_BASE_URL = config.API_BASE_URL || (process.env.NODE_ENV === 'production' ? '/api' : 'http://localhost:3001/api');
 const TOKEN_KEY = 'token';
 
 // --- Token helpers FIRST (no hoisting issues) ---
@@ -85,28 +85,44 @@ export const authAPI = {
   verifyToken: () => api.get('/auth/verify')
 };
 
-// Expense API functions
-export const expenseAPI = {
-  getAllExpenses: () => api.get('/expenses'),
-  createExpense: (expenseData) => api.post('/expenses', expenseData),
-  updateExpense: (id, expenseData) => api.put(`/expenses/${id}`, expenseData),
-  deleteExpense: (id) => api.delete(`/expenses/${id}`),
-  getAnalytics: (timeRange) => api.get(`/analytics/expenses?timeRange=${timeRange}`),
-  getBalances: () => api.get('/expenses/balances'),
-  getExpenseAnalytics: (timeRange) => api.get(`/expenses/analytics/${timeRange}`),
-  getSpendingAnalysis: (timeRange) => api.get(`/expenses/analysis/${timeRange}`),
-  categorizeExpense: (data) => api.post('/expenses/categorize', data),
-  processReceipt: (receiptData) => api.post('/expenses/process-receipt', receiptData),
-  getBudgets: () => api.get('/expenses/budgets'),
-  createBudget: (budgetData) => api.post('/expenses/budgets', budgetData),
-  getSpending: (timeRange) => api.get(`/expenses/spending/${timeRange}`)
-};
+
 
 // Group API functions
 export const groupAPI = {
-  getMembers: () => api.get('/group/users'),
+  getAll: () => api.get('/groups'),
+  create: (groupData) => api.post('/groups', groupData),
+  join: (joinCode) => api.post('/groups/join', { join_code: joinCode }),
+  getInfo: (groupId) => api.get(`/groups/${groupId}`),
+  getMembers: () => api.get('/expenses/members'),
   inviteMember: (email) => api.post('/group/invite', { email }),
   removeMember: (userId) => api.delete(`/group/member/${userId}`)
+};
+
+// Team Management API functions
+export const teamManagementAPI = {
+  // Team Summary & KPIs
+  getSummary: (groupCode) => api.get(`/team-management/summary/${groupCode}`),
+
+  // Member List with Advanced Filtering
+  getMembers: (groupCode, params = {}) => {
+    const queryParams = new URLSearchParams(params);
+    return api.get(`/team-management/members/${groupCode}?${queryParams}`);
+  },
+
+  // Bulk Operations
+  bulkUpdate: (groupCode, data) => api.post(`/team-management/members:bulk/${groupCode}`, data),
+
+  // Individual Member Management
+  updateMember: (groupCode, memberId, data) => api.patch(`/team-management/members/${groupCode}/${memberId}`, data),
+
+  // Team Code & Presence
+  getTeamCode: (groupCode) => api.get(`/team-management/code/${groupCode}`),
+  getPresence: (groupCode) => api.get(`/team-management/presence/${groupCode}`),
+
+  // Export
+  exportMembers: (groupCode, format = 'csv') => api.get(`/team-management/members:export/${groupCode}?format=${format}`, {
+    responseType: 'blob'
+  })
 };
 
 // Availability API functions
@@ -140,35 +156,38 @@ export const aiAnalyticsAPI = {
   getHarmonyScore: () => api.get('/ai-analytics/harmony-score')
 };
 
-
-// Add missing expense API methods
-expenseAPI.categorizeExpense = async (data) => {
-  const response = await api.post('/expenses/categorize', data);
-  return response;
-};
-
-// Ensure all required methods are properly defined
-expenseAPI.getGroupExpenses = async () => {
-  const response = await api.get('/expenses');
-  return response;
-};
-
-expenseAPI.getGroupBalances = async () => {
-  const response = await api.get('/expenses/balances');
-  return response;
-};
-
-expenseAPI.createExpense = async (data) => {
-  const response = await api.post('/expenses', data);
-  return response;
-};
-
-expenseAPI.updateExpense = async (id, data) => {
-  const response = await api.put(`/expenses/${id}`, data);
-  return response;
-};
-
-expenseAPI.deleteExpense = async (id) => {
-  const response = await api.delete(`/expenses/${id}`);
-  return response;
+// Expense API functions
+export const expenseAPI = {
+  // Core expense operations
+  getAllExpenses: () => api.get('/expenses'),
+  getGroupExpenses: () => api.get('/expenses'),
+  getGroupMembers: () => api.get('/expenses/members'),
+  getGroupInfo: (groupId) => api.get(`/groups/${groupId}`),
+  createExpense: (expenseData) => api.post('/expenses', expenseData),
+  updateExpense: (id, expenseData) => api.put(`/expenses/${id}`, expenseData),
+  deleteExpense: (id) => api.delete(`/expenses/${id}`),
+  
+  // Settlement operations
+  settleUp: (settlementData) => api.post('/expenses/settle', settlementData),
+  getBalances: () => api.get('/expenses/balances'),
+  getGroupBalances: () => api.get('/expenses/balances'),
+  getSettlementSuggestions: () => api.get('/expenses/settlement-suggestions'),
+  
+  // Activity and comments
+  getActivities: () => api.get('/expenses/activities'),
+  getExpenseComments: (expenseId) => api.get(`/expenses/${expenseId}/comments`),
+  addComment: (expenseId, data) => api.post(`/expenses/${expenseId}/comments`, data),
+  
+  // Export and reporting
+  exportData: (format) => api.get(`/expenses/export?format=${format}`, {
+    responseType: 'blob'
+  }),
+  
+  // Budget-related endpoints
+  getBudgets: () => api.get('/expenses/budgets'),
+  createBudget: (budgetData) => api.post('/expenses/budgets', budgetData),
+  getSpendingByCategory: (timeRange) => api.get(`/expenses/spending/${timeRange}`),
+  
+  // Test endpoint
+  testConnection: () => api.get('/expenses/test')
 };

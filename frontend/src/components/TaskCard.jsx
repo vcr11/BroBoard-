@@ -1,127 +1,215 @@
-import React, { memo, useCallback, useMemo } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { MoreHorizontal, Calendar, User } from 'lucide-react';
+import AssignDropdown from './AssignDropdown';
 
-const TaskCard = memo(({ task, onStatusUpdate, isUpdating, showActions = true }) => {
-  const getStatusColor = useCallback((status) => {
-    switch (status) {
-      case 'completed':
-        return 'bg-green-500/20 text-green-400 border-green-500/30';
-      case 'in_progress':
-        return 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30';
-      case 'pending':
-        return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
-      default:
-        return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
-    }
+const TaskCard = ({ task, user, groupMembers, onStatusUpdate, onAssign, onDelete, cycleStatus, updatingStatus, viewMode = 'card', isAssigning }) => {
+  const [showMenu, setShowMenu] = useState(false);
+  const menuRef = useRef(null);
+  
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setShowMenu(false);
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+  
+  const canEdit = task.created_by === user.id || task.assigned_to === user.id;
+  const canDelete = task.created_by === user.id;
 
-  const getPriorityColor = useCallback((priority) => {
+  const getPriorityColor = (priority) => {
     switch (priority) {
-      case 'high':
-        return 'bg-red-500/20 text-red-400 border-red-500/30';
-      case 'medium':
-        return 'bg-orange-500/20 text-orange-400 border-orange-500/30';
-      case 'low':
-        return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
-      default:
-        return 'bg-blue-500/20 text-blue-400 border-blue-500/30';
+      case 'high': return 'bg-red-100 text-red-700 border-red-200';
+      case 'medium': return 'bg-orange-100 text-orange-700 border-orange-200';
+      case 'low': return 'bg-slate-100 text-slate-700 border-slate-200';
+      default: return 'bg-slate-100 text-slate-700 border-slate-200';
     }
-  }, []);
-
-  const formatDate = useCallback((dateString) => {
-    if (!dateString) return null;
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    });
-  }, []);
-
-  const statusColorClass = useMemo(() => getStatusColor(task.status), [getStatusColor, task.status]);
-  const priorityColorClass = useMemo(() => getPriorityColor(task.priority), [getPriorityColor, task.priority]);
-  const formattedDate = useMemo(() => formatDate(task.due_date), [formatDate, task.due_date]);
-
-  const cardVariants = {
-    initial: { opacity: 0, y: 20 },
-    animate: { opacity: 1, y: 0, transition: { duration: 0.3 } },
   };
+
+  const getStatusColor = (status) => {
+    const normalizedStatus = status === 'todo' ? 'pending' : 
+                           status === 'inprogress' ? 'in_progress' : 
+                           status === 'done' ? 'completed' : status;
+    switch (normalizedStatus) {
+      case 'completed': return 'bg-green-100 text-green-700 border-green-200';
+      case 'in_progress': return 'bg-blue-100 text-blue-700 border-blue-200';
+      case 'pending': return 'bg-slate-100 text-slate-700 border-slate-200';
+      default: return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+  };
+
+  const getStatusLabel = (status) => {
+    const normalizedStatus = status === 'todo' ? 'pending' : 
+                           status === 'inprogress' ? 'in_progress' : 
+                           status === 'done' ? 'completed' : status;
+    switch (normalizedStatus) {
+      case 'completed': return 'Done';
+      case 'in_progress': return 'In Progress';
+      case 'pending': return 'To Do';
+      default: return 'To Do';
+    }
+  };
+
+  const isOverdue = task.due_date && new Date(task.due_date) < new Date();
+  const assignedMember = groupMembers.find(m => m.id === task.assigned_to);
+
+  const handleStatusClick = () => {
+    if (canEdit && updatingStatus !== task.id) {
+      const newStatus = cycleStatus(task.status);
+      onStatusUpdate(task.id, newStatus);
+    }
+  };
+
+  if (viewMode === 'list') {
+    return (
+      <div className="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors">
+        <div className="flex items-center gap-4 flex-1">
+          <button
+            onClick={handleStatusClick}
+            disabled={!canEdit || updatingStatus === task.id}
+            className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity ${getStatusColor(task.status)}`}
+          >
+            {updatingStatus === task.id ? '...' : getStatusLabel(task.status)}
+          </button>
+          
+          <div className="flex-1">
+            <h3 className="font-semibold text-slate-900">{task.title}</h3>
+            {task.description && (
+              <p className="text-sm text-slate-600 truncate">{task.description}</p>
+            )}
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <span className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(task.priority)}`}>
+              {task.priority || 'medium'}
+            </span>
+            
+            {task.due_date && (
+              <span className={`px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1 ${
+                isOverdue ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'
+              }`}>
+                <Calendar className="w-3 h-3" />
+                {new Date(task.due_date).toLocaleDateString()}
+              </span>
+            )}
+            
+            <AssignDropdown
+              task={task}
+              groupMembers={groupMembers}
+              onAssign={onAssign}
+              isAssigning={isAssigning === task.id}
+            />
+          </div>
+        </div>
+        
+        <div className="relative" ref={menuRef}>
+          <button
+            onClick={() => setShowMenu(!showMenu)}
+            className="p-1 hover:bg-slate-200 rounded transition-colors"
+          >
+            <MoreHorizontal className="w-4 h-4 text-slate-600" />
+          </button>
+          
+          {showMenu && (
+            <div className="absolute right-0 top-8 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-10 min-w-32">
+              <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">Edit</button>
+              {!task.assigned_to && (
+                <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">Assign</button>
+              )}
+              {canDelete && (
+                <button 
+                  onClick={() => { onDelete(task.id); setShowMenu(false); }}
+                  className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <motion.div
-      variants={cardVariants}
-      initial="initial"
-      animate="animate"
-      className="bg-gradient-to-r from-gray-800 to-gray-750 rounded-xl p-6 shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-700/50 hover:border-gray-600/50"
+      whileHover={{ y: -2 }}
+      className="bg-white rounded-lg border border-slate-200 p-4 hover:shadow-md transition-all duration-200 cursor-pointer"
     >
-      <div className="flex justify-between items-start mb-4">
-        <h3 className="text-xl font-semibold text-white group-hover:text-green-400 transition-colors">
-          {task.title}
-        </h3>
-        <div className="flex gap-2">
-          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${priorityColorClass}`}>
-            {task.priority?.toUpperCase() || 'MEDIUM'}
-          </span>
-          <span className={`px-3 py-1 rounded-full text-xs font-medium border ${statusColorClass}`}>
-            {task.status?.replace('_', ' ').toUpperCase() || 'PENDING'}
-          </span>
+      <div className="flex items-start justify-between mb-3">
+        <h3 className="font-semibold text-slate-900 text-sm leading-tight">{task.title}</h3>
+        <div className="relative">
+          <button
+            onClick={() => setShowMenu(!showMenu)}
+            className="p-1 hover:bg-slate-100 rounded transition-colors"
+          >
+            <MoreHorizontal className="w-4 h-4 text-slate-400" />
+          </button>
+          
+          {showMenu && (
+            <div className="absolute right-0 top-8 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-10 min-w-32">
+              <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">Edit</button>
+              {!task.assigned_to && (
+                <button className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">Assign</button>
+              )}
+              {canDelete && (
+                <button 
+                  onClick={() => { onDelete(task.id); setShowMenu(false); }}
+                  className="w-full px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
+                >
+                  Delete
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
-
-      <p className="text-gray-300 text-sm mb-4 line-clamp-3">{task.description}</p>
-
-      <div className="flex justify-between items-center mb-4">
-        {task.assigned_to_name && (
-          <div className="text-sm text-gray-400">
-            Assigned to: <span className="text-white font-medium">{task.assigned_to_name}</span>
-          </div>
-        )}
+      
+      {task.description && (
+        <p className="text-sm text-slate-600 mb-3 line-clamp-2">{task.description}</p>
+      )}
+      
+      <div className="flex flex-wrap gap-2 mb-3">
+        <button
+          onClick={handleStatusClick}
+          disabled={!canEdit || updatingStatus === task.id}
+          className={`px-2 py-1 rounded-full text-xs font-medium border cursor-pointer hover:opacity-80 transition-opacity ${getStatusColor(task.status)}`}
+        >
+          {updatingStatus === task.id ? '...' : getStatusLabel(task.status)}
+        </button>
+        
+        <span className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(task.priority)}`}>
+          {task.priority || 'medium'}
+        </span>
+        
         {task.due_date && (
-          <div className="text-sm text-gray-400">
-            Due: <span className="text-white">{formattedDate}</span>
-          </div>
+          <span className={`px-2 py-1 rounded-full text-xs font-medium flex items-center gap-1 ${
+            isOverdue ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'
+          }`}>
+            <Calendar className="w-3 h-3" />
+            {new Date(task.due_date).toLocaleDateString()}
+          </span>
         )}
       </div>
-
-      {showActions && (
-        <div className="flex gap-2 flex-wrap">
-          {task.status !== 'pending' && (
-            <button
-              onClick={() => onStatusUpdate(task.id, 'pending')}
-              disabled={isUpdating === task.id}
-              className="px-4 py-2 bg-gray-600/50 hover:bg-gray-600 text-white text-sm rounded-lg disabled:opacity-50 transition-all duration-200"
-            >
-              Mark Pending
-            </button>
-          )}
-          {task.status !== 'in_progress' && (
-            <button
-              onClick={() => onStatusUpdate(task.id, 'in_progress')}
-              disabled={isUpdating === task.id}
-              className="px-4 py-2 bg-yellow-600/50 hover:bg-yellow-600 text-white text-sm rounded-lg disabled:opacity-50 transition-all duration-200"
-            >
-              Start Task
-            </button>
-          )}
-          {task.status !== 'completed' && (
-            <button
-              onClick={() => onStatusUpdate(task.id, 'completed')}
-              disabled={isUpdating === task.id}
-              className="px-4 py-2 bg-green-600/50 hover:bg-green-600 text-white text-sm rounded-lg disabled:opacity-50 transition-all duration-200"
-            >
-              Complete
-            </button>
-          )}
-        </div>
-      )}
-
-      {isUpdating === task.id && (
-        <div className="mt-3 text-blue-400 text-sm flex items-center gap-2">
-          <div className="animate-spin h-4 w-4 border-2 border-blue-400 border-t-transparent rounded-full"></div>
-          Updating status...
-        </div>
-      )}
+      
+      <div className="flex items-center justify-between">
+        <AssignDropdown
+          task={task}
+          groupMembers={groupMembers}
+          onAssign={onAssign}
+          isAssigning={isAssigning === task.id}
+        />
+        
+        <span className="text-xs text-slate-400">
+          {new Date(task.created_at).toLocaleDateString()}
+        </span>
+      </div>
     </motion.div>
   );
-});
+};
 
 export default TaskCard;

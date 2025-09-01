@@ -46,6 +46,14 @@ const Dashboard = () => {
         setDataLoading(true);
         setError('');
 
+        // Get selected group ID
+        const selectedGroupId = localStorage.getItem('selectedGroupId');
+        if (!selectedGroupId) {
+          // Redirect to group selector if no group selected
+          window.location.href = '/group-selector';
+          return;
+        }
+
         const [tasksResponse, expensesResponse] = await Promise.all([
           fetch('/api/tasks', {
             headers: {
@@ -275,22 +283,22 @@ const Dashboard = () => {
 
   const StatCard = ({ title, value, description, color, trend, delay, icon, onClick }) => (
     <motion.div
-      className="bg-white/80 backdrop-blur-sm rounded-2xl border border-gray-200/50 p-6 hover:shadow-xl hover:bg-white/90 transition-all duration-300 cursor-pointer group"
+      className="bg-white/10 backdrop-blur-xl rounded-3xl border border-white/20 p-8 hover:shadow-2xl hover:bg-white/20 transition-all duration-300 cursor-pointer group"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: delay }}
-      whileHover={{ y: -2 }}
+      whileHover={{ y: -8, scale: 1.02 }}
       onClick={onClick}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1">
           <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-semibold text-gray-600 uppercase tracking-wide">{title}</p>
+            <p className="text-sm font-semibold text-blue-200/80 uppercase tracking-wide">{title}</p>
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color} group-hover:scale-110 transition-transform duration-200`}>
               <span className="text-lg">{icon}</span>
             </div>
           </div>
-          <p className="text-3xl font-bold text-gray-900 mb-2">
+          <p className="text-3xl font-bold text-white mb-2">
             {dataLoading ? (
               <div className="w-20 h-8 bg-gradient-to-r from-gray-200 to-gray-300 rounded-lg animate-pulse"></div>
             ) : (
@@ -298,7 +306,7 @@ const Dashboard = () => {
             )}
           </p>
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-500">{description}</p>
+            <p className="text-sm text-blue-200/70">{description}</p>
             {trend && (
               <div className={`flex items-center text-xs font-semibold px-2 py-1 rounded-full ${
                 trend > 0 ? 'text-green-700 bg-green-100' : 'text-red-700 bg-red-100'
@@ -487,8 +495,36 @@ const Dashboard = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100">
-      <div className="max-w-7xl mx-auto px-6 py-8">
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-900 relative overflow-hidden">
+      {/* Animated Background */}
+      <div className="absolute inset-0 -z-10">
+        <motion.div
+          className="absolute top-1/4 left-1/4 w-96 h-96 bg-gradient-to-br from-blue-400/10 to-purple-400/10 rounded-full filter blur-3xl"
+          animate={{
+            x: [0, 100, 0],
+            y: [0, -50, 0],
+          }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+        />
+        <motion.div
+          className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-gradient-to-br from-purple-400/10 to-pink-400/10 rounded-full filter blur-3xl"
+          animate={{
+            x: [0, -100, 0],
+            y: [0, 50, 0],
+          }}
+          transition={{
+            duration: 25,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+        />
+      </div>
+      
+      <div className="relative z-10 max-w-7xl mx-auto px-6 py-8">
         {/* Enhanced Header */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -497,10 +533,10 @@ const Dashboard = () => {
         >
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-gray-900 via-blue-900 to-indigo-900 bg-clip-text text-transparent">
+              <h1 className="text-5xl font-bold bg-gradient-to-r from-white to-blue-200 bg-clip-text text-transparent">
                 Good {timeOfDay}, {user?.name}! 👋
               </h1>
-              <p className="text-gray-600 mt-2 text-lg">Here's your productivity overview and insights</p>
+              <p className="text-blue-200/80 mt-2 text-xl">Here's your AI-powered productivity overview</p>
               {/* Productivity Score */}
               <div className="flex items-center space-x-3 mt-3">
                 <div className="flex items-center space-x-2">

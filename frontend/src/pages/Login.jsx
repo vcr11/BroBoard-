@@ -38,7 +38,25 @@ const Login = () => {
       const result = await login(formData.email, formData.password);
 
       if (result.success) {
-        navigate('/dashboard', { replace: true });
+        // Check for pending join code
+        const pendingJoinCode = localStorage.getItem('pendingJoinCode');
+        if (pendingJoinCode) {
+          localStorage.removeItem('pendingJoinCode');
+          navigate(`/join/${pendingJoinCode}`, { replace: true });
+          return;
+        }
+        
+        // Check if user has groups and last route
+        const selectedGroupId = localStorage.getItem('selectedGroupId');
+        const lastRoute = localStorage.getItem('lastRoute');
+        
+        if (selectedGroupId && lastRoute) {
+          navigate(`/g/${selectedGroupId}${lastRoute}`, { replace: true });
+        } else if (selectedGroupId) {
+          navigate(`/g/${selectedGroupId}/home`, { replace: true });
+        } else {
+          navigate('/group-selector', { replace: true });
+        }
       } else {
         setError(result.error || 'Login failed');
       }

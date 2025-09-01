@@ -66,7 +66,8 @@ const Register = () => {
       const result = await register(formData.name, formData.email, formData.password);
 
       if (result.success) {
-        navigate('/dashboard', { replace: true });
+        // New users always go to group selector first
+        navigate('/group-selector', { replace: true });
       } else {
         setError(result.error || 'Registration failed');
       }
